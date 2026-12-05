@@ -45,6 +45,9 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_DIR = REPO_ROOT / "skills"
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from evals.env_config import configure_utf8_stdio  # noqa: E402
 
 # The tool-scope vocabulary the app accepts. The app derives this from the live
 # tool registry (api.services.skill_catalog_service.tool_scope_vocabulary);
@@ -616,6 +619,7 @@ def load_catalog(catalog_path: Path | None):
 
 
 def main() -> int:
+    configure_utf8_stdio()
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--json", type=Path, default=None, help="write the full scorecard")
     ap.add_argument("--min-score", type=float, default=None, help="fail if any skill scores below this")

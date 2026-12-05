@@ -36,6 +36,11 @@ import statistics as st
 import sys
 from pathlib import Path
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from evals.env_config import configure_utf8_stdio  # noqa: E402
+
 # Criteria that carry weight. Disabled ones are excluded from every mean.
 WEIGHTED_KEYS = ("truthfulness", "agency", "impact")
 
@@ -534,6 +539,7 @@ def render(a: dict, b: dict | None = None) -> None:
 
 
 def main() -> int:
+    configure_utf8_stdio()
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("report", type=Path)
     ap.add_argument("--compare", type=Path, default=None,

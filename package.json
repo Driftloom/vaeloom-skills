@@ -9,6 +9,7 @@
   },
   "scripts": {
     "test": "pytest tests/ -v",
+    "verify": "python scripts/verify_all.py",
     "eval": "python evals/run_evals.py",
     "lint": "python -m pytest tests/test_skills_schema.py -q"
   },

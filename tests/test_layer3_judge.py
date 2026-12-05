@@ -49,11 +49,14 @@ def run_cli(*args: str, env: dict | None = None) -> subprocess.CompletedProcess:
     for key in ("OPENAI_COMPATIBLE_BASE_URL", "OPENAI_COMPATIBLE_API_KEY",
                 "OPENAI_COMPATIBLE_MODEL"):
         environ.pop(key, None)
+    environ["VAELOOM_NO_DOTENV"] = "1"
+    environ["PYTHONUTF8"] = "1"
     if env:
         environ.update(env)
     return subprocess.run(
         [sys.executable, str(JUDGE_PATH), *args],
-        capture_output=True, text=True, timeout=180, cwd=str(REPO_ROOT), env=environ,
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        timeout=180, cwd=str(REPO_ROOT), env=environ,
     )
 
 

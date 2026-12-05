@@ -30,7 +30,7 @@ vaeloom-skills/
 
 ---
 
-## 🎯 Skill Catalog (30 Skills)
+## 🎯 Skill Catalog (33 Skills — 28 Shared with Vaeloom + 5 Repo-Only)
 
 ### 🌟 Core Vaeloom Flagship Skills
 
@@ -45,7 +45,7 @@ vaeloom-skills/
 | [`star-interview-prep`](skills/star-interview-prep/SKILL.md) | STAR Interview Story Prep | `memory.read` | `suggest` | `scripts/star_validator.py`, `references/bar_raiser_rubric.json` |
 | [`salary-negotiation-playbook`](skills/salary-negotiation-playbook/SKILL.md) | Salary & Offer Negotiation | `memory.read` | `suggest` | `scripts/comp_calculator.py`, `references/negotiation_scripts.json`, `templates/counter_offer_email.md` |
 
-### 🛠️ Specialized Role, Document & Interview Skills (22 Skills)
+### 🛠️ Specialized Role, Document & Interview Skills (25 Skills)
 
 | Skill Slug | Description |
 | :--- | :--- |
@@ -57,10 +57,11 @@ vaeloom-skills/
 | [`creative-portfolio-resume`](skills/creative-portfolio-resume/SKILL.md) | Balances aesthetic visual presentation with strict ATS compliance. |
 | [`executive-resume-writer`](skills/executive-resume-writer/SKILL.md) | C-suite and VP level leadership resumes emphasizing P&L and scale. |
 | [`interview-prep-generator`](skills/interview-prep-generator/SKILL.md) | Question prediction, STAR answer banking, and reverse interview queries. |
-| [`linkedin-profile-optimizer`](skills/linkedin-profile-optimizer/SKILL.md) | Headline & profile conversion optimization, 220-char budget linting, and 12-criteria 100-pt audit. | `scripts/profile_evaluator.py`, `scripts/headline_lint.py`, `references/rubric.json` |
-| [`linkedin-interviewer`](skills/linkedin-interviewer/SKILL.md) | Diagnostic interview builder compiling verified receipts, turning points, and scars into a Story Bank. | `scripts/story_bank_validator.py`, `references/question-bank.md`, `templates/story_bank.md` |
-| [`linkedin-humanizer`](skills/linkedin-humanizer/SKILL.md) | Strips invisible unicode smuggling, normalizes typography, and removes 113 AI tropes while preserving numbers. | `scripts/humanize.py`, `scripts/detect.py`, `references/slop.json` |
-| [`linkedin-post-writer`](skills/linkedin-post-writer/SKILL.md) | Drafts viral-ready, high-dwell-time posts using 21 hook formulas and 10 founder angles. | `references/hooks.json`, `references/founder-topics.md` |
+| [`job-description-analyzer`](skills/job-description-analyzer/SKILL.md) | Analyze job postings, calculate match scores, identify gaps, and create application strategy. |
+| [`linkedin-profile-optimizer`](skills/linkedin-profile-optimizer/SKILL.md) | Headline & profile conversion optimization, 220-char budget linting, and 12-criteria 100-pt audit (`scripts/profile_evaluator.py`, `scripts/headline_lint.py`, `references/rubric.json`). |
+| [`linkedin-interviewer`](skills/linkedin-interviewer/SKILL.md) | Diagnostic interview builder compiling verified receipts, turning points, and scars into a Story Bank (`scripts/story_bank_validator.py`, `references/question-bank.md`, `templates/story_bank.md`). |
+| [`linkedin-humanizer`](skills/linkedin-humanizer/SKILL.md) | Strips invisible unicode smuggling, normalizes typography, and removes 113 AI tropes while preserving numbers (`scripts/humanize.py`, `scripts/detect.py`, `references/slop.json`). |
+| [`linkedin-post-writer`](skills/linkedin-post-writer/SKILL.md) | Drafts viral-ready, high-dwell-time posts using 21 hook formulas and 10 founder angles (`references/hooks.json`, `references/founder-topics.md`). |
 | [`offer-comparison-analyzer`](skills/offer-comparison-analyzer/SKILL.md) | Multi-offer side-by-side total compensation and benefits comparison. |
 | [`portfolio-case-study-writer`](skills/portfolio-case-study-writer/SKILL.md) | Deep engineering and product case studies with architecture impact. |
 | [`reference-list-builder`](skills/reference-list-builder/SKILL.md) | Formatted reference sheets with context briefings for advocates. |
@@ -80,22 +81,29 @@ vaeloom-skills/
 
 This repository includes automated testing and evaluation harnesses mirroring production standards:
 
-### 1. Schema & Unit Tests
-Run the test suite with `pytest`:
+### 1. Local Setup & Verification Suite
+Create a virtual environment, install the package in editable dev mode, and run the offline verification suite:
 ```bash
-pytest tests/ -v
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+python scripts/verify_all.py
 ```
-- **Schema Validation**: Validates frontmatter, YAML format, required sections (`# Title`, `## Mission`, `## Operating Rules`, `## Triggers`, `## Output Contract`).
-- **Placeholder Detection**: Ensures no unresolved `TODO` or template tags exist.
-- **Reference JSON Integrity**: Confirms all reference data files parse as valid JSON.
-- **Script Unit Tests**: Exercises every Python helper script against valid and adversarial inputs.
+If installing from a pre-cached wheelhouse offline without build isolation, use `pip install --no-build-isolation --no-deps -e .`. Running `pytest tests/ -v` directly exercises:
+- **Schema & Contract Validation**: Frontmatter, YAML format, required sections (`# Title`, `## Mission`, `## Operating Rules`, `## Triggers`, `## Output Contract`), and two-tier catalog contract (`catalog_contract.json`).
+- **Placeholder & Reference Integrity**: Unresolved `TODO` / template tag rejection and valid JSON reference parsing.
+- **Script Unit Tests**: Every Python helper script exercised against valid and adversarial inputs.
 
-### 2. Evaluation Benchmark Harness (`evals/`)
-Run deterministic evaluations:
+### 2. Evaluation Benchmark Harnesses (`evals/`)
+Run Layer 2 deterministic evaluations and Layer 3 synthetic plumbing verification offline:
 ```bash
 python evals/run_evals.py
+python evals/layer3_judge.py --backend stub --split held_out --seeds 3
 ```
-Validates agent tool scripts against real-world scenarios:
+> **Note:** `--backend stub` verifies offline harness wiring and split isolation deterministically; it prints a **plumbing report**, not a quality verdict. To run **live** Layer 3 judging or inter-judge calibration, copy [`.env.example`](.env.example) to `.env` with `OPENAI_COMPATIBLE_*` / `SECOND_JUDGE_*` credentials (never committed; process env vars override `.env`, and `VAELOOM_NO_DOTENV=1` disables `.env` lookup for isolated tests).
+
+Layer 2 validates deterministic helper scripts against scenario fixtures:
 - `eval-ats-001`: Multi-column and table parsing hazard detection.
 - `eval-xyz-001`: Passive verb flagging and metric density scoring.
 - `eval-xyz-002`: High-agency metric-driven XYZ bullet point scoring.
@@ -109,10 +117,14 @@ All PRs and pushes to `master` trigger the GitHub Actions workflow in [`.github/
 
 ## 📦 Usage & Installation
 
-### With Vaeloom
-These skills are bundled directly into Vaeloom's catalog (`apps/api` and `apps/web`) and can be dynamically synced via:
+### With Vaeloom (Optional Platform Integration)
+Standalone CLI usage and verification in this repository do not require running [Vaeloom](https://github.com/Driftloom/Vaeloom). When used inside Vaeloom (`apps/api` and `apps/web`), the 28 shared skills can also be dynamically synced via the optional Vaeloom backend endpoint:
 ```bash
 POST /capabilities/sync-github
+```
+Cross-repo two-tier fidelity against a sibling Vaeloom checkout can be verified with:
+```bash
+python scripts/check_catalog_fidelity.py --catalog ../Vaeloom/apps/api/src/api/services/skill_catalog_service.py --require-catalog
 ```
 
 ### With Claude Code & Antigravity Agents

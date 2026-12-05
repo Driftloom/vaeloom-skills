@@ -31,11 +31,14 @@ def run_interjudge(report: Path) -> subprocess.CompletedProcess:
     env = {
         **dict(__import__("os").environ),
         "OPENAI_COMPATIBLE_BASE_URL": "",  # never reached; we expect exit 2 first
+        "VAELOOM_NO_DOTENV": "1",
+        "PYTHONUTF8": "1",
     }
     return subprocess.run(
         [sys.executable, str(ROOT / "evals" / "layer3_interjudge.py"),
          "--report", str(report)],
-        cwd=ROOT, capture_output=True, text=True, env=env,
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+        env=env,
     )
 
 

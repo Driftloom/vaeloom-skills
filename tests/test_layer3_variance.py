@@ -651,12 +651,15 @@ class TestCrossSkillMixingIsRefused:
         assert "1 of 2 tasks" in str(exc.value)
 
     def test_the_cli_reports_the_cross_skill_refusal(self, tmp_path, capsys):
+        import os
+
         report = self._two_skill_report(recorded=False)
         path = tmp_path / "mixed.json"
         path.write_text(json.dumps(report), encoding="utf-8")
         proc = subprocess.run(
             [sys.executable, str(ROOT / "evals" / "layer3_variance.py"), str(path)],
-            cwd=ROOT, capture_output=True, text=True,
+            cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            env={**os.environ, "PYTHONUTF8": "1"},
         )
         assert proc.returncode == 1, proc.stdout + proc.stderr
         assert "REFUSING TO ANALYSE" in proc.stderr

@@ -51,6 +51,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_DIR = REPO_ROOT / "skills"
 CONTRACT_PATH = REPO_ROOT / "catalog_contract.json"
 
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from evals.env_config import configure_utf8_stdio  # noqa: E402
+
+configure_utf8_stdio()
+
 # Mirrors api.services.skill_injection.SKILL_DIRECTIVE_TOKEN_BUDGET after the
 # 1500 -> 4000 change. Kept as a local literal so this script runs without the
 # app's dependencies installed; the app-side test asserts the two agree.
@@ -168,6 +174,70 @@ def check(slug: str, full_body: str, full_meta: dict, entry) -> tuple[list[str],
     return problems, overlap
 
 
+def validate_repo_invariants(repo_skills: set[str], contract: dict) -> tuple[dict[str, list[str]], list[str]]:
+    """Run offline repository-side schema and contract checks.
+
+    These checks execute even when ``--catalog`` is omitted so running the
+    script standalone genuinely verifies repository integrity instead of acting
+    as a silent no-op.
+    """
+    repo_failures: dict[str, list[str]] = {}
+    for slug in sorted(repo_skills):
+        skill_md = SKILLS_DIR / slug / "SKILL.md"
+        problems: list[str] = []
+        if not skill_md.is_file():
+            problems.append("missing SKILL.md")
+        else:
+            raw = skill_md.read_text(encoding="utf-8")
+            if not raw.startswith("---"):
+                problems.append("missing opening YAML frontmatter delimiter '---'")
+            else:
+                parts = raw.split("---", 2)
+                if len(parts) < 3:
+                    problems.append("missing closing YAML frontmatter delimiter '---'")
+                else:
+                    meta, body = read_frontmatter(skill_md)
+                    if str(meta.get("name") or "").strip() != slug:
+                        problems.append(f"frontmatter name {meta.get('name')!r} != directory {slug!r}")
+                    if len(str(meta.get("description") or "").strip()) <= 10:
+                        problems.append("frontmatter description is missing or too short")
+                    gone = missing_sections(body)
+                    if gone:
+                        problems.append(f"missing canonical sections: {gone}")
+        if problems:
+            repo_failures[slug] = problems
+
+    contract_failures: list[str] = []
+    if not contract:
+        contract_failures.append(f"missing or empty {CONTRACT_PATH.name}")
+    else:
+        for key in ("repo_only", "catalog_only", "condensed_only_triggers"):
+            listed = contract.get(key, {}).get("skills")
+            if not isinstance(listed, list):
+                contract_failures.append(f"{key}.skills must be a list")
+                continue
+            if len(listed) != len(set(listed)):
+                contract_failures.append(f"{key}.skills contains duplicates")
+        repo_only = set(contract.get("repo_only", {}).get("skills", []))
+        catalog_only = set(contract.get("catalog_only", {}).get("skills", []))
+        shared = set(contract.get("condensed_only_triggers", {}).get("skills", []))
+        if repo_only & catalog_only:
+            contract_failures.append(f"overlap between repo_only and catalog_only: {sorted(repo_only & catalog_only)}")
+        if repo_only - repo_skills:
+            contract_failures.append(f"repo_only names missing skills: {sorted(repo_only - repo_skills)}")
+        if catalog_only & repo_skills:
+            contract_failures.append(f"catalog_only overlaps repo skills: {sorted(catalog_only & repo_skills)}")
+        if shared - repo_skills:
+            contract_failures.append(f"condensed_only_triggers names missing skills: {sorted(shared - repo_skills)}")
+        if repo_only & shared:
+            contract_failures.append(f"repo_only and condensed_only_triggers overlap: {sorted(repo_only & shared)}")
+        if (repo_only | shared) != repo_skills:
+            contract_failures.append(
+                f"repo_only + shared ({len(repo_only | shared)}) != repo skills ({len(repo_skills)})"
+            )
+    return repo_failures, contract_failures
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument(
@@ -176,11 +246,16 @@ def main() -> int:
         default=None,
         help="path to the app's skill_catalog_service.py",
     )
+    ap.add_argument(
+        "--require-catalog",
+        action="store_true",
+        help="fail exit 1 if --catalog is omitted or cannot be loaded",
+    )
     ap.add_argument("--json", type=Path, default=None, help="write a JSON report")
     args = ap.parse_args()
 
     catalog = load_catalog(args.catalog)
-    repo_skills = {p.name for p in SKILLS_DIR.iterdir() if p.is_dir()}
+    repo_skills = {p.name for p in SKILLS_DIR.iterdir() if p.is_dir()} if SKILLS_DIR.is_dir() else set()
 
     contract: dict = {}
     if CONTRACT_PATH.is_file():
@@ -188,26 +263,55 @@ def main() -> int:
     declared_repo_only = set(contract.get("repo_only", {}).get("skills", []))
     declared_catalog_only = set(contract.get("catalog_only", {}).get("skills", []))
 
+    repo_failures, contract_failures = validate_repo_invariants(repo_skills, contract)
+
     actual_repo_only = sorted(repo_skills - set(catalog)) if catalog else []
     actual_catalog_only = sorted(set(catalog) - repo_skills) if catalog else []
 
     report: dict = {
+        "status": "PENDING",
+        "catalog_compared": catalog is not None,
         "repo_skills": len(repo_skills),
         "catalog_skills": len(catalog) if catalog else None,
         "directive_token_budget": DIRECTIVE_TOKEN_BUDGET,
+        "repo_failures": repo_failures,
+        "contract_failures": contract_failures,
         "failures": {},
-        "contract_mismatches": {},
         "overlap": {},
+        "contract_mismatches": {},
         "repo_only": actual_repo_only,
         "catalog_only": actual_catalog_only,
         "checked": 0,
     }
 
     if catalog is None:
-        print("Fidelity check needs the app catalog.")
-        print("  python scripts/check_catalog_fidelity.py --catalog <path>/skill_catalog_service.py")
-        print("Only the repository-side invariants were checked; nothing was compared.")
-        return 0
+        ok = (not args.require_catalog) and (not repo_failures) and (not contract_failures)
+        report["status"] = "FAIL" if not ok else "SKIPPED"
+        print("=" * 68)
+        print("      TWO-TIER SKILL FIDELITY REPORT (REPO-ONLY MODE)")
+        print("=" * 68)
+        print(f"repo skills checked : {len(repo_skills)}")
+        print(f"repo failures       : {len(repo_failures)}")
+        print(f"contract failures   : {len(contract_failures)}")
+        if repo_failures:
+            print("\n-- repository-side failures --")
+            for slug, probs in sorted(repo_failures.items()):
+                print(f"   {slug}: {probs}")
+        if contract_failures:
+            print("\n-- contract failures --")
+            for msg in contract_failures:
+                print(f"   - {msg}")
+        if args.require_catalog:
+            print("\nFATAL: --require-catalog was set, but the app catalog could not be loaded.")
+            print("RESULT: FAIL (catalog required but unavailable)")
+        else:
+            print("\nSKIPPED: cross-repo catalog comparison skipped (pass --catalog <path>/skill_catalog_service.py to compare).")
+            print(f"RESULT: {'SKIPPED' if ok else 'FAIL'} (repo-side checks {'passed' if not (repo_failures or contract_failures) else 'failed'})")
+        print("=" * 68)
+        if args.json:
+            args.json.write_text(json.dumps(report, indent=2), encoding="utf-8")
+            print(f"report written to {args.json}")
+        return 0 if ok else 1
 
     for slug in sorted(set(catalog) & repo_skills):
         meta, body = read_frontmatter(SKILLS_DIR / slug / "SKILL.md")
@@ -217,9 +321,9 @@ def main() -> int:
         if problems:
             report["failures"][slug] = problems
 
-    # The two one-sided sets are supposed to be non-empty and specific. Compare
-    # them against the declared contract so an accidental add or removal fails
-    # rather than being absorbed silently.
+    # The two one-sided sets are supposed to be exact. Compare them against the
+    # declared contract so an accidental add or removal fails rather than being
+    # absorbed silently.
     for label, declared, actual in (
         ("repo_only", declared_repo_only, set(actual_repo_only)),
         ("catalog_only", declared_catalog_only, set(actual_catalog_only)),
@@ -238,13 +342,15 @@ def main() -> int:
     print(f"catalog skills     : {report['catalog_skills']}")
     print(f"compared           : {report['checked']}")
     print(f"directive budget   : {DIRECTIVE_TOKEN_BUDGET} tokens")
+    print(f"repo failures      : {len(report['repo_failures'])}")
+    print(f"contract failures  : {len(report['contract_failures'])}")
     print(f"fidelity failures  : {len(report['failures'])}")
     print(f"repo-only (not served by the app): {len(report['repo_only'])}")
     print(f"catalog-only (no source here)    : {len(report['catalog_only'])}")
 
     if report["overlap"]:
         print("\n-- condensed-vs-full vocabulary overlap (context, not a grade) --")
-        print("   the population is bimodal: paraphrase ~50-65%, near-verbatim ~94-99%")
+        print("   the population is bimodal: paraphrase ~49-65%, near-verbatim ~93-99%")
         for slug, pct in sorted(report["overlap"].items(), key=lambda kv: kv[1]):
             bar = "#" * int(pct * 30)
             print(f"   {slug:<30}{pct:>6.1%}  {bar}")
@@ -257,6 +363,14 @@ def main() -> int:
         print("\n-- in the app catalog but absent from this repo --")
         for s in report["catalog_only"]:
             print(f"   {s}")
+    if report["repo_failures"]:
+        print("\n-- repository-side failures --")
+        for slug, probs in sorted(report["repo_failures"].items()):
+            print(f"   {slug}: {probs}")
+    if report["contract_failures"]:
+        print("\n-- contract failures --")
+        for msg in report["contract_failures"]:
+            print(f"   - {msg}")
     if report["failures"]:
         print("\n-- fidelity failures --")
         for slug, problems in sorted(report["failures"].items()):
@@ -273,12 +387,20 @@ def main() -> int:
                 print(f"   {label}: declared but absent -> {delta['declared_but_absent']}")
 
     print("-" * 68)
-    ok = not report["failures"] and not report["contract_mismatches"]
+    ok = (
+        not report["failures"]
+        and not report["contract_mismatches"]
+        and not report["repo_failures"]
+        and not report["contract_failures"]
+    )
+    report["status"] = "PASS" if ok else "FAIL"
     print(
         "RESULT:",
         "PASS" if ok else "FAIL",
         "" if ok else f"({len(report['failures'])} fidelity, "
-                      f"{len(report['contract_mismatches'])} contract)",
+                      f"{len(report['contract_mismatches'])} contract, "
+                      f"{len(report['repo_failures'])} repo, "
+                      f"{len(report['contract_failures'])} schema)",
     )
     print("=" * 68)
 

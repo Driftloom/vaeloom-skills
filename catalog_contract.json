@@ -11,20 +11,8 @@
     "holds a condensed directive sized to fit."
   ],
   "catalog_only": {
-    "$comment": "App-native skills with no source in this repo. Engineering/process skills that belong to the platform, not to the career catalog. Declared so an accidental addition is caught.",
-    "skills": [
-      "acceptance-criteria-review",
-      "accessibility-testing",
-      "agent-building",
-      "agentic-workflows",
-      "autoplan",
-      "check-work",
-      "deep-learning-rag-evals",
-      "frontend-design",
-      "llm-engineering",
-      "system-design",
-      "ui-ux-pro-max"
-    ]
+    "$comment": "App-native skills with no source in this repo. Vaeloom's bundled SKILL_CATALOG currently holds 28 career skills and 0 platform-only skills after removing earlier engineering-tooling entries.",
+    "skills": []
   },
   "repo_only": {
     "$comment": "Career skills in this repo that the app catalog does not serve. Measured: none of these can ever reach an agent, because the catalog is the only thing skill_injection reads. Listed so the gap is explicit rather than invisible.",
@@ -37,11 +25,12 @@
     ]
   },
   "condensed_only_triggers": {
-    "$comment": "Trigger phrases the condensed directive declares that the full reference does not. Permitted: the condensed tier may be given extra activation phrases. The reverse direction is NOT permitted and is checked as a failure, because a dropped trigger means a real request activates nothing.",
+    "$comment": "Trigger phrases the condensed directive declares that the full reference does not. Permitted: the condensed tier may be given extra activation phrases across all 28 shared skills. The reverse direction is NOT permitted and is checked as a failure, because a dropped trigger means a real request activates nothing.",
     "skills": [
       "ats-resume-builder",
       "ats-audit",
       "cover-letter-architect",
+      "interview-prep-generator",
       "salary-negotiation-playbook",
       "star-interview-prep",
       "linkedin-profile-optimizer",
@@ -59,8 +48,13 @@
       "offer-comparison-analyzer",
       "portfolio-case-study-writer",
       "reference-list-builder",
+      "resume-bullet-writer",
       "resume-optimization",
-      "career-coaching"
+      "resume-quantifier",
+      "resume-tailor",
+      "resume-version-manager",
+      "career-coaching",
+      "tech-resume-optimizer"
     ]
   }
 }

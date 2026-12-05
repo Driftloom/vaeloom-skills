@@ -32,6 +32,9 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from evals.env_config import configure_utf8_stdio  # noqa: E402
 ENV_CANDIDATES = (
     ROOT.parent / "Vaeloom" / ".env",
     ROOT / ".env",
@@ -178,6 +181,7 @@ def provenance_problem(report: dict, rubric: dict, report_name: str) -> str | No
 
 
 def main() -> int:
+    configure_utf8_stdio()
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--report", type=Path, default=ROOT / "layer3-live-s3.json")
     ap.add_argument("--out", type=Path, default=None,

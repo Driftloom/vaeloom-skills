@@ -30,7 +30,11 @@ ONE_SEED = "layer3-live-report.json"
 THREE_SEED = "layer3-live-s3.json"
 INTERJUDGE = "layer3-interjudge.json"
 
-sys.path.insert(0, str(ROOT / "evals"))
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+if str(ROOT / "evals") not in sys.path:
+    sys.path.insert(0, str(ROOT / "evals"))
+from evals.env_config import configure_utf8_stdio  # noqa: E402
 from layer3_variance import analyse  # noqa: E402
 
 
@@ -71,6 +75,7 @@ def _variants(value: float) -> tuple[str, str]:
 
 
 def main() -> int:
+    configure_utf8_stdio()
     for report in (ONE_SEED, THREE_SEED):
         if not (ROOT / report).is_file():
             print(f"FATAL: {report} is missing; cannot verify the docs against data",
