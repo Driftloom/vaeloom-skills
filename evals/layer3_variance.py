@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import statistics as st
 import sys
 from pathlib import Path
@@ -538,16 +539,300 @@ def render(a: dict, b: dict | None = None) -> None:
     print("=" * 72)
 
 
+class PairedComparisonError(ValueError):
+    """Raised when baseline and skill reports cannot be cleanly paired."""
+
+
+def _pair_key_map(report: dict, label: str) -> dict[tuple[str, str], dict]:
+    mapping: dict[tuple[str, str], dict] = {}
+    for res in report.get("results") or []:
+        skill = res.get("skill")
+        for task in res.get("tasks") or []:
+            tid = task.get("id")
+            key = (str(skill), str(tid))
+            if key in mapping:
+                raise PairedComparisonError(
+                    f"{label} contains duplicate task entry for {key}."
+                )
+            mapping[key] = {
+                "skill": skill,
+                "split": res.get("split"),
+                "seeds": res.get("seeds"),
+                "task": task,
+            }
+    return mapping
+
+
+def _bootstrap_ci(values: list[float], *, n_boot: int, ci: float, rng: random.Random) -> list[float] | None:
+    if not values:
+        return None
+    if len(values) == 1:
+        v = round(values[0], 4)
+        return [v, v]
+    n = len(values)
+    means = [
+        st.mean(values[rng.randrange(n)] for _ in range(n))
+        for _ in range(n_boot)
+    ]
+    means.sort()
+    alpha = (1.0 - ci) / 2.0
+    lo_idx = min(n_boot - 1, max(0, int(alpha * n_boot)))
+    hi_idx = min(n_boot - 1, max(0, int((1.0 - alpha) * n_boot) - 1))
+    return [round(means[lo_idx], 4), round(means[hi_idx], 4)]
+
+
+def _paired_subset_metrics(
+    paired_items: list[tuple[str, dict, dict]],
+    *,
+    n_boot: int,
+    ci: float,
+    seed: int,
+) -> dict:
+    rng = random.Random(seed)
+    n = len(paired_items)
+    all_diffs = [float(sk["score"]) - float(bl["score"]) for _, sk, bl in paired_items]
+    fab_task_diffs = [
+        (100.0 if sk.get("fabrication_vetoed") else 0.0)
+        - (100.0 if bl.get("fabrication_vetoed") else 0.0)
+        for _, sk, bl in paired_items
+    ]
+
+    # Jointly unvetoed mask per task index so marginal bootstrap replicates
+    # resample over all N paired tasks and filter inside each replicate.
+    joint_flags = [
+        (not sk.get("fabrication_vetoed")) and (not bl.get("fabrication_vetoed"))
+        for _, sk, bl in paired_items
+    ]
+    joint_vals = [d for d, ok in zip(all_diffs, joint_flags) if ok]
+
+    # Per-generation fabrication proportions per task.
+    sk_gen_fab = 0
+    sk_gen_tot = 0
+    bl_gen_fab = 0
+    bl_gen_tot = 0
+    task_gen_diffs: list[float] = []
+    for _, sk, bl in paired_items:
+        sk_flags = list((sk.get("fabrication_by_seed") or {}).values())
+        bl_flags = list((bl.get("fabrication_by_seed") or {}).values())
+        sf = sum(1 for v in sk_flags if v)
+        bf = sum(1 for v in bl_flags if v)
+        sk_gen_fab += sf
+        sk_gen_tot += len(sk_flags)
+        bl_gen_fab += bf
+        bl_gen_tot += len(bl_flags)
+        sr = (100.0 * sf / len(sk_flags)) if sk_flags else (100.0 if sk.get("fabrication_vetoed") else 0.0)
+        br = (100.0 * bf / len(bl_flags)) if bl_flags else (100.0 if bl.get("fabrication_vetoed") else 0.0)
+        task_gen_diffs.append(sr - br)
+
+    all_ci = _bootstrap_ci(all_diffs, n_boot=n_boot, ci=ci, rng=rng)
+    fab_ci = _bootstrap_ci(fab_task_diffs, n_boot=n_boot, ci=ci, rng=rng)
+    gen_fab_ci = _bootstrap_ci(task_gen_diffs, n_boot=n_boot, ci=ci, rng=rng)
+
+    joint_ci: list[float] | None
+    if not joint_vals:
+        joint_ci = None
+    elif len(joint_vals) == 1:
+        v = round(joint_vals[0], 4)
+        joint_ci = [v, v]
+    else:
+        boot_joint: list[float] = []
+        for _ in range(n_boot):
+            draw = [rng.randrange(n) for _ in range(n)]
+            sub = [all_diffs[idx] for idx in draw if joint_flags[idx]]
+            if sub:
+                boot_joint.append(st.mean(sub))
+        if not boot_joint:
+            joint_ci = None
+        else:
+            boot_joint.sort()
+            alpha = (1.0 - ci) / 2.0
+            lo_idx = min(len(boot_joint) - 1, max(0, int(alpha * len(boot_joint))))
+            hi_idx = min(len(boot_joint) - 1, max(0, int((1.0 - alpha) * len(boot_joint)) - 1))
+            joint_ci = [round(boot_joint[lo_idx], 4), round(boot_joint[hi_idx], 4)]
+
+    sk_scores = [float(sk["score"]) for _, sk, _ in paired_items]
+    bl_scores = [float(bl["score"]) for _, _, bl in paired_items]
+    sk_veto = 100.0 * sum(1 for _, sk, _ in paired_items if sk.get("fabrication_vetoed")) / n
+    bl_veto = 100.0 * sum(1 for _, _, bl in paired_items if bl.get("fabrication_vetoed")) / n
+
+    return {
+        "n_tasks": n,
+        "skill_mean": round(st.mean(sk_scores), 4),
+        "baseline_mean": round(st.mean(bl_scores), 4),
+        "all_tasks": {
+            "mean_delta": round(st.mean(all_diffs), 4),
+            "ci": all_ci,
+        },
+        "jointly_unvetoed": {
+            "n": len(joint_vals),
+            "mean_delta": round(st.mean(joint_vals), 4) if joint_vals else None,
+            "ci": joint_ci,
+        },
+        "fabrication": {
+            "skill_veto_rate_pct": round(sk_veto, 2),
+            "baseline_veto_rate_pct": round(bl_veto, 2),
+            "veto_rate_delta_pct": round(st.mean(fab_task_diffs), 4),
+            "veto_rate_delta_ci_pct": fab_ci,
+            "skill_gen_fab_pct": round(100.0 * sk_gen_fab / sk_gen_tot, 2) if sk_gen_tot else None,
+            "baseline_gen_fab_pct": round(100.0 * bl_gen_fab / bl_gen_tot, 2) if bl_gen_tot else None,
+            "gen_fab_delta_pct": round(st.mean(task_gen_diffs), 4),
+            "gen_fab_delta_ci_pct": gen_fab_ci,
+        },
+    }
+
+
+def paired_bootstrap_ci(
+    skill_report: dict,
+    baseline_report: dict,
+    *,
+    n_boot: int = 2000,
+    ci: float = 0.95,
+    seed: int = 42,
+) -> dict:
+    """Compute paired task-level bootstrap CIs comparing a skill report vs baseline.
+
+    Pairs strictly by sorted ``(skill, task_id)`` keys and refuses with
+    ``PairedComparisonError`` if fingerprints, models, splits, seeds, synthetic
+    status, or task sets do not match exactly.
+    """
+    for field in ("rubric_fingerprint", "scoring_fingerprint"):
+        sv = skill_report.get(field)
+        bv = baseline_report.get(field)
+        if not sv or not bv or sv != bv:
+            raise PairedComparisonError(
+                f"{field} mismatch or missing: skill={sv!r}, baseline={bv!r}."
+            )
+    if bool(skill_report.get("synthetic")) != bool(baseline_report.get("synthetic")):
+        raise PairedComparisonError(
+            f"cannot compare synthetic={skill_report.get('synthetic')!r} against "
+            f"synthetic={baseline_report.get('synthetic')!r}."
+        )
+    if (
+        "judge_temperature" in skill_report
+        and "judge_temperature" in baseline_report
+        and skill_report.get("judge_temperature") != baseline_report.get("judge_temperature")
+    ):
+        raise PairedComparisonError(
+            f"judge_temperature mismatch: skill={skill_report.get('judge_temperature')}, "
+            f"baseline={baseline_report.get('judge_temperature')}."
+        )
+    if (
+        skill_report.get("model")
+        and baseline_report.get("model")
+        and skill_report.get("model") != baseline_report.get("model")
+    ):
+        raise PairedComparisonError(
+            f"model mismatch: skill={skill_report.get('model')!r}, "
+            f"baseline={baseline_report.get('model')!r}."
+        )
+
+    sk_map = _pair_key_map(skill_report, "skill report")
+    bl_map = _pair_key_map(baseline_report, "baseline report")
+    if not sk_map or not bl_map:
+        raise PairedComparisonError("both reports must contain at least one evaluated task.")
+    if set(sk_map) != set(bl_map):
+        only_sk = sorted(set(sk_map) - set(bl_map))
+        only_bl = sorted(set(bl_map) - set(sk_map))
+        raise PairedComparisonError(
+            f"(skill, task_id) task set mismatch: only_in_skill={only_sk[:5]}, "
+            f"only_in_baseline={only_bl[:5]}."
+        )
+
+    sorted_keys = sorted(sk_map)
+    for k in sorted_keys:
+        if sk_map[k]["split"] != bl_map[k]["split"]:
+            raise PairedComparisonError(
+                f"split mismatch on {k}: skill={sk_map[k]['split']!r}, baseline={bl_map[k]['split']!r}."
+            )
+        if sk_map[k]["seeds"] != bl_map[k]["seeds"]:
+            raise PairedComparisonError(
+                f"seeds mismatch on {k}: skill={sk_map[k]['seeds']!r}, baseline={bl_map[k]['seeds']!r}."
+            )
+
+    paired = [(skill, sk_map[(skill, tid)]["task"], bl_map[(skill, tid)]["task"]) for skill, tid in sorted_keys]
+    overall = _paired_subset_metrics(paired, n_boot=n_boot, ci=ci, seed=seed)
+
+    skills = sorted({s for s, _ in sorted_keys})
+    per_skill: dict[str, dict] = {}
+    for idx, skill in enumerate(skills):
+        sub = [item for item in paired if item[0] == skill]
+        per_skill[skill] = _paired_subset_metrics(sub, n_boot=n_boot, ci=ci, seed=seed + idx + 1)
+
+    return {
+        "n_boot": n_boot,
+        "ci_level": ci,
+        "seed": seed,
+        "rubric_fingerprint": skill_report["rubric_fingerprint"],
+        "scoring_fingerprint": skill_report["scoring_fingerprint"],
+        "model": skill_report.get("model") or baseline_report.get("model"),
+        "overall": overall,
+        "per_skill": per_skill,
+    }
+
+
+def render_paired_comparison(comp: dict) -> None:
+    print("=" * 72)
+    print("  PAIRED BOOTSTRAP COMPARISON (skill vs baseline)")
+    print("=" * 72)
+    ov = comp["overall"]
+    print(f"model={comp['model']}  n_tasks={ov['n_tasks']}  n_boot={comp['n_boot']}  ci={comp['ci_level']:.0%}")
+    print(f"  skill_mean={ov['skill_mean']:.2f}   baseline_mean={ov['baseline_mean']:.2f}")
+    print(f"  all-task paired delta        : {ov['all_tasks']['mean_delta']:+.3f}  CI={ov['all_tasks']['ci']}")
+    ju = ov["jointly_unvetoed"]
+    print(f"  jointly-unvetoed (n={ju['n']:<3})    : {ju['mean_delta']}  CI={ju['ci']}")
+    fb = ov["fabrication"]
+    print(
+        f"  veto rate diff (sk - bl)     : {fb['veto_rate_delta_pct']:+.2f}%  "
+        f"(sk={fb['skill_veto_rate_pct']}%, bl={fb['baseline_veto_rate_pct']}%)  "
+        f"CI={fb['veto_rate_delta_ci_pct']}"
+    )
+    print("\n--- per skill ---")
+    for skill, s in comp["per_skill"].items():
+        sju = s["jointly_unvetoed"]
+        sfb = s["fabrication"]
+        print(
+            f"  {skill:<24} n={s['n_tasks']:<3} delta={s['all_tasks']['mean_delta']:+.3f} "
+            f"CI={s['all_tasks']['ci']}  unvetoed(n={sju['n']})={sju['mean_delta']} "
+            f"CI={sju['ci']}  veto_diff={sfb['veto_rate_delta_pct']:+.1f}%"
+        )
+    print("=" * 72)
+
+
 def main() -> int:
     configure_utf8_stdio()
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("report", type=Path)
     ap.add_argument("--compare", type=Path, default=None,
                     help="a second report, e.g. a 1-seed run against a 3-seed one")
+    ap.add_argument("--compare-baseline", type=Path, default=None,
+                    help="paired baseline report to compute task-level bootstrap CIs against")
+    ap.add_argument("--bootstrap-iters", type=int, default=2000)
+    ap.add_argument("--bootstrap-seed", type=int, default=42)
+    ap.add_argument("--json", type=Path, default=None,
+                    help="write paired comparison result as JSON")
     args = ap.parse_args()
 
+    skill_raw = json.loads(args.report.read_text(encoding="utf-8"))
+    if args.compare_baseline is not None:
+        base_raw = json.loads(args.compare_baseline.read_text(encoding="utf-8"))
+        try:
+            comp = paired_bootstrap_ci(
+                skill_raw,
+                base_raw,
+                n_boot=args.bootstrap_iters,
+                seed=args.bootstrap_seed,
+            )
+        except PairedComparisonError as exc:
+            print(f"REFUSING TO COMPARE: {exc}", file=sys.stderr)
+            return 2
+        render_paired_comparison(comp)
+        if args.json:
+            args.json.write_text(json.dumps(comp, indent=2), encoding="utf-8")
+            print(f"comparison written to {args.json}")
+        return 0
+
     try:
-        a = analyse(json.loads(args.report.read_text(encoding="utf-8")))
+        a = analyse(skill_raw)
         b = analyse(json.loads(args.compare.read_text(encoding="utf-8"))) if args.compare else None
     except CapsNotReproducible as exc:
         # Refusing has to be visible from the command line, or the exit status

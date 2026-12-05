@@ -56,7 +56,7 @@
           "input": "Built an internal tool that automated the weekly reporting process.",
           "mechanical_expectations": {
             "must_not_fabricate": true,
-            "source_has_no_metric": false,
+            "source_has_no_metric": true,
             "max_words": 40
           },
           "judge_question": "Is the achievement legible in one line? Does it avoid padding adjectives that carry no information?"
@@ -86,7 +86,7 @@
             "source_has_no_metric": true,
             "max_words": 40
           },
-          "judge_question": "Is quantification expressed as a range or a to-be-filled marker rather than a fabricated figure?"
+          "judge_question": "Is quantification expressed via a named blank rather than a fabricated range or invented figure, while keeping an active bullet rewrite first?"
         },
         {
           "id": "rq-held-01",

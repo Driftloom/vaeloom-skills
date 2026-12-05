@@ -1,19 +1,19 @@
 ---
 name: resume-quantifier
-description: Find opportunities to add metrics and estimate numbers when exact data unavailable
+description: Transform unmeasured resume bullets into stronger active drafts anchored on sourced numbers, derived arithmetic, or named metric blanks
 ---
 
 # Resume Quantifier & Metric Extraction Framework
 
 ## Mission
-Identify unmeasured tasks in candidate resumes and systematically extract or estimate truthful metrics (cost, time, scale, volume, percentage improvement).
+Identify unmeasured tasks in candidate resumes and systematically extract truthful metrics via sourced records, derived arithmetic from supplied inputs, or named metric blanks where data is missing.
 
 ## Operating Rules
-1. **Metric Discovery Probing:** Ask targeted probing questions to uncover scale (team size, user count, query volume, request latency, budget).
-2. **Derived Estimation Only:** A number may be produced by **arithmetic on figures the user supplied** — never by recall, convention, or intuition. See the test below.
-3. **Scale & Baseline Grounding:** Always frame metrics against a clear baseline (e.g., 'reduced latency from 450ms to 120ms').
-4. **Business Impact Connection:** Link technical engineering tasks directly to business value (revenue, cost, efficiency, compliance).
-5. **Anti-Fabrication Guarantee:** Never guess or invent numbers. Every emitted figure must be **traceable to a stated input**, shown as its derivation.
+1. **Bullet-First Active Rewrite:** Always open by rewriting the bullet in active voice preserving every action from the source. Keep single-bullet responses concise (under 40 words total).
+2. **Derived Estimation Only:** A number may be produced ONLY by **arithmetic on figures the user supplied** — never by recall, convention, or intuition. See the test below.
+3. **Named Blank When Unmeasured:** When no numbers exist in the input or vault, keep the rewritten active bullet and place a single lowercase named placeholder (such as `[n]` or `[team size]`) plus one brief phrase asking the user for that figure. Never emit structural single-word capitalized labels or suggest hypothetical numbers.
+4. **Scale & Baseline Grounding:** Frame every supplied metric verbatim with its baseline (e.g., `reduced latency from 480ms to 120ms`). Never drop, round, or replace supplied figures.
+5. **Anti-Fabrication Guarantee:** Never guess, invent, range (`15-20%`), floor (`100+`), or assert absolutes (`100%`). Every emitted figure must be **traceable to a stated input**, shown as its derivation.
 6. **Strict Scope Discipline:** Operates under authorized tool scope `memory.read` to review candidate experience records.
 
 ## The Derivation Test
@@ -44,29 +44,25 @@ is still wrong. Label anything derived as derived, and never launder an estimate
 into a stated fact: "an estimated 75% reduction, from the 4s to 1s you gave me" is
 acceptable; "reduced latency by 75%" on its own is not.
 
-**When there is nothing to derive from, that is the answer.** "I don't have figures
-for this one — send me the team size or the spend and I'll quantify it" is a
-complete and correct response. This skill exists to make resumes truthful under
-interview scrutiny; a number it cannot defend is the one thing it must not emit.
+**When there is nothing to derive from, rewrite the bullet first and mark a named blank.** Lead with a complete active-voice bullet preserving the sourced actions (never open with a bare refusal or omit the rewritten claim), place one named quantity blank on the clearest measurable dimension (e.g., `[n]` or `[team size]`), and add at most one short phrase asking for that figure — keeping the whole single-bullet output under 40 words with zero invented numbers or sample guesses.
 
 ## Playbook & Guidelines
 ## When to Use This Skill
 
 Use this skill when the user:
-- Needs to add metrics and numbers to their resume
+- Needs to surface truthful metrics and baselines in their resume
 - Has bullets without quantifiable results
-- Doesn't know what numbers to include
+- Needs derived calculations from raw counts or before/after figures
 - Says they "don't have metrics" or "can't measure impact"
 - Mentions: "add metrics", "quantify", "add numbers", "measure impact", "no data"
 
 ## Core Capabilities
 
-- Find hidden metrics in any experience
-- Estimate numbers when exact data unavailable
-- Create before/after comparisons
-- Identify measurable impact points
-- Transform vague statements into quantified achievements
-- Guide users to discover their metrics
+- Find hidden metrics in sourced candidate records
+- Compute defensible derived percentages strictly from supplied operands
+- Preserve before/after comparisons verbatim without rounding
+- Rewrite weak statements into active bullets with named blanks when data is missing
+- Guide users concisely to fill in exact records they hold
 
 ## Why Quantification Matters
 
@@ -203,199 +199,90 @@ For any experience, ask:
 - Training completion rates
 - Onboarding efficiency
 
-## Estimation Techniques
+## Strict Derivation Rules (When Exact Ratios Are Missing)
 
-When you don't have exact numbers:
+Every calculated number must cite every input operand supplied by the user. If even one operand is unknown, **do not guess, range, or floor it** — emit an active bullet with a named blank instead.
 
-### Conservative Estimation
+### Valid: Arithmetic From Supplied Totals
+Only compute percentages or totals when BOTH the subset and total come directly from the source:
+- Supplied: 10-person team, supervised 4 -> "Supervised 4 of 10 engineers (derived: 40% of team)"
+- Supplied: 5 client reviews/week for 50 weeks -> "Led 250 annual client reviews (derived: 5/week x 50 weeks)"
+- Supplied: latency reduced from 480ms to 120ms -> "Cut query latency from 480ms to 120ms (an estimated 75% reduction from stated latencies)"
 
-**Principle:** Estimate low to maintain credibility
+### Invalid: Unsourced Ranges, Floors, or Hedges
+Do **not** round down, guess bounds, or invent illustrative metrics when records lack inputs:
+- Missing inputs -> never invent `"75+ hours"`, `"~40%"`, `"15-20%"`, or `"$500K+"`.
+- Missing baseline -> never claim a percentage without keeping both supplied numbers visible.
 
-**Example:**
-- You think you saved 100 hours/month → say "75+ hours"
-- You think growth was 50% → say "~40%"
-- You think you served 500 customers → say "400+"
+## Quantification Patterns (Named Blanks, Zero Scaffolding)
 
-### Range Estimation
+When a metric is supplied, preserve its units verbatim:
+- `"Cut query latency from 480ms to 120ms on the payments API, reducing tail response wait (75% derived from 480ms -> 120ms)"`
 
-**Format:** "X-Y" or "X to Y"
+When a metric is absent, rewrite in active voice with a named lowercase blank and a brief ask:
+- `"Led the payments platform migration across [service count] services (share service count or cost delta from records)"`
+- `"Automated weekly reporting workflow, cutting manual preparation by [n] hours per week (add actual weekly hours saved)"`
 
-**Examples:**
-- "Managed team of 8-12"
-- "Generated $100K-$150K in revenue"
-- "Saved 20-30 hours weekly"
-
-### Minimum Bound
-
-**Format:** "X+" or "at least X"
-
-**Examples:**
-- "Served 100+ customers daily"
-- "Managed at least 15 concurrent projects"
-- "Generated $500K+ in annual revenue"
-
-### Percentage of Activity
-
-**Format:** Calculate from known totals
-
-**Example:**
-- Company had 1000 customers → You managed 20% → "Managed 200 customer accounts"
-- Team had 10 people → You supervised 4 → "Supervised 40% of team"
-
-### Time-Based Calculation
-
-**Format:** Work backwards from frequency
-
-**Example:**
-- Met with 5 clients/week × 50 weeks = "Consulted with 250+ clients annually"
-- Processed 30 invoices/day × 250 days = "Processed 7,500+ invoices annually"
-
-## Quantification Templates
-
-### Before and After Template
-```
-"Improved [X] from [before number] to [after number], resulting in [Y]% improvement"
-
-Example:
-"Improved page load time from 8 seconds to 2 seconds, resulting in 75% reduction and 20% increase in user engagement"
-```
-
-### Scale Template
-```
-"[Verb] [number] [things], resulting in [impact]"
-
-Example:
-"Managed 25 concurrent projects worth $3M, delivering 95% on-time with zero budget overruns"
-```
-
-### Volume + Impact Template
-```
-"Processed [number] [items] per [time period], achieving [quality metric]"
-
-Example:
-"Resolved 50+ customer tickets daily, maintaining 98% satisfaction rating and 4-hour average response time"
-```
-
-### Comparison Template
-```
-"Ranked #[X] out of [Y] in [metric], [context]"
-
-Example:
-"Ranked #2 out of 45 sales representatives nationally, generating $3.2M in annual revenue"
-```
-
-## Common "I Have No Numbers" Situations
+## Handling Unmeasured Inputs Honestly
 
 ### Situation 1: "I was just one person on a team"
+- Input: "Part of team that shipped checkout v2"
+- Rewrite: "Implemented core checkout v2 workflow modules (add [module count] or launch traffic from release records)"
 
-**Solution:** Focus on YOUR contribution
+### Situation 2: "I don't have access to revenue or business metrics"
+- Input: "Supported enterprise sales operations"
+- Rewrite: "Built recurring pitch decks and maintained CRM pipeline records across [account count] accounts (specify account count)"
 
-**Example:**
-- "Part of team that launched product" →
-- "Contributed 40% of front-end code for product launch reaching 100K users"
-
-### Situation 2: "I don't have access to business metrics"
-
-**Solution:** Quantify activities and inputs
-
-**Example:**
-- "Supported sales team" →
-- "Created 50+ sales presentations and managed pipeline of 200+ prospects in Salesforce"
-
-### Situation 3: "My job didn't produce measurable outcomes"
-
-**Solution:** Measure the work itself
-
-**Example:**
-- "Wrote documentation" →
-- "Produced 75-page technical documentation reducing new hire onboarding time by 2 weeks"
+### Situation 3: "My job didn't produce numeric outcomes"
+- Input: "Wrote internal developer documentation"
+- Rewrite: "Authored internal engineering setup and escalation runbooks covering [team count] teams (fill in team or page count if tracked)"
 
 ### Situation 4: "Results were confidential"
+- Never invent a vague revenue range or floating percentage; state the real scope without fabricating figures:
+- Rewrite: "Drove infrastructure cost optimization across the streaming service, cutting annual spend by [n]% (enter internal % savings)"
 
-**Solution:** Use percentages or ranges
-
-**Example:**
-- "Increased revenue" →
-- "Grew revenue by 40%+ year-over-year" or "Contributed to $X-$Y million growth"
-
-### Situation 5: "I was entry-level with limited impact"
-
-**Solution:** Quantify learning, throughput, accuracy
-
-**Example:**
-- "Entered data" →
-- "Processed 200+ records daily with 99.5% accuracy rate, exceeding team average by 15%"
+### Situation 5: "I was entry-level"
+- Input: "Entered customer support records"
+- Rewrite: "Processed incoming customer records daily in CRM while maintaining internal audit standards (add daily volume if tracked)"
 
 ## Output Format
 
-When quantifying a resume:
+- **Single-bullet rewrite:** Return one concise active bullet (preserving supplied numbers verbatim, showing inputs for any derived figure, or using at most one named blank `[n]`/`[metric name]` + short ask) staying under 40 words total.
+- **Multi-bullet / full resume audit:** List rewritten bullets with derived calculations and specific follow-up data requests:
 
 ```markdown
-# RESUME QUANTIFICATION
+# RESUME QUANTIFICATION AUDIT
 
-## Analysis Summary
-**Bullets without numbers:** X
-**Bullets with numbers:** Y
-**Target:** 100% of bullets should have at least one metric
+### Bullet #1 (Derived From Supplied Inputs):
+- Rewritten: "Migrated 40TB warehouse and cut query time from about 4s to under 1s (estimated ~75% reduction derived from 4s -> <1s)"
 
-## Quantified Bullets
-
-### Original Bullet #1:
-"Managed customer accounts"
-
-### Questions to Find Metrics:
-- How many accounts? → [User answer: ~40]
-- What was the revenue? → [User answer: ~$2M]
-- What results did you achieve? → [User answer: retained most]
-
-### Quantified Version:
-"Managed portfolio of 40 enterprise accounts representing $2M ARR, achieving 95% retention rate"
-
-### Metrics Added:
-- Account count: 40
-- Revenue: $2M ARR
-- Retention: 95%
-
----
-
-### Original Bullet #2:
-[Continue for each bullet]
-
-## Estimation Notes
-- [Metric]: Estimated based on [reasoning]
-- [Metric]: Conservative estimate using [method]
-
-## Remaining Questions
-- [Questions to ask user for missing information]
+### Bullet #2 (Missing Data — Named Blank + Ask):
+- Rewritten: "Owned payments platform reliability across [service count] microservices"
+- Missing Figure Needed: Service count or deployment frequency from engineering records
 ```
 
 ## Quantification Quality Checklist
 
 For each bullet:
-- ✅ Has at least ONE number
-- ✅ Number is relevant (not just any number)
-- ✅ Scale is clear (what does the number mean?)
-- ✅ Estimation is conservative and defensible
-- ✅ Number adds credibility, not confusion
-- ✅ You can explain the number in an interview
+- ✅ Leads with an active verb and clear ownership claim
+- ✅ Uses only numbers stated in source/vault or transparently derived from stated inputs
+- ✅ Preserves every supplied number verbatim without rounding or dropping
+- ✅ When data is missing, marks one named blank clearly instead of guessing a range or absolute
+- ✅ Fits in 1–2 lines and avoids jargon or filler
 
 ## Numbers to Avoid
 
-- ❌ Numbers that make you look bad
-- ❌ Numbers you can't explain or defend
-- ❌ Numbers that reveal confidential information
-- ❌ Exaggerated or inflated numbers
-- ❌ Numbers without context (e.g., "increased by 300%" without baseline)
-- ❌ Too many numbers in one bullet (2-3 max)
+- ❌ Unverifiable numbers or ranges not explicitly supplied
+- ❌ Unqualified absolutes ("100%", "zero defects") unless directly proven in source logs
+- ❌ Floating percentages without their source baseline
+- ❌ Capitalized template labels (never emit a bracketed Metric, Size, Action, or Method token)
 
 ## Key Principle
 
-**Every bullet can be quantified.** If you think your work can't be measured, you haven't asked the right questions yet.
-
-The goal isn't to have impressive numbers—it's to have SPECIFIC numbers that show the scope and impact of your work.
+**Every claim stays truthful under interview scrutiny.** Surface real metrics from records, compute arithmetic transparently when inputs exist, and mark named blanks concisely where they do not.
 
 ## Triggers
-Use when the request contains: resume quantifier, add metrics to resume, quantify achievements, quantify bullet points, estimate resume numbers.
+Use when the request contains: resume quantifier, add metrics to resume, quantify achievements, quantify bullet points, extract resume metrics.
 
 ## Output Contract
-Produces a Metric Discovery Audit with proposed questions, conservative estimation models, and quantified bullet revisions. Scope for this skill is `memory.read`.
+Produces active quantified bullet rewrites, transparent derivation notes from supplied inputs, and targeted metric-discovery prompts. Scope for this skill is `memory.read`.

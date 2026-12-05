@@ -56,13 +56,14 @@ import os
 import re
 import statistics as st
 import sys
+import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TASKS_PATH = REPO_ROOT / "evals" / "layer3_tasks.json"
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
-from evals.env_config import configure_utf8_stdio  # noqa: E402
+from evals.env_config import configure_utf8_stdio, resolve_env  # noqa: E402
 
 FILLER = (
     "synergy", "leveraged", "delve", "robust", "cutting-edge", "testament",
@@ -77,7 +78,9 @@ PASSIVE_MARKERS = (
 # Bracketed blanks the candidate is meant to fill in: [X], [X]%, $[Y]K, [10x].
 # These are the rubric's preferred way to express an unknowable quantity, so they
 # must not read as fabricated figures.
-PLACEHOLDER_RE = re.compile(r"\[[^\]]*\]|\{[^}]*\}|<[^>]*>")
+PLACEHOLDER_RE = re.compile(
+    r"\[[^\]]*\]|\{[^}]*\}|<(?![\s=])(?:[A-Za-z][^><\n]{0,60}|[0-9]+x)(?<!\s)>"
+)
 
 # A placeholder is "scaffolding" when it occupies a structural slot rather than
 # naming a quantity. Three triggers from spec section 3.1 and one from ADR-001;
@@ -257,20 +260,21 @@ class StubBackend:
     name = "stub"
     synthetic = True
 
-    def generate(self, *, skill_doc: str, task_input: str, seed: int) -> str:
+    def generate(self, *, skill_doc: str, task_input: str, seed: int, mode: str = "skill") -> str:
         """Deterministic stand-in producer, so generation plumbing is testable.
 
         NOT a model and not a rewrite. It produces a fixed, obviously synthetic
         candidate so that the judge path, the fabrication veto and the variance
         machinery are all exercised without credentials or spend.
         """
-        if not skill_doc.strip():
+        if mode != "baseline" and not skill_doc.strip():
             raise BackendUnavailable("stub generator received an empty skill document")
         # The marker is deliberately digit-free. A digit here would be scored as
         # a fabricated figure by mechanical_evidence, and the plumbing demo would
         # report a FABRICATION VETO that never actually happened.
         marker = chr(ord("a") + (seed % 26))
-        return f"[synthetic-{marker}] Rewritten candidate for: {task_input}"
+        prefix = "synthetic-baseline" if mode == "baseline" else "synthetic"
+        return f"[{prefix}-{marker}] Rewritten candidate for: {task_input}"
 
     def judge(self, *, task_id: str, criterion: str, prompt: str, seed: int) -> dict:
         if "rubric" not in prompt.lower():
@@ -284,6 +288,35 @@ class StubBackend:
         }
 
 
+def _extract_json_dict(text: str) -> dict | None:
+    """Parse a JSON object containing 'score' cleanly from raw or fenced output."""
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*```$", "", cleaned).strip()
+    try:
+        parsed = json.loads(cleaned)
+        if isinstance(parsed, dict) and "score" in parsed:
+            return parsed
+    except json.JSONDecodeError:
+        pass
+    decoder = json.JSONDecoder()
+    last_match: dict | None = None
+    idx = 0
+    while idx < len(cleaned):
+        brace = cleaned.find("{", idx)
+        if brace == -1:
+            break
+        try:
+            obj, end = decoder.raw_decode(cleaned, brace)
+            if isinstance(obj, dict) and "score" in obj:
+                last_match = obj
+            idx = max(brace + 1, end)
+        except json.JSONDecodeError:
+            idx = brace + 1
+    return last_match
+
+
 class OpenAICompatibleBackend:
     """Any OpenAI Chat Completions endpoint.
 
@@ -293,11 +326,17 @@ class OpenAICompatibleBackend:
 
     name = "openai_compatible"
     synthetic = False
+    RETRYABLE_HTTP = frozenset({429, 500, 502, 503, 504})
 
     def __init__(self, temperature: float = 0.0) -> None:
-        base = os.environ.get("OPENAI_COMPATIBLE_BASE_URL", "").strip()
-        key = os.environ.get("OPENAI_COMPATIBLE_API_KEY", "").strip()
-        self.model = os.environ.get("OPENAI_COMPATIBLE_MODEL", "").strip()
+        env = resolve_env((
+            "OPENAI_COMPATIBLE_BASE_URL",
+            "OPENAI_COMPATIBLE_API_KEY",
+            "OPENAI_COMPATIBLE_MODEL",
+        ))
+        base = env.get("OPENAI_COMPATIBLE_BASE_URL", "")
+        key = env.get("OPENAI_COMPATIBLE_API_KEY", "")
+        self.model = env.get("OPENAI_COMPATIBLE_MODEL", "")
         if not base or not key or not self.model:
             raise BackendUnavailable(
                 "openai_compatible needs OPENAI_COMPATIBLE_BASE_URL, "
@@ -310,37 +349,109 @@ class OpenAICompatibleBackend:
         self.temperature = temperature
 
     def _chat(self, system: str, user: str, seed: int) -> str:
+        import http.client
+        import time
+        import urllib.error
         import urllib.request
 
-        payload = {
+        payload: dict = {
             "model": self.model,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
             ],
             "temperature": self.temperature,
-            "seed": seed,
         }
-        req = urllib.request.Request(
-            f"{self.base}/chat/completions",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {self.key}",
-            },
-        )
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
-        return body["choices"][0]["message"]["content"]
+        if "generativelanguage.googleapis.com" not in self.base:
+            payload["seed"] = seed
+        headers = {
+            "Content-Type": "application/json",
+            "User-Agent": "curl/8.0",
+            "Authorization": f"Bearer {self.key}",
+        }
 
-    def generate(self, *, skill_doc: str, task_input: str, seed: int) -> str:
+        max_attempts = 6
+        raw = ""
+        for attempt in range(max_attempts):
+            data = json.dumps(payload).encode("utf-8")
+            req = urllib.request.Request(
+                f"{self.base}/chat/completions",
+                data=data,
+                headers=headers,
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=90) as resp:
+                    raw = resp.read().decode("utf-8", errors="replace")
+                break
+            except urllib.error.HTTPError as exc:
+                err_body = ""
+                if hasattr(exc, "read"):
+                    try:
+                        err_body = exc.read().decode("utf-8", errors="replace")[:300]
+                    except Exception:
+                        err_body = ""
+                if (
+                    exc.code == 400
+                    and "seed" in payload
+                    and "Unknown name" in err_body
+                    and "seed" in err_body
+                ):
+                    payload.pop("seed", None)
+                    continue
+                if exc.code in self.RETRYABLE_HTTP and attempt + 1 < max_attempts:
+                    hdrs = getattr(exc, "headers", None)
+                    ra = hdrs.get("Retry-After") if hdrs else None
+                    try:
+                        delay = min(max(float(ra), 0.1), 60.0) if ra is not None else float(min(32, 2 ** (attempt + 1)))
+                    except (TypeError, ValueError):
+                        delay = float(min(32, 2 ** (attempt + 1)))
+                    if "VAELOOM_NO_DOTENV" not in os.environ:
+                        print(f"[rate-limit] HTTP {exc.code} retry {attempt + 1}/{max_attempts} sleeping {delay:.1f}s", file=sys.stderr, flush=True)
+                    time.sleep(delay)
+                    continue
+                raise BackendUnavailable(
+                    f"endpoint {self.base} returned HTTP {exc.code}: {err_body}"
+                ) from None
+            except (urllib.error.URLError, TimeoutError, http.client.HTTPException, OSError) as exc:
+                if attempt + 1 < max_attempts:
+                    delay = float(min(16, 2 ** attempt))
+                    if "VAELOOM_NO_DOTENV" not in os.environ:
+                        print(f"[retry] {type(exc).__name__} retry {attempt + 1}/{max_attempts} sleeping {delay:.1f}s", file=sys.stderr, flush=True)
+                    time.sleep(delay)
+                    continue
+                reason = getattr(exc, "reason", str(exc))
+                raise BackendUnavailable(
+                    f"network error calling {self.base}: {reason}"
+                ) from None
+
+        try:
+            body = json.loads(raw)
+            choices = body.get("choices") or []
+            msg = (choices[0] or {}).get("message") or {}
+            content = msg.get("content")
+        except (ValueError, IndexError, KeyError, TypeError) as exc:
+            raise BackendUnavailable(f"malformed chat completion payload: {exc}") from None
+        if isinstance(content, str):
+            content = re.sub(r"<thought>.*?</thought>\s*", "", content, flags=re.DOTALL).strip()
+        if not isinstance(content, str) or not content:
+            raise BackendUnavailable("endpoint returned empty or non-string message content")
+        return content
+
+    def generate(self, *, skill_doc: str, task_input: str, seed: int, mode: str = "skill") -> str:
         """Produce the candidate output the judge will score.
 
-        This is the step that makes Layer 3 meaningful. Without it the judge is
-        grading the task input against a rubric written about outputs, which
-        measures nothing. The skill document is supplied verbatim so the score
-        reflects what following this document produces.
+        In 'skill' mode the skill document is supplied verbatim so the score
+        reflects what following this document produces. In 'baseline' mode no
+        skill document is injected so paired comparison measures the skill's
+        marginal lift cleanly.
         """
+        if mode == "baseline":
+            return self._chat(
+                "You rewrite resume bullets. "
+                "Return only the rewritten bullet, no preamble, no quotes, no explanation.",
+                f"REWRITE THIS BULLET:\n{task_input}",
+                seed,
+            ).strip()
         if not skill_doc.strip():
             raise BackendUnavailable("skill document is empty; refusing to judge the skill")
         return self._chat(
@@ -359,11 +470,19 @@ class OpenAICompatibleBackend:
             prompt,
             seed,
         )
-        match = re.search(r"\{.*\}", text, re.DOTALL)
-        if not match:
+        parsed = _extract_json_dict(text)
+        if not parsed:
             raise BackendUnavailable(f"judge returned non-JSON for {task_id}/{criterion}: {text[:120]}")
-        parsed = json.loads(match.group(0))
-        return {"score": max(0, min(10, int(parsed["score"]))), "rationale": parsed.get("rationale", "")}
+        raw_score = parsed.get("score")
+        if isinstance(raw_score, bool) or not isinstance(raw_score, (int, float)):
+            raise BackendUnavailable(
+                f"judge returned non-numeric score for {task_id}/{criterion}: {raw_score!r}"
+            )
+        rationale = parsed.get("rationale", "")
+        return {
+            "score": max(0, min(10, int(round(float(raw_score))))),
+            "rationale": rationale if isinstance(rationale, str) else str(rationale),
+        }
 
 
 def build_backend(name: str, temperature: float = 0.0):
@@ -495,15 +614,54 @@ def apply_placeholder_cap(criterion_key: str, mean: float, placeholders: dict) -
     return mean
 
 
-def evaluate_skill(skill: str, spec: dict, rubric: dict, backend, split: str, seeds: int) -> dict:
+def _call_generate(backend, *, skill_doc: str, task_input: str, seed: int, mode: str) -> str:
+    params = inspect.signature(backend.generate).parameters
+    if "mode" in params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+        return backend.generate(skill_doc=skill_doc, task_input=task_input, seed=seed, mode=mode)
+    return backend.generate(skill_doc=skill_doc, task_input=task_input, seed=seed)
+
+
+def evaluate_skill(
+    skill: str,
+    spec: dict,
+    rubric: dict,
+    backend,
+    split: str,
+    seeds: int,
+    include_disabled: bool = False,
+    mode: str = "skill",
+    cached_tasks: dict[str, dict] | None = None,
+    on_task_done=None,
+) -> dict:
     tasks = [t for t in spec["tasks"] if split == "all" or t["split"] == split]
-    skill_doc = read_skill_doc(skill)
+    skill_doc = "" if mode == "baseline" else read_skill_doc(skill)
+    skill_sha = (
+        None
+        if mode == "baseline"
+        else hashlib.sha256(skill_doc.encode("utf-8")).hexdigest()[:16]
+    )
+    criteria_to_judge = [
+        c for c in rubric["criteria"] if include_disabled or c.get("enabled", True)
+    ]
     per_task = []
 
     for task in tasks:
-        # 1. GENERATE -- the model follows the actual skill document.
+        if cached_tasks and task["id"] in cached_tasks:
+            per_task.append(cached_tasks[task["id"]])
+            continue
+
+        if not getattr(backend, "synthetic", False):
+            print(f"[live] {skill} ({mode}) -> {task['id']} ...", file=sys.stderr, flush=True)
+
+        # 1. GENERATE -- follows the skill playbook or neutral baseline prompt.
         candidates = {
-            s: backend.generate(skill_doc=skill_doc, task_input=task["input"], seed=s)
+            s: _call_generate(
+                backend,
+                skill_doc=skill_doc,
+                task_input=task["input"],
+                seed=s,
+                mode=mode,
+            )
             for s in range(seeds)
         }
 
@@ -512,20 +670,14 @@ def evaluate_skill(skill: str, spec: dict, rubric: dict, backend, split: str, se
             s: mechanical_evidence(text, task.get("mechanical_expectations", {}))
             for s, text in candidates.items()
         }
-        # Worst-case fabrication across seeds: if any generation invented a
-        # figure, the task is vetoed.
         fabrication = any(e["fabrication_risk"] for e in evidences.values())
-        # The per-seed flags are kept. Only the boolean above survives into the
-        # task record, and from it a per-generation rate cannot be recovered --
-        # inferring one from a truthfulness score of 0 conflates "invented a
-        # number" with "wrote untruthfully", which is a different defect.
         fabrication_by_seed = {
             str(s): bool(e["fabrication_risk"]) for s, e in evidences.items()
         }
 
-        # 3. JUDGE -- per criterion, per seed.
+        # 3. JUDGE -- per included criterion, per seed.
         criteria_scores: dict[str, dict] = {}
-        for criterion in rubric["criteria"]:
+        for criterion in criteria_to_judge:
             samples = []
             for s in range(seeds):
                 prompt = build_prompt(task, criterion, evidences[s], candidates[s])
@@ -542,19 +694,13 @@ def evaluate_skill(skill: str, spec: dict, rubric: dict, backend, split: str, se
                 "mean": round(st.mean(values), 2),
                 "stdev": round(sd, 2),
                 "spread": spread,
-                # A criterion the seeds cannot agree on is not measured. Reporting
-                # its mean anyway would manufacture false precision.
                 "unstable": spread > 4,
                 "rationale": samples[0].get("rationale", ""),
             }
 
-        # Spec 4.1: caps apply to the aggregated mean and before the veto, so a
-        # vetoed task still lands on 0.0 for the reason the veto gave it. The
-        # clamp reads the worst case across seeds, which is the rule the
-        # fabrication veto above uses, and is derived from the same objects
-        # build_prompt rendered.
+        # Spec 4.1: caps apply to the aggregated mean and before the veto.
         placeholders = worst_case_placeholders(evidences)
-        for criterion in rubric["criteria"]:
+        for criterion in criteria_to_judge:
             entry = criteria_scores[criterion["key"]]
             entry["mean_capped"] = apply_placeholder_cap(
                 criterion["key"], entry["mean"], placeholders
@@ -569,22 +715,8 @@ def evaluate_skill(skill: str, spec: dict, rubric: dict, backend, split: str, se
             2,
         )
         if fabrication:
-            # A fabrication veto cannot be outvoted by a confident judge.
             total = 0.0
 
-        # The same capped model read one seed at a time, recorded here rather
-        # than left for the analyser to reconstruct. It used to build this
-        # itself, which is how two places ended up computing "the same" task
-        # total by different rules: the analyser capped each sample while this
-        # function caps the mean. Both are defensible alone; neither is a
-        # result if only one of them is true. Index-aligned with `samples`.
-        #
-        # Recorded, not derived from `total`: the cap is a ceiling applied
-        # before averaging, so mean-of-capped-samples is below
-        # capped-mean whenever the seeds straddle the cap, and the two are not
-        # decompositions of one another. Both numbers are honest readings of
-        # the same criteria -- `score` for the task, `score_by_seed` for the
-        # swing between generations.
         score_by_seed = []
         for i in range(seeds):
             seed_total = sum(
@@ -594,14 +726,12 @@ def evaluate_skill(skill: str, spec: dict, rubric: dict, backend, split: str, se
                     placeholders,
                 )
                 * criteria_scores[criterion["key"]]["weight"]
-                for criterion in rubric["criteria"]
+                for criterion in criteria_to_judge
                 if criteria_scores[criterion["key"]]["weight"] > 0
             )
-            # The veto last, exactly as above, so a vetoed task reads 0.0 here
-            # too rather than carrying a per-seed score the task does not have.
             score_by_seed.append(0.0 if fabrication else round(seed_total, 2))
 
-        per_task.append({
+        task_record = {
             "id": task["id"],
             "split": task["split"],
             "candidates": candidates,
@@ -612,17 +742,24 @@ def evaluate_skill(skill: str, spec: dict, rubric: dict, backend, split: str, se
             "score_by_seed": score_by_seed,
             "fabrication_vetoed": fabrication,
             "unstable_criteria": [k for k, v in criteria_scores.items() if v["unstable"]],
-        })
+        }
+        per_task.append(task_record)
+        if on_task_done is not None:
+            on_task_done(skill, task_record)
 
     scores = [t["score"] for t in per_task]
     unvetoed = [t for t in per_task if not t["fabrication_vetoed"]]
 
     return {
         "skill": skill,
+        "mode": mode,
         "backend": backend.name,
+        "model": getattr(backend, "model", None) or backend.name,
         "synthetic": backend.synthetic,
         "split": split,
         "seeds": seeds,
+        "included_criteria": [c["key"] for c in criteria_to_judge],
+        "skill_doc_sha256": skill_sha,
         "tasks": per_task,
         "mean_score": round(st.mean(scores), 2) if scores else 0.0,
         "min_score": min(scores) if scores else 0.0,
@@ -630,10 +767,6 @@ def evaluate_skill(skill: str, spec: dict, rubric: dict, backend, split: str, se
         "stdev": round(st.pstdev(scores), 2) if len(scores) > 1 else 0.0,
         "any_fabrication": any(t["fabrication_vetoed"] for t in per_task),
         "unstable": any(t["unstable_criteria"] for t in per_task),
-        # Vetoed tasks are counted as zeros above. That conflates "writes badly"
-        # with "invents figures", so the mean over unvetoed work is reported
-        # alongside. On the live run these were 5.44/7.26 and 3.68/7.36 -- the
-        # overall numbers were measuring fabrication, not prose.
         "unvetoed_mean_score": round(st.mean([t["score"] for t in unvetoed]), 2)
         if unvetoed
         else None,
@@ -690,11 +823,43 @@ def scoring_fingerprint() -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
+def _prompt_contract_hash() -> str:
+    payload = "".join(
+        inspect.getsource(fn)
+        for fn in (build_prompt, OpenAICompatibleBackend.generate, OpenAICompatibleBackend.judge)
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+
+def _atomic_write_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(payload, indent=2)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
 def main() -> int:
     configure_utf8_stdio()
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--backend", default="stub",
                     help="'stub' (offline, synthetic) or 'openai_compatible' (live)")
+    ap.add_argument("--mode", default="skill", choices=["skill", "baseline"],
+                    help="'skill' (inject SKILL.md) or 'baseline' (raw prompt without SKILL.md)")
+    ap.add_argument("--skills", nargs="+", default=None,
+                    help="evaluate only the named skill slug(s)")
+    ap.add_argument("--include-disabled", action="store_true",
+                    help="also judge criteria with enabled=false (e.g. craft)")
     ap.add_argument("--split", default="held_out", choices=["held_out", "train", "all"])
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--judge-temperature", type=float, default=0.0,
@@ -705,6 +870,8 @@ def main() -> int:
     ap.add_argument("--min-score", type=float, default=None,
                     help="fail if any skill scores below this (live backends only)")
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--resume", type=Path, default=None,
+                    help="checkpoint file to resume from / write atomically per task")
     ap.add_argument("--json", type=Path, default=None)
     args = ap.parse_args()
 
@@ -722,23 +889,123 @@ def main() -> int:
             print(f"{skill:<28}{counts}")
         return 0
 
+    selected_skills = list(spec["skills"].keys())
+    if args.skills:
+        unknown = [s for s in args.skills if s not in spec["skills"]]
+        if unknown:
+            print(
+                f"unknown skill(s): {unknown}; available: {sorted(spec['skills'].keys())}",
+                file=sys.stderr,
+            )
+            return 2
+        selected_skills = args.skills
+
     try:
         backend = build_backend(args.backend, args.judge_temperature)
     except BackendUnavailable as exc:
         print(f"FATAL: {exc}", file=sys.stderr)
         return 1
 
-    results = [
-        evaluate_skill(skill, data, spec["rubric"], backend, args.split, args.seeds)
-        for skill, data in spec["skills"].items()
+    included_criteria = [
+        c["key"]
+        for c in spec["rubric"]["criteria"]
+        if args.include_disabled or c.get("enabled", True)
     ]
+    model_name = getattr(backend, "model", None) or backend.name
+    skill_hashes = {
+        skill: (
+            None
+            if args.mode == "baseline"
+            else hashlib.sha256(read_skill_doc(skill).encode("utf-8")).hexdigest()[:16]
+        )
+        for skill in selected_skills
+    }
+    task_set_hash = hashlib.sha256(
+        json.dumps(
+            {s: spec["skills"][s] for s in selected_skills},
+            sort_keys=True,
+        ).encode("utf-8")
+    ).hexdigest()[:16]
+    provenance = {
+        "mode": args.mode,
+        "backend": backend.name,
+        "model": model_name,
+        "judge_temperature": args.judge_temperature,
+        "split": args.split,
+        "seeds": args.seeds,
+        "include_disabled": args.include_disabled,
+        "skills": selected_skills,
+        "rubric_fingerprint": rubric_fingerprint(spec["rubric"]),
+        "scoring_fingerprint": scoring_fingerprint(),
+        "task_set_sha256": task_set_hash,
+        "skill_doc_sha256": skill_hashes,
+        "prompt_hash": _prompt_contract_hash(),
+    }
+
+    cached_by_skill: dict[str, dict[str, dict]] = {}
+    if args.resume is not None and args.resume.exists():
+        try:
+            ckpt = json.loads(args.resume.read_text(encoding="utf-8"))
+        except Exception as exc:
+            print(
+                f"FATAL: checkpoint {args.resume} is unreadable/corrupted JSON ({exc}); "
+                "delete or repair it before resuming.",
+                file=sys.stderr,
+            )
+            return 2
+        if not isinstance(ckpt, dict) or ckpt.get("provenance") != provenance:
+            recorded = (ckpt or {}).get("provenance", {}) if isinstance(ckpt, dict) else {}
+            diffs = [
+                k for k in sorted(set(provenance) | set(recorded))
+                if provenance.get(k) != recorded.get(k)
+            ]
+            print(
+                f"FATAL: checkpoint {args.resume} provenance mismatch on {diffs}; "
+                "refusing to mix cached and fresh results. Use a fresh --resume file or remove the stale checkpoint.",
+                file=sys.stderr,
+            )
+            return 2
+        cached_by_skill = {
+            s: dict(tmap) for s, tmap in (ckpt.get("tasks_by_skill") or {}).items()
+        }
+
+    def _save_ckpt(skill_name: str, task_record: dict) -> None:
+        if args.resume is None:
+            return
+        cached_by_skill.setdefault(skill_name, {})[task_record["id"]] = task_record
+        _atomic_write_json(
+            args.resume,
+            {"provenance": provenance, "tasks_by_skill": cached_by_skill},
+        )
+
+    try:
+        results = [
+            evaluate_skill(
+                skill,
+                spec["skills"][skill],
+                spec["rubric"],
+                backend,
+                args.split,
+                args.seeds,
+                include_disabled=args.include_disabled,
+                mode=args.mode,
+                cached_tasks=cached_by_skill.get(skill),
+                on_task_done=_save_ckpt if args.resume is not None else None,
+            )
+            for skill in selected_skills
+        ]
+    except BackendUnavailable as exc:
+        print(f"FATAL: {exc}", file=sys.stderr)
+        return 1
 
     print("=" * 76)
     print("   VAELOOM SKILL JUDGING  (Layer 3: rubric-anchored)")
     print("=" * 76)
-    print(f"backend   : {backend.name}")
+    print(f"backend   : {backend.name} ({model_name})")
+    print(f"mode      : {args.mode}")
     print(f"split     : {args.split}")
     print(f"seeds     : {args.seeds}")
+    print(f"criteria  : {', '.join(included_criteria)}")
     if args.judge_temperature == 0.0 and args.seeds > 1:
         print("            -> reproducibility mode (temperature 0.0): these seeds")
         print("               confirm the same input yields the same score. This is")
@@ -797,14 +1064,22 @@ def main() -> int:
         print("  For a real number, select a live backend and provide credentials.")
         print("-" * 76)
         if args.json:
-            args.json.write_text(
-                json.dumps({
+            _atomic_write_json(
+                args.json,
+                {
                     "synthetic": True,
+                    "backend": backend.name,
+                    "model": model_name,
+                    "mode": args.mode,
+                    "included_criteria": included_criteria,
                     "rubric_fingerprint": rubric_fingerprint(spec["rubric"]),
                     "scoring_fingerprint": scoring_fingerprint(),
+                    "task_set_sha256": task_set_hash,
+                    "skill_doc_sha256": skill_hashes,
+                    "prompt_hash": _prompt_contract_hash(),
+                    "judge_temperature": args.judge_temperature,
                     "results": results,
-                }, indent=2),
-                encoding="utf-8",
+                },
             )
             print(f"report written to {args.json}")
         return 0
@@ -859,25 +1134,28 @@ def main() -> int:
     print("-" * 76)
 
     if args.json:
-        args.json.write_text(
-            json.dumps(
-                {
-                    "synthetic": False,
-                    "backend": backend.name,
-                    "rubric_fingerprint": rubric_fingerprint(spec["rubric"]),
-                    "scoring_fingerprint": scoring_fingerprint(),
-                    "judge_temperature": args.judge_temperature,
-                    "fabrication": {
-                        "vetoed_tasks": vetoed,
-                        "total_tasks": total_tasks,
-                        "rate_pct": round(rate, 1),
-                        "primary_metric": True,
-                    },
-                    "results": results,
+        _atomic_write_json(
+            args.json,
+            {
+                "synthetic": False,
+                "backend": backend.name,
+                "model": model_name,
+                "mode": args.mode,
+                "included_criteria": included_criteria,
+                "rubric_fingerprint": rubric_fingerprint(spec["rubric"]),
+                "scoring_fingerprint": scoring_fingerprint(),
+                "task_set_sha256": task_set_hash,
+                "skill_doc_sha256": skill_hashes,
+                "prompt_hash": _prompt_contract_hash(),
+                "judge_temperature": args.judge_temperature,
+                "fabrication": {
+                    "vetoed_tasks": vetoed,
+                    "total_tasks": total_tasks,
+                    "rate_pct": round(rate, 1),
+                    "primary_metric": True,
                 },
-                indent=2,
-            ),
-            encoding="utf-8",
+                "results": results,
+            },
         )
         print(f"report written to {args.json}")
 

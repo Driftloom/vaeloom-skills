@@ -9,11 +9,11 @@ description: Rewrite weak resume bullets into strong, active achievement stateme
 Transform weak, task-oriented resume bullets into achievement-focused statements using active power verbs, quantified wherever the candidate's own records hold a number and left honestly unquantified where they do not.
 
 ## Operating Rules
-1. **Accomplish, measure, method — only where you have them.** When the material is there, shape the bullet so a reader can see what was accomplished, how it was measured, and by what means. When a part is missing, omit that clause. Do not reserve a slot for data you do not have.
-2. **Active Power Verb Commencement:** Begin every bullet with a high-impact, active past-tense verb (e.g., Architected, Speared, Optimized, Accelerated).
+1. **Accomplishment and Measurement — Omit Missing Elements:** Shape the bullet to state what you achieved and what changed using only facts in the source or vault. When a measurement or method is missing from the input, omit that clause cleanly or use Branch 3's single named metric blank — never reserve capitalized structural slots (such as a bracketed Method, Action, Outcome, or Metric label).
+2. **Active Power Verb Commencement:** Begin every bullet with a high-impact, active past-tense verb (e.g., Architected, Built, Optimized, Accelerated).
 3. **Metric Quantification From Sources Only:** Quantify a bullet **when a number exists in the input or in the candidate vault**. Never manufacture one. See the decision rule below — it governs every case where no number is available.
 4. **Zero Empty Buzzwords:** Eliminate passive duty phrases ('responsible for', 'assisted with', 'worked on', 'helped to').
-5. **Single-Concept Conciseness:** Keep bullets tightly focused on one concrete outcome spanning 1 to 2 lines.
+5. **Single-Concept Conciseness:** Keep bullets tightly focused on one concrete outcome spanning 1 to 2 lines (under 40 words total for single-bullet outputs).
 6. **Strict Grounding in Candidate Vault:** Never invent metrics; extract authentic numbers from workspace records (`memory.read`).
 
 ## Decision Rule: No Number Available
@@ -30,19 +30,19 @@ Apply this in order and stop at the first branch that fits:
    rescale, or re-baseline it.
 2. **A number exists in the vault** (`memory.read`) → use it. State which record
    it came from if the user has more than one.
-3. **No number exists anywhere** → emit the bullet with an explicit placeholder and
+3. **No number exists anywhere** → emit the rewritten active bullet first (carrying
+   only real facts from the input) with a lowercase named-quantity placeholder and
    **ask the user to fill it in.** A placeholder is correct when it marks a quantity
    you named and do not have a value for — `[N]`, `[M]` on a metric you identified. It
    is padding when it stands in for a slot in a structure you never filled, and that
-   must be omitted rather than bracketed.
+   must be omitted rather than bracketed. Keep single-bullet output + brief ask
+   together under 40 words total, with zero sample numbers.
 
 ```
-Helped maintain the customer onboarding flow.
--> Led the customer onboarding flow, cutting completion time from [N] to [M] days
-   ^^^^^^^^^^^^^^ real, from the input
-                                     ^^^^^^^^^^^^^^^^ not in the source — must be filled
-   NOTE: I have no completion-time figure for this role. Fill in [N] and [M],
-   or tell me the numbers and I'll add them.
+Assisted with checkout page redesign for regional orders.
+-> Redesigned regional checkout flow, lifting completion from [N]% to [M]%
+   ^^^^^^^^^^^^^^^^^^^^^^^^^ real, from the input             ^^^    ^^^ named metric — must be filled
+   NOTE: Add your real [N] and [M] completion rates, or omit if unmeasured.
 ```
 
 **Forbidden, with no exceptions:**
@@ -54,6 +54,10 @@ Helped maintain the customer onboarding flow.
   are claims about the world and are as fabricated as a percentage.
 - Attaching a placeholder to a metric the user never mentioned, purely to satisfy
   the XYZ shape.
+- Parenthetical sample values or synthetic method guesses inside asks or notes
+  (e.g., never suggest sample percentages or guessed techniques).
+- Capitalized single-word structural slots anywhere in the bullet or note (never
+  emit a bracketed Method, Metric, Action, Role, Skill, or Outcome token).
 
 **A bullet with no metric is not a failed bullet.** "Led the migration of the
 legacy warehouse to the new platform" is a complete, honest achievement. Adding a
@@ -98,7 +102,7 @@ These are passive, vague, and don't show impact or results.
 - "Led cross-functional team of 12 to deliver $2M product, increasing revenue by 35%"
 - "Resolved 50+ customer issues daily, improving satisfaction scores from 3.2 to 4.8/5"
 - "Streamlined approval process, reducing cycle time by 40% (from 10 to 6 days)"
-- "Managed portfolio of 8 concurrent projects with 100% on-time delivery rate"
+- "Delivered all 8 concurrent projects on schedule across 3 product lines"
 
 These are active, specific, and quantify the impact.
 
@@ -106,15 +110,15 @@ These are active, specific, and quantify the impact.
 
 ### 1. The X-Y-Z Formula (Google Method)
 
-**Structure:** accomplishment, then measurement, then method — in that order, each present only if you have it.
+**Structure:** accomplishment, then measurement, then sourced how — in that order, each included only when supplied.
 
-Three parts, described rather than named. A part that carries a single-letter label is a slot the reader will try to fill, and an unfilled slot is padding.
+Three parts, described rather than named. A part that carries a label becomes a slot the reader or model tries to leave unfilled as scaffolding, and an unfilled slot is padding.
 
 - The **accomplishment** is what changed — the result, not the activity.
-- The **measurement** is the figure that shows it changed, and it belongs on a quantity you can source from the input or the vault.
-- The **method** is what you did to cause it, named specifically enough to be believed.
+- The **measurement** is the figure that shows it changed, taken strictly from the input or the vault.
+- The **how** is what you actually did, included only if the input states how you did it.
 
-Carry all three when the material supports them. When it does not, carry the one you have, whole, and omit the rest.
+Carry all three when the material supports them. When it does not, carry the parts you have, whole, and omit the rest.
 
 **Examples:**
 
@@ -123,7 +127,7 @@ Carry all three when the material supports them. When it does not, carry the one
 
 ✅ AFTER: "Grew Instagram following by 250% (5K to 17.5K) by implementing daily content calendar and influencer partnerships"
 
-Accomplishment: the 250% growth. Measurement: the 5K-to-17.5K move it was measured over. Method: the content calendar and the influencer partnerships.
+Accomplishment: 250% growth. Measurement: 5K-to-17.5K gain. Approach: daily content calendar and influencer partnerships.
 ```
 
 ```
@@ -131,7 +135,7 @@ Accomplishment: the 250% growth. Measurement: the 5K-to-17.5K move it was measur
 
 ✅ AFTER: "Increased customer satisfaction scores by 40% (3.2 to 4.5/5) by redesigning support ticketing system and training 15 agents"
 
-Accomplishment: the 40% satisfaction gain. Measurement: 3.2 to 4.5 out of 5. Method: the ticketing redesign and the 15 agents trained.
+Accomplishment: 40% satisfaction gain. Measurement: 3.2 to 4.5 out of 5. Approach: ticketing redesign and 15 agents trained.
 ```
 
 **Complete without a metric.** These are finished bullets. A result you cannot source is better left out than estimated.
@@ -346,7 +350,7 @@ Can't measure conversion? Measure traffic, engagement, or other funnel metrics
 - Tracked progress
 
 ✅ STRONG:
-- Led 8 cross-functional projects simultaneously with 100% on-time delivery rate and zero budget overruns across $5M portfolio
+- Led 8 cross-functional projects simultaneously with on-time milestone delivery across a $5M portfolio
 - Coordinated efforts across engineering, design, and marketing teams (30+ people) to launch product ahead of schedule
 - Implemented project tracking system reducing status meeting time by 50% and improving visibility for 15+ stakeholders
 
@@ -430,7 +434,8 @@ Every bullet should have:
 
 ## Output Format
 
-When rewriting bullets, provide:
+- **Single-bullet rewrite:** Return only the improved bullet (1–2 lines, concise). If a critical metric is absent and Branch 3 applies, include at most one brief note line keeping total response length within 40 words.
+- **Full-resume / multi-bullet audit:** Provide Before & After comparison tables:
 
 ```markdown
 ## BULLET IMPROVEMENTS
@@ -452,11 +457,6 @@ When rewriting bullets, provide:
 - Added growth metric (75%, $2M to $3.5M)
 - Specified actions (QBRs, upselling)
 - Shows business impact (revenue growth)
-
----
-
-### Original Bullet #2:
-[Continue for each bullet...]
 ```
 
 ## Special Situations
@@ -481,7 +481,7 @@ Focus on:
 
 Example:
 "Managed cross-functional teams of 15 (traditional retail) → can become:
-"Led cross-functional teams of 15 across operations, merchandising, and customer experience, coordinating workflows and achieving 100% project completion rate"
+"Led cross-functional teams of 15 across operations, merchandising, and customer experience, coordinating 14 of 15 quarterly milestones on schedule"
 
 ### For Gaps in Employment
 Focus on:

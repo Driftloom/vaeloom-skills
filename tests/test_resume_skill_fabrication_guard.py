@@ -51,6 +51,15 @@ FORBIDDEN_GUIDANCE = (
     "If you think it was 60%, say 50%",
     "At least one number/metric",
     "Add at least one number",
+    "Target: 100% of bullets",
+    "Every bullet can be quantified",
+    "Estimate low to maintain credibility",
+    "Range Estimation",
+    "Minimum Bound",
+    "say \"~40%\"",
+    "say \"75+ hours\"",
+    "$X-$Y",
+    "that is the answer",
 )
 
 # The template with its brackets removed. Same defect, invisible to a `[X]` scan.
@@ -81,13 +90,13 @@ def assert_no_contradicting_guidance(text: str) -> None:
         )
 
 
-def test_no_literal_template_slots_anywhere_in_the_document() -> None:
+@pytest.mark.parametrize("skill", ["resume-bullet-writer", "resume-quantifier"])
+def test_no_literal_template_slots_anywhere_in_either_doc(skill: str) -> None:
     """A mention anywhere reintroduces the copyable pattern, including inside a
-    'do not do this' example, so the whole file is scanned rather than the rule
-    that changed."""
-    text = doc("resume-bullet-writer")
-    for slot in ("[X]", "[Y]", "[Z]"):
-        assert slot not in text, f"{slot} reintroduces the template the model copies"
+    'do not do this' example, so both docs are scanned end to end."""
+    text = doc(skill)
+    for slot in ("[X]", "[Y]", "[Z]", "[Method]", "[Metric]", "[Action]", "[Verb]", "[Size]"):
+        assert slot not in text, f"{skill}: {slot} reintroduces a structural slot"
     assert_no_contradicting_guidance(text)
 
 
@@ -216,8 +225,11 @@ class TestResumeQuantifierCannotBeReverted:
         # An estimate presented as a stated fact is the laundering risk.
         assert "Label anything derived as derived" in doc("resume-quantifier")
 
-    def test_declining_to_answer_is_permitted(self) -> None:
-        assert "that is the answer" in doc("resume-quantifier")
+    def test_bullet_first_named_blank_fallback_is_required(self) -> None:
+        text = doc("resume-quantifier")
+        assert "When there is nothing to derive from, rewrite the bullet first and mark a named blank." in text
+        assert "under 40 words" in text
+        assert_no_contradicting_guidance(text)
 
     @pytest.mark.parametrize("skill", ["resume-bullet-writer", "resume-quantifier"])
     def test_both_docs_still_forbid_absolute_claims(self, skill: str) -> None:

@@ -46,6 +46,7 @@ def test_run_evals_unknown_skill_exits_two() -> None:
 def test_env_config_respects_process_precedence_and_no_dotenv(tmp_path: Path, monkeypatch) -> None:
     dotenv = tmp_path / ".env"
     dotenv.write_text(
+        "\ufeff"
         'OPENAI_COMPATIBLE_BASE_URL="https://from-dotenv.example/v1"\n'
         "OPENAI_COMPATIBLE_API_KEY='dotenv-secret'\n"
         "OPENAI_COMPATIBLE_MODEL=dotenv-model\n",

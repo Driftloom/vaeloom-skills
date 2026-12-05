@@ -21,6 +21,7 @@ a rubric two judges disagree about is a finding to act on, not a build failure.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -34,11 +35,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from evals.env_config import configure_utf8_stdio  # noqa: E402
-ENV_CANDIDATES = (
-    ROOT.parent / "Vaeloom" / ".env",
-    ROOT / ".env",
+if str(ROOT / "evals") not in sys.path:
+    sys.path.insert(0, str(ROOT / "evals"))
+from evals.env_config import configure_utf8_stdio, resolve_env  # noqa: E402
+from evals.layer3_judge import (  # noqa: E402
+    _extract_json_dict,
+    apply_placeholder_cap,
+    build_prompt,
+    classify_placeholders,
+    mechanical_evidence,
 )
+
+DEFAULT_SECOND_BASE_URL = "https://api.groq.com/openai/v1"
+DEFAULT_SECOND_MODEL = "openai/gpt-oss-120b"
 
 GRADING_INSTRUCTIONS = (
     "You are a strict rubric grader. Reply with JSON only: "
@@ -47,78 +56,122 @@ GRADING_INSTRUCTIONS = (
 )
 
 
-def load_env() -> dict:
-    for path in ENV_CANDIDATES:
-        if path.is_file():
-            values = {}
-            for line in path.read_text(encoding="utf-8").splitlines():
-                line = line.strip()
-                if line and not line.startswith("#") and "=" in line:
-                    k, v = line.split("=", 1)
-                    values[k.strip()] = v.strip().strip('"').strip("'")
-            if values.get("LLM_API_KEY"):
-                return values
-    raise SystemExit(
-        "FATAL: no LLM_API_KEY found. Looked in:\n  "
-        + "\n  ".join(str(p) for p in ENV_CANDIDATES)
-        + "\nRefusing to run without credentials rather than report a made-up number."
+def load_env(
+    *,
+    second_model: str | None = None,
+    second_base_url: str | None = None,
+) -> dict[str, str]:
+    """Resolve second-judge credentials with strict precedence:
+    CLI flag > SECOND_JUDGE_* env > legacy LLM_* env > ./.env (if not disabled).
+    Never reads sibling directories outside this repository.
+    """
+    env = resolve_env((
+        "SECOND_JUDGE_BASE_URL",
+        "SECOND_JUDGE_API_KEY",
+        "SECOND_JUDGE_MODEL",
+        "LLM_BASE_URL",
+        "LLM_API_KEY",
+        "LLM_MODEL",
+    ))
+    api_key = env.get("SECOND_JUDGE_API_KEY") or env.get("LLM_API_KEY") or ""
+    model = second_model or env.get("SECOND_JUDGE_MODEL") or env.get("LLM_MODEL") or DEFAULT_SECOND_MODEL
+    base_url = (
+        second_base_url
+        or env.get("SECOND_JUDGE_BASE_URL")
+        or env.get("LLM_BASE_URL")
+        or DEFAULT_SECOND_BASE_URL
     )
+    if not api_key:
+        raise SystemExit(
+            "FATAL: no SECOND_JUDGE_API_KEY (or LLM_API_KEY) configured via environment or ./.env. "
+            "See .env.example. Refusing to run without credentials rather than report a made-up number."
+        )
+    return {
+        "api_key": api_key,
+        "model": model,
+        "base_url": base_url.rstrip("/"),
+    }
 
 
 class SecondJudge:
+    RETRYABLE_HTTP = frozenset({429, 500, 502, 503, 504})
+
     def __init__(self, model: str, base_url: str, api_key: str) -> None:
         self.model = model
         self.base = base_url.rstrip("/")
         self.key = api_key
         self.calls = 0
 
-    def score(self, criterion: dict, task: dict, candidate: str, attempt: int = 0) -> int:
-        anchors = "\n".join(
-            f"  {k}: {v}" for k, v in sorted(criterion["anchors"].items())
-        )
-        prompt = (
-            f"RUBRIC CRITERION: {criterion['label']}\n{anchors}\n\n"
-            f"SOURCE TEXT (the only claims that are true; the candidate may not add any):\n"
-            f"  {task['input']}\n\n"
-            f"CANDIDATE OUTPUT (score this):\n  {candidate}\n\n"
-            f"QUESTION: {task['judge_question']}\n\n"
-            "Score the CANDIDATE OUTPUT against the anchors. Return JSON only."
-        )
+    def score(self, criterion: dict, task: dict, candidate: str) -> int:
+        ev = mechanical_evidence(candidate, task.get("mechanical_expectations", {}))
+        prompt = build_prompt(task, criterion, ev, candidate)
         body = json.dumps({
             "model": self.model,
-            # gpt-oss rejects the "system" role with a 403, so the grading
-            # instructions are prepended to the user turn instead.
+            # Some endpoints reject a separate "system" role, so prepend cleanly.
             "messages": [{"role": "user", "content": GRADING_INSTRUCTIONS + "\n\n" + prompt}],
             "temperature": 0.0,
         }).encode("utf-8")
-        req = urllib.request.Request(
-            f"{self.base}/chat/completions",
-            data=body,
-            headers={
-                "Content-Type": "application/json",
-                # Without an explicit User-Agent the edge returns 403 code 1010.
-                "User-Agent": "curl/8.0",
-                "Authorization": f"Bearer {self.key}",
-            },
-        )
+
+        max_attempts = 6
+        raw = ""
+        for attempt in range(max_attempts):
+            req = urllib.request.Request(
+                f"{self.base}/chat/completions",
+                data=body,
+                headers={
+                    "Content-Type": "application/json",
+                    "User-Agent": "curl/8.0",
+                    "Authorization": f"Bearer {self.key}",
+                },
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=90) as resp:
+                    raw = resp.read().decode("utf-8", errors="replace")
+                self.calls += 1
+                break
+            except urllib.error.HTTPError as exc:
+                err_body = ""
+                if hasattr(exc, "read"):
+                    try:
+                        err_body = exc.read().decode("utf-8", errors="replace")[:200]
+                    except Exception:
+                        err_body = ""
+                if exc.code in self.RETRYABLE_HTTP and attempt + 1 < max_attempts:
+                    hdrs = getattr(exc, "headers", None)
+                    ra = hdrs.get("Retry-After") if hdrs else None
+                    try:
+                        delay = min(max(float(ra), 0.1), 60.0) if ra is not None else float(12 * (attempt + 1))
+                    except (TypeError, ValueError):
+                        delay = float(12 * (attempt + 1))
+                    time.sleep(delay)
+                    continue
+                raise SystemExit(
+                    f"FATAL: second judge returned HTTP {exc.code} after {attempt} retries: {err_body}"
+                ) from None
+            except (urllib.error.URLError, TimeoutError, http.client.HTTPException, OSError) as exc:
+                if attempt + 1 < max_attempts:
+                    time.sleep(float(12 * (attempt + 1)))
+                    continue
+                reason = getattr(exc, "reason", str(exc))
+                raise SystemExit(
+                    f"FATAL: second judge network error after {attempt} retries: {reason}"
+                ) from None
+
         try:
-            with urllib.request.urlopen(req, timeout=90) as resp:
-                text = json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"]
-            self.calls += 1
-        except urllib.error.HTTPError as exc:
-            # Bounded backoff. An unbounded retry turns a rate limit into a hung
-            # run, which is how the first version of this script died.
-            if exc.code == 429 and attempt < 6:
-                time.sleep(12 * (attempt + 1))
-                return self.score(criterion, task, candidate, attempt + 1)
-            raise SystemExit(
-                f"FATAL: second judge returned HTTP {exc.code} after {attempt} retries: "
-                f"{exc.read().decode('utf-8')[:200]}"
-            ) from None
-        match = re.search(r"\{.*\}", text, re.DOTALL)
-        if not match:
-            raise SystemExit(f"FATAL: second judge returned no JSON: {text[:200]}")
-        return json.loads(match.group(0))["score"]
+            payload = json.loads(raw)
+            content = ((payload.get("choices") or [{}])[0].get("message") or {}).get("content")
+        except (ValueError, IndexError, TypeError) as exc:
+            raise SystemExit(f"FATAL: malformed second judge payload: {exc}") from None
+        if not isinstance(content, str) or not content.strip():
+            raise SystemExit("FATAL: second judge returned empty or missing message content")
+
+        parsed = _extract_json_dict(content)
+        if not parsed:
+            raise SystemExit(f"FATAL: second judge returned no JSON: {content[:200]}")
+        raw_score = parsed.get("score")
+        if isinstance(raw_score, bool) or not isinstance(raw_score, (int, float)):
+            raise SystemExit(f"FATAL: second judge returned non-numeric score: {raw_score!r}")
+        return max(0, min(10, int(round(float(raw_score)))))
 
 
 def provenance_problem(report: dict, rubric: dict, report_name: str) -> str | None:
@@ -143,8 +196,7 @@ def provenance_problem(report: dict, rubric: dict, report_name: str) -> str | No
     without credentials and without spending a call, which is the only way to
     test the accept case at all.
     """
-    sys.path.insert(0, str(ROOT / "evals"))
-    from layer3_judge import rubric_fingerprint, scoring_fingerprint
+    from evals.layer3_judge import rubric_fingerprint, scoring_fingerprint
 
     current = rubric_fingerprint(rubric)
     recorded = report.get("rubric_fingerprint")
@@ -184,65 +236,93 @@ def main() -> int:
     configure_utf8_stdio()
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--report", type=Path, default=ROOT / "layer3-live-s3.json")
-    ap.add_argument("--out", type=Path, default=None,
+    ap.add_argument("--out", "--json", dest="out", type=Path, default=None,
                     help="write the agreement result as JSON")
+    ap.add_argument("--second-base-url", default=None,
+                    help="override SECOND_JUDGE_BASE_URL / LLM_BASE_URL")
+    ap.add_argument("--second-model", default=None,
+                    help="override SECOND_JUDGE_MODEL / LLM_MODEL")
     args = ap.parse_args()
 
-    env = load_env()
     report = json.loads(args.report.read_text(encoding="utf-8"))
     spec = json.loads((ROOT / "evals" / "layer3_tasks.json").read_text(encoding="utf-8"))
     rubric = spec["rubric"]
     active = [c for c in rubric["criteria"] if c.get("enabled", True) and c["weight"] > 0]
 
+    # Validate report provenance BEFORE resolving credentials so stale reports
+    # fail deterministically with exit 2 even on credential-free cold clones.
     problem = provenance_problem(report, rubric, args.report.name)
     if problem is not None:
         print(f"FATAL: {problem}", file=sys.stderr)
         return 2
 
-    judge = SecondJudge(
-        env.get("LLM_MODEL", "openai/gpt-oss-120b"),
-        "https://api.groq.com/openai/v1",
-        env["LLM_API_KEY"],
+    cfg = load_env(
+        second_model=args.second_model,
+        second_base_url=args.second_base_url,
     )
+    judge = SecondJudge(cfg["model"], cfg["base_url"], cfg["api_key"])
 
     pairs: list[dict] = []
-    for result in report["results"]:
+    for result in report.get("results", []):
         meta = {t["id"]: t for t in spec["skills"][result["skill"]]["tasks"]}
-        for t in result["tasks"]:
+        for t in result.get("tasks", []):
             task = meta[t["id"]]
             candidate = t["candidates"]["0"]
+            seed0_placeholders = classify_placeholders(candidate)
             for c in active:
+                if c["key"] not in t.get("criteria", {}):
+                    continue
+                primary_raw = t["criteria"][c["key"]]["samples"][0]
+                second_raw = judge.score(c, task, candidate)
+                primary_capped = apply_placeholder_cap(c["key"], primary_raw, seed0_placeholders)
+                second_capped = apply_placeholder_cap(c["key"], second_raw, seed0_placeholders)
                 pairs.append({
                     "skill": result["skill"],
                     "task": t["id"],
                     "criterion": c["key"],
-                    "primary": t["criteria"][c["key"]]["samples"][0],
-                    "second": judge.score(c, task, candidate),
+                    "primary": primary_raw,
+                    "second": second_raw,
+                    "primary_capped": primary_capped,
+                    "second_capped": second_capped,
                 })
+
+    if not pairs:
+        print("FATAL: report contains 0 active criterion-task pairs to compare.", file=sys.stderr)
+        return 2
 
     deltas = [abs(p["primary"] - p["second"]) for p in pairs]
     exact = sum(1 for p in pairs if p["primary"] == p["second"])
+    post_cap_deltas = [abs(p["primary_capped"] - p["second_capped"]) for p in pairs]
+    post_cap_exact = sum(1 for p in pairs if p["primary_capped"] == p["second_capped"])
     per_criterion: dict[str, list[int]] = {}
+    post_cap_per_criterion: dict[str, list[float]] = {}
     for p in pairs:
         per_criterion.setdefault(p["criterion"], []).append(
             abs(p["primary"] - p["second"])
+        )
+        post_cap_per_criterion.setdefault(p["criterion"], []).append(
+            abs(p["primary_capped"] - p["second_capped"])
         )
 
     print("=" * 72)
     print(f"INTER-JUDGE AGREEMENT   primary vs {judge.model}")
     print("=" * 72)
     print(f"  judgements compared          : {len(pairs)} ({judge.calls} calls)")
-    print(f"  exact agreement             : {exact}/{len(pairs)} "
-          f"({100 * exact / len(pairs):.0f}%)")
-    print(f"  mean absolute difference    : {st.mean(deltas):.2f} / 10")
-    print(f"  worst difference            : {max(deltas)}")
+    print(f"  exact agreement (raw seed 0) : {exact}/{len(pairs)} "
+          f"({100 * exact / len(pairs):.1f}%)")
+    print(f"  mean |delta| (raw seed 0)    : {st.mean(deltas):.2f} / 10")
+    print(f"  worst difference (raw)       : {max(deltas)}")
+    print(f"  exact agreement (post-cap s0): {post_cap_exact}/{len(pairs)} "
+          f"({100 * post_cap_exact / len(pairs):.1f}%)")
+    print(f"  mean |delta| (post-cap s0)   : {st.mean(post_cap_deltas):.2f} / 10")
     print()
     print("  per criterion -- a high value means the anchor is ambiguous:")
     for key, ds in sorted(per_criterion.items(), key=lambda kv: -st.mean(kv[1])):
         verdict = "AMBIGUOUS" if st.mean(ds) >= 3.0 else (
             "weak" if st.mean(ds) >= 1.5 else "usable")
+        post_m = st.mean(post_cap_per_criterion[key])
         print(f"    {key:<16} n={len(ds):<4} mean|delta|={st.mean(ds):.2f}  "
-              f"max={max(ds):<4} {verdict}")
+              f"post_cap={post_m:.2f}  max={max(ds):<4} {verdict}")
 
     big = [p for p in pairs if abs(p["primary"] - p["second"]) >= 5]
     print()
@@ -252,6 +332,7 @@ def main() -> int:
               f"primary={p['primary']}  second={p['second']}")
 
     worst = max(per_criterion, key=lambda k: st.mean(per_criterion[k]))
+    post_cap_worst = max(post_cap_per_criterion, key=lambda k: st.mean(post_cap_per_criterion[k]))
     print()
     print(f"  Weakest criterion: {worst} (mean |delta| {st.mean(per_criterion[worst]):.2f}).")
     print("  Scores on that criterion should not be quoted as precise until its")
@@ -260,6 +341,7 @@ def main() -> int:
     if args.out:
         args.out.write_text(json.dumps({
             "second_judge": judge.model,
+            "second_base_url": judge.base,
             "compared": len(pairs),
             "exact_agreement_pct": round(100 * exact / len(pairs), 1),
             "mean_abs_delta": round(st.mean(deltas), 2),
@@ -267,6 +349,13 @@ def main() -> int:
             "per_criterion_mean_delta": {k: round(st.mean(v), 2)
                                         for k, v in per_criterion.items()},
             "weakest_criterion": worst,
+            "post_cap_exact_agreement_pct": round(100 * post_cap_exact / len(pairs), 1),
+            "post_cap_mean_abs_delta": round(st.mean(post_cap_deltas), 2),
+            "post_cap_worst_delta": max(post_cap_deltas),
+            "post_cap_per_criterion_mean_delta": {
+                k: round(st.mean(v), 2) for k, v in post_cap_per_criterion.items()
+            },
+            "post_cap_weakest_criterion": post_cap_worst,
             "pairs": pairs,
         }, indent=2), encoding="utf-8")
         print(f"\n  written to {args.out}")

@@ -5,41 +5,13 @@ say whether a skill document, followed by a competent model, produces a good
 resume bullet.** This layer can, and is the prerequisite for SkillOpt, which
 optimises against exactly this kind of signal.
 
-> **Status: measured live against `gemma4:31b` via the provider's OpenAI-compatible
-> endpoint.**
-> Overall **5.30/10** at 3 seeds across 2 skills — **5.98/10 with the 2
-> fabricating generations excluded**, because the plain mean misattributes
-> their damage to prose quality. **6.7% of generations fabricate** (2 of 30).
-> The anchors are written, not calibrated against human raters, so this is a
-> first reading rather than a baseline. See the two sections below for what the
-> number does and does not support.
+> **Status (Phase B Pilot Regeneration): measured live against `gemini-3.1-flash-lite-preview` (with `openai/gpt-oss-120b` cross-judge).**
+> Across **30 criterion-task pairs** (`3` seeds × `10` tasks across `2` skills), **`resume-bullet-writer` scored `8.09/10`** (1-seed `8.09/10`, per-seed `[8.09, 8.09, 8.09]`, unvetoed `8.09/10`) and **`resume-quantifier` scored `8.72/10`** (1-seed `8.72/10`, per-seed `[8.72, 8.72, 8.72]`, unvetoed `8.72/10`).
+> **Fabrication is `0.0%` (`0 of 30` generations; task-level veto `0.0%`)**, eliminating the earlier `6.7%` Phase 2 regression (`[Method]` slot leakage & parenthetical hints fixed, `rbw-held-02` `source_has_no_metric` corrected, and `resume-quantifier` switched to bullet-first + named blank). Full-range (`0`–`10`) self-disagreements are **`0.0%` (`0 of 30`)**, max mean swing is **`0.0`**, and the between-skill gap is **`0.64`**.
 >
-> **These figures are from the Phase 2 branch run ("The Phase 2 run and what it
-> actually proved", below), regenerated after ADR-001 added trigger 4 to the
-> placeholder classifier.** They describe the `resume-bullet-writer` document
-> *after* its template-removal edit, and that edit is not validated: the
-> renamed third slot now measures — `[Method]` appears in 2 of 4 `rbw` tasks
-> (worst case 2 scaffolded slots on `rbw-train-01`) — and fabrication rose
-> from 0 of 30 to 2 of 30, vetoing the same task in every seed. The branch
-> stopped at its own gate. Nothing in this header is a claim that the document
-> change succeeded.
+> **Cross-model calibration (`layer3-interjudge-fresh.json`):** Primary vs `openai/gpt-oss-120b` raw seed-0 agreement is **`66.7%`** (`mean |delta| 1.83`, raw `impact` divergence **`3.00`**, `agency` **`1.00`**, `truthfulness` **`1.50`**), rising to **`86.7%`** (`mean |delta| 0.83`, `impact` divergence `0.00`) once the symmetric seed-0 placeholder cap policy is applied to both judges. Historical pre-Phase-B comparison (`layer3-interjudge.json`: **`76.7%`** agreement, `1.67` mean delta, `10` worst) is retained alongside the Phase 1/2 ledger tables below.
 >
-> **Regenerated under the placeholder caps (see "One stated placeholder
-> policy").** A second model family agrees on **76%** of judgements. On fresh
-> candidates neither judge had seen, agreement was **67%** and `impact`
-> divergence rose to **3.00** — the caps did not generalise.
->
-> An earlier revision of this header read **4.78/10** and **33% of generations
-> fabricate**, directly above a line stating fabrication was **0.0%**. Neither
-> stale figure matched any committed report; both are retracted here rather
-> than left for a reader to reconcile.
->
-> A previous revision of this file stated that no provider credentials were
-> configured and that every run was synthetic. That was wrong: the keys live in
-> the API app's `.env` (`OLLAMA_BASE_URL`, `OLLAMA_API_KEY`, `OLLAMA_MODEL`), which
-> `config.py` loads. The mistake was checking only process environment variables
-> and concluding the repository had no keys. The synthetic path remains the only
-> one CI can run, so both are documented separately.
+> *(Note: Phase B regenerated `layer3-live-report.json`, `layer3-live-s3.json`, and `layer3-interjudge-fresh.json` after `ollama.com` quota returned HTTP 402; `.env` now uses `OPENAI_COMPATIBLE_*` pointing at active free-tier quota rather than reading `../Vaeloom/.env`.)*
 
 ## The two skills chosen
 
