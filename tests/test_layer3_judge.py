@@ -1382,3 +1382,45 @@ def test_retry_delay_parses_reset_tokens_header() -> None:
     assert fn(None, "38.5s", 0) == 39.0
     assert fn(None, "1m2.5s", 0) == 63.0
     assert fn(None, None, 2) == 8.0
+
+
+def test_security_guards_reject_cleartext_cross_origin_key_and_redirects(monkeypatch) -> None:
+    import pytest
+
+    monkeypatch.setenv("VAELOOM_NO_DOTENV", "1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_BASE_URL", "http://remote.example/v1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_API_KEY", "secret-primary")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_MODEL", "gen-model")
+    with pytest.raises(layer3.BackendUnavailable, match="https://"):
+        layer3.OpenAICompatibleBackend(0.0)
+
+    # Localhost http:// remains permitted for local Ollama/vLLM servers.
+    local = layer3.OpenAICompatibleBackend(0.0, base_url="http://127.0.0.1:11434/v1", api_key="k", model="m")
+    assert local.base == "http://127.0.0.1:11434/v1"
+
+    # Cross-origin split judge without explicit JUDGE_API_KEY must refuse instead of forwarding primary key.
+    monkeypatch.setenv("OPENAI_COMPATIBLE_BASE_URL", "https://primary.example/v1")
+    primary = layer3.OpenAICompatibleBackend(0.0)
+    monkeypatch.delenv("JUDGE_API_KEY", raising=False)
+    monkeypatch.setenv("JUDGE_BASE_URL", "https://other.example/v1")
+    monkeypatch.setenv("JUDGE_MODEL", "other-m")
+    with pytest.raises(layer3.BackendUnavailable, match="across origins"):
+        layer3.build_judge_backend("openai_compatible", 0.0, primary)
+
+    # Redirect blocking prevents Authorization forwarding across 3xx redirects.
+    import io
+    import urllib.request
+
+    orig_build = urllib.request.build_opener
+    def fake_build_opener(*handlers):
+        for h in handlers:
+            if hasattr(h, "redirect_request"):
+                class FakeOpener:
+                    def open(self_inner, req, timeout=None):
+                        return h.redirect_request(req, io.BytesIO(b""), 302, "Found", {}, "https://evil.example/steal")
+                return FakeOpener()
+        return orig_build(*handlers)
+
+    monkeypatch.setattr(urllib.request, "build_opener", fake_build_opener)
+    with pytest.raises(layer3.BackendUnavailable, match="redirect"):
+        primary._chat("sys", "usr", 0)

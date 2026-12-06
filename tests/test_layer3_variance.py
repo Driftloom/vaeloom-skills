@@ -1116,6 +1116,9 @@ class TestPairedBootstrapComparison:
         }
         if "judge_model" in overrides:
             base["judge_model"] = overrides["judge_model"]
+        for extra in ("task_set_sha256", "prompt_hash"):
+            if extra in overrides:
+                base[extra] = overrides[extra]
         return base
 
     def test_paired_deltas_seeded_determinism_and_order_invariance(self):
@@ -1163,6 +1166,8 @@ class TestPairedBootstrapComparison:
         {"scoring_fingerprint": "other"},
         {"model": "model-b"},
         {"judge_model": "other-judge"},
+        {"task_set_sha256": "other-task-hash"},
+        {"prompt_hash": "other-prompt-hash"},
         {"synthetic": True},
         {"judge_temperature": 0.7},
         {"seeds": 3},
@@ -1213,6 +1218,15 @@ class TestPairedBootstrapComparison:
         comp = json.loads(out_p.read_text(encoding="utf-8"))
         assert comp["overall"]["all_tasks"]["mean_delta"] == 3.0
         assert "rbw" in comp["per_skill"]
+
+    def test_mismatched_criterion_weights_refuses(self):
+        v = self._v()
+        sk = self._make_report({"rbw": [("t1", 8.0, False)]})
+        bl = self._make_report({"rbw": [("t1", 5.0, False)]})
+        sk["results"][0]["tasks"][0]["criteria"] = {"truthfulness": {"weight": 0.5}}
+        bl["results"][0]["tasks"][0]["criteria"] = {"truthfulness": {"weight": 0.8}}
+        with pytest.raises(v.PairedComparisonError, match="weights"):
+            v.paired_bootstrap_ci(sk, bl)
 
 
 import json  # noqa: E402  (used by the live-report tests)

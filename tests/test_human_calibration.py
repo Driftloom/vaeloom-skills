@@ -153,5 +153,55 @@ def test_score_calibration_computes_fnr_and_rejects_partial_unless_opted_in(tmp_
 
     partial = hc.score_calibration(csv_p, key_p, allow_partial=True)
     assert partial["scored_items"] == 1
+    assert partial["total_items"] == 2
     assert partial["fabrication_detector"]["fn"] == 1
     assert partial["fabrication_detector"]["false_negative_rate"] == 1.0
+
+
+def test_calibration_guards_task_hash_duplicates_missing_rows_and_key_digest(tmp_path: Path) -> None:
+    import pytest
+
+    csv_p = tmp_path / "sheet.csv"
+    key_p = tmp_path / "key.json"
+    d1 = hc._row_digest("s1", "c1", "q1")
+    d2 = hc._row_digest("s2", "c2", "q2")
+    key_p.write_text(json.dumps({
+        "items": {
+            "item-001": {"row_digest": d1, "mechanical_fabrication": False, "primary_scores": {"truthfulness": 10}},
+            "item-002": {"row_digest": d2, "mechanical_fabrication": False, "primary_scores": {"truthfulness": 10}},
+        }
+    }), encoding="utf-8")
+
+    # Missing item-002 rejected unless allow_partial=True
+    hc._atomic_write_csv(csv_p, [
+        {"blind_id": "item-001", "source_input": "s1", "candidate_output": "c1", "judge_question": "q1",
+         "human_truthfulness": "10", "human_agency": "10", "human_impact": "10", "human_fabricated": "0", "notes": ""},
+    ])
+    with pytest.raises(ValueError, match="missing"):
+        hc.score_calibration(csv_p, key_p)
+
+    # Duplicate blind_id rejected
+    hc._atomic_write_csv(csv_p, [
+        {"blind_id": "item-001", "source_input": "s1", "candidate_output": "c1", "judge_question": "q1",
+         "human_truthfulness": "10", "human_agency": "10", "human_impact": "10", "human_fabricated": "0", "notes": ""},
+        {"blind_id": "item-001", "source_input": "s1", "candidate_output": "c1", "judge_question": "q1",
+         "human_truthfulness": "10", "human_agency": "10", "human_impact": "10", "human_fabricated": "0", "notes": ""},
+    ])
+    with pytest.raises(ValueError, match="duplicate"):
+        hc.score_calibration(csv_p, key_p)
+
+    # Key mismatch (edited candidate text) rejected via row_digest
+    hc._atomic_write_csv(csv_p, [
+        {"blind_id": "item-001", "source_input": "s1", "candidate_output": "DIFFERENT", "judge_question": "q1",
+         "human_truthfulness": "10", "human_agency": "10", "human_impact": "10", "human_fabricated": "0", "notes": ""},
+        {"blind_id": "item-002", "source_input": "s2", "candidate_output": "c2", "judge_question": "q2",
+         "human_truthfulness": "10", "human_agency": "10", "human_impact": "10", "human_fabricated": "0", "notes": ""},
+    ])
+    with pytest.raises(ValueError, match="digest"):
+        hc.score_calibration(csv_p, key_p)
+
+    # Stale task_set_sha256 rejected on export
+    stale_rpt = tmp_path / "stale.json"
+    stale_rpt.write_text(json.dumps({"task_set_sha256": "deadbeefdeadbeef", "results": [{"skill": "resume-bullet-writer", "tasks": []}]}), encoding="utf-8")
+    with pytest.raises(ValueError, match="task_set_sha256"):
+        hc.export_blind_items([stale_rpt], out_csv=tmp_path / "out.csv", out_key=tmp_path / "out_key.json")

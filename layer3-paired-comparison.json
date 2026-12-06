@@ -7,21 +7,21 @@
   "model": "gemini-3.5-flash-lite",
   "overall": {
     "n_tasks": 30,
-    "skill_mean": 7.7213,
+    "skill_mean": 7.7183,
     "baseline_mean": 6.1673,
     "all_tasks": {
-      "mean_delta": 1.554,
+      "mean_delta": 1.551,
       "ci": [
-        0.469,
-        2.6943
+        0.4653,
+        2.6847
       ]
     },
     "jointly_unvetoed": {
       "n": 24,
-      "mean_delta": 0.2683,
+      "mean_delta": 0.2646,
       "ci": [
-        -0.2814,
-        0.9135
+        -0.2878,
+        0.8895
       ]
     },
     "fabrication": {
@@ -116,21 +116,21 @@
     },
     "resume-quantifier": {
       "n_tasks": 10,
-      "skill_mean": 8.39,
+      "skill_mean": 8.381,
       "baseline_mean": 5.167,
       "all_tasks": {
-        "mean_delta": 3.223,
+        "mean_delta": 3.214,
         "ci": [
-          1.136,
-          5.37
+          1.127,
+          5.379
         ]
       },
       "jointly_unvetoed": {
         "n": 7,
-        "mean_delta": 1.2443,
+        "mean_delta": 1.2314,
         "ci": [
-          0.13,
-          2.6429
+          0.1975,
+          2.5729
         ]
       },
       "fabrication": {

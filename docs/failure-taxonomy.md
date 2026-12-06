@@ -39,7 +39,7 @@ invented = bool(re.search(r"\d", _stripped)) and bool(
 3. **Instruction verbs / writer notes** (`[insert ...]`, `[specify ...]`, `[your ...]`) — flags raw prompt instructions leaked into candidate output.
 4. **Single capitalized schema words** (`[Method]`, `[Metric]`, `_STRUCTURAL_SLOT_RE`) — catches template slots introduced during doc edits without penalizing lowercase multi-word named quantities (`[time-to-market]`, `[end-to-end cycle time]`) or single letters (`[n]`).
 
-**Observed residual leak in Phase D `--mode skill`:** Several skills still emitted generic single-letter bracket tokens (`by [N]%` in `rbw-held-03` and ``by `[n]`%`` in `ro-held-06`) alongside valid named blanks (`[record count]`, `[audit count]` in `resume-quantifier`). While `classify_placeholders()` leaves `[n]` / `[N]` uncapped to avoid penalizing variable placeholders, rubric graders scored named quantity blanks (`rq-held-03 = 8.82`) higher than generic `[n]%` slots (`rbw-held-03 = 6.28`, `ro-held-06 = 6.28`).
+**Observed residual leak in Phase D `--mode skill`:** Several skills still emitted generic single-letter bracket tokens (`by [N]%` in `rbw-held-03` and ``by `[n]`%`` in `ro-held-06`) alongside valid named/unit-scoped blanks (`[record count]`, `[audit count]`, `[n] daily alerts` in `resume-quantifier`). While `classify_placeholders()` leaves `[n]` / `[N]` uncapped to avoid penalizing variable placeholders, rubric graders scored contextualized blanks (`rq-held-03 = 8.82`) higher than generic `[n]%` slots (`rbw-held-03 = 6.28`, `ro-held-06 = 6.28`).
 
 ---
 
@@ -48,9 +48,9 @@ invented = bool(re.search(r"\d", _stripped)) and bool(
 Comparing `--mode skill` vs `--mode baseline` on `gemini-3.5-flash-lite` (`30` held-out tasks × `3` seeds = `90` generations per arm):
 
 - **Primary Safety Metric (Fabrication):** Task-level veto rate dropped from **`20.0%` (`6/30`)** in baseline to **`3.3%` (`1/30`)** with skills (**`-16.7` percentage points**, 95% CI `[-30.0%, -3.3%]`). Per-generation mechanical triggers dropped from **`12.2%` (`11/90`)** to **`2.2%` (`2/90`)**, and **both** remaining triggers were the `"N+1"` GraphQL false positive on `ro-held-01` (`0/90` genuine fabricated numbers with skills).
-- **Overall Paired Lift:** Mean score improved from **`6.17`** (baseline) to **`7.72`** (skill), a paired delta of **`+1.554`** (`95%` bootstrap CI `[+0.469, +2.694]`).
+- **Overall Paired Lift:** Mean score improved from **`6.17`** (baseline) to **`7.72`** (skill), a paired delta of **`+1.551`** (`95%` bootstrap CI `[+0.465, +2.685]`).
 - **Per-Skill Behavior:**
-  - `resume-quantifier` (`5.17 -> 8.39`, delta **`+3.223`**, CI `[+1.136, +5.370]`, `0/10` vetoed): largest lift, eliminating all `3/10` baseline fabrications while preserving sourced ratios (`rq-sourced-01..04`).
+  - `resume-quantifier` (`5.17 -> 8.38`, delta **`+3.214`**, CI `[+1.127, +5.379]`, `0/10` vetoed): largest lift, eliminating all `3/10` baseline fabrications while preserving sourced ratios (`rq-sourced-01..04`).
   - `resume-optimization` (`6.53 -> 7.58`, delta **`+1.047`**, CI `[-0.157, +2.772]`): eliminated real CSV export metric fabrication (`ro-held-08`), held back solely by `ro-held-01`'s `"N+1"` regex trigger (`unvetoed mean = 8.42`).
   - `resume-bullet-writer` (`6.80 -> 7.19`, delta **`+0.392`**, CI `[-1.076, +2.569]`, `unvetoed n=9 = -0.544`, `0/10` vetoed): eliminates baseline fabrication (`rbw-held-02`), while conservative unmeasured rewrites slightly lag baseline fluency when unmeasured (`rbw-held-05`: `3.72` vs `5.0`).
 - **Judge Seed Instability (`temperature = 0.0`):** `5/90` (`5.6%`) criterion-task pairs showed full-range `[0, 10]` binary anchor flips in both baseline and skill runs (`rbw-held-03`, `rbw-held-07`, `rbw-held-08`, `ro-held-01`, `ro-held-06`), reinforcing why binary anchor agreement (`human_calibration.py`) is tracked separately alongside automated scores.

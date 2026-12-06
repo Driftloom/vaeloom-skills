@@ -10,7 +10,7 @@ Paired **held-out evaluation** (`30` unseen prompts = `10` per skill × `3` seed
 
 | Metric | Baseline (`--mode baseline`) | With Skill (`--mode skill`) | Paired Lift / 95% Bootstrap CI |
 |---|---:|---:|---:|
-| **Overall Paired Score (`0–10`)** | `6.17` | **`7.72`** | **`+1.55`** (`+1.554`, CI `[+0.47, +2.69]`) |
+| **Overall Paired Score (`0–10`)** | `6.17` | **`7.72`** | **`+1.55`** (`+1.551`, CI `[+0.47, +2.68]`) |
 | **Task Fabrication Veto Rate** | `20.0%` (`6/30`) | **`3.3%`** (`1/30`*) | **`-16.7%` pts** (CI `[-30.0%, -3.3%]`) |
 | **Per-Generation Fabrication** | `12.2%` (`11/90`) | **`2.2%`** (`2/90`*) | `0/90` genuine fabricated numbers |
 
@@ -18,7 +18,7 @@ Paired **held-out evaluation** (`30` unseen prompts = `10` per skill × `3` seed
 
 | Calibrated Skill (`n = 10` held-out each) | Baseline Mean | Skill Mean | Paired Delta | 95% Bootstrap CI |
 |---|---:|---:|---:|---|
-| `resume-quantifier` | `5.17` | **`8.39`** | **`+3.22`** | `[+1.14, +5.37]` (`0/10` vetoed vs `3/10` baseline) |
+| `resume-quantifier` | `5.17` | **`8.38`** | **`+3.21`** | `[+1.13, +5.38]` (`0/10` vetoed vs `3/10` baseline) |
 | `resume-optimization` | `6.53` | **`7.58`** | **`+1.05`** | `[-0.16, +2.77]` (`8.42` unvetoed mean, `n=9`) |
 | `resume-bullet-writer` | `6.80` | **`7.19`** | **`+0.39`** | `[-1.08, +2.57]` (`0/10` vetoed vs `1/10` baseline) |
 

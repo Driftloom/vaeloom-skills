@@ -344,6 +344,21 @@ class OpenAICompatibleBackend:
                     return min(max(mins * 60.0 + secs + 0.5, 0.1), 65.0)
         return float(min(32, 2 ** (attempt + 1)))
 
+    @staticmethod
+    def _validate_endpoint(url: str) -> str:
+        from urllib.parse import urlsplit
+
+        cleaned = url.strip().rstrip("/")
+        parts = urlsplit(cleaned)
+        host = (parts.hostname or "").lower()
+        if parts.scheme == "https":
+            return cleaned
+        if parts.scheme == "http" and host in {"localhost", "127.0.0.1", "::1"}:
+            return cleaned
+        raise BackendUnavailable(
+            f"endpoint URL {cleaned!r} must use https:// (http:// is allowed only for loopback hosts)"
+        )
+
     def __init__(
         self,
         temperature: float = 0.0,
@@ -368,7 +383,7 @@ class OpenAICompatibleBackend:
                 "Refusing to fall back to the stub: a degraded backend would "
                 "produce a fabricated quality score."
             )
-        self.base = base.rstrip("/")
+        self.base = self._validate_endpoint(base)
         self.key = key
         self.temperature = temperature
         self.call_delay_override = call_delay
@@ -379,6 +394,24 @@ class OpenAICompatibleBackend:
         import urllib.error
         import urllib.request
 
+        validated_base = self._validate_endpoint(self.base)
+
+        class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                raise BackendUnavailable(
+                    f"refusing HTTP {code} redirect from {validated_base} to prevent credential forwarding"
+                )
+
+        def _open_no_redirect(request_obj: urllib.request.Request, *, timeout: float):
+            current_urlopen = urllib.request.urlopen
+            is_stdlib_urlopen = (
+                getattr(current_urlopen, "__module__", None) == "urllib.request"
+                and getattr(current_urlopen, "__name__", None) == "urlopen"
+            )
+            if not is_stdlib_urlopen:
+                return current_urlopen(request_obj, timeout=timeout)
+            return urllib.request.build_opener(_NoRedirectHandler()).open(request_obj, timeout=timeout)
+
         payload: dict = {
             "model": self.model,
             "messages": [
@@ -387,7 +420,7 @@ class OpenAICompatibleBackend:
             ],
             "temperature": self.temperature,
         }
-        if "generativelanguage.googleapis.com" not in self.base:
+        if "generativelanguage.googleapis.com" not in validated_base:
             payload["seed"] = seed
         headers = {
             "Content-Type": "application/json",
@@ -411,12 +444,12 @@ class OpenAICompatibleBackend:
         for attempt in range(max_attempts):
             data = json.dumps(payload).encode("utf-8")
             req = urllib.request.Request(
-                f"{self.base}/chat/completions",
+                f"{validated_base}/chat/completions",
                 data=data,
                 headers=headers,
             )
             try:
-                with urllib.request.urlopen(req, timeout=90) as resp:
+                with _open_no_redirect(req, timeout=90) as resp:
                     raw = resp.read().decode("utf-8", errors="replace")
                 break
             except urllib.error.HTTPError as exc:
@@ -527,6 +560,16 @@ def build_backend(name: str, temperature: float = 0.0):
     raise BackendUnavailable(f"unknown backend {name!r}; expected 'stub' or 'openai_compatible'")
 
 
+def _origin(url: str) -> tuple[str, str, int]:
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(url.strip())
+    scheme = parts.scheme.lower()
+    host = (parts.hostname or "").lower()
+    port = parts.port or (443 if scheme == "https" else 80)
+    return (scheme, host, port)
+
+
 def build_judge_backend(
     name: str,
     temperature: float = 0.0,
@@ -552,8 +595,18 @@ def build_judge_backend(
     if not (base or key or model):
         return primary_backend
 
-    resolved_base = base or getattr(primary_backend, "base", "") or resolve_env(("OPENAI_COMPATIBLE_BASE_URL",)).get("OPENAI_COMPATIBLE_BASE_URL", "")
-    resolved_key = key or getattr(primary_backend, "key", "") or resolve_env(("OPENAI_COMPATIBLE_API_KEY",)).get("OPENAI_COMPATIBLE_API_KEY", "")
+    primary_base = getattr(primary_backend, "base", "") or resolve_env(("OPENAI_COMPATIBLE_BASE_URL",)).get("OPENAI_COMPATIBLE_BASE_URL", "")
+    resolved_base = base or primary_base
+    same_origin = bool(primary_base and _origin(resolved_base) == _origin(primary_base))
+    if key:
+        resolved_key = key
+    elif same_origin:
+        resolved_key = getattr(primary_backend, "key", "") or resolve_env(("OPENAI_COMPATIBLE_API_KEY",)).get("OPENAI_COMPATIBLE_API_KEY", "")
+    else:
+        raise BackendUnavailable(
+            "split judge endpoint differs from primary origin; set JUDGE_API_KEY or --judge-api-key "
+            "(refusing to forward primary credentials across origins)"
+        )
     resolved_model = model or getattr(primary_backend, "model", "") or resolve_env(("OPENAI_COMPATIBLE_MODEL",)).get("OPENAI_COMPATIBLE_MODEL", "")
     resolved_delay = judge_delay
     if resolved_delay is None and j_env.get("JUDGE_CALL_DELAY"):
@@ -710,10 +763,14 @@ def evaluate_skill(
     cached_tasks: dict[str, dict] | None = None,
     on_task_done=None,
     judge_backend=None,
+    skill_doc_override: str | None = None,
 ) -> dict:
     grader = judge_backend if judge_backend is not None else backend
     tasks = [t for t in spec["tasks"] if split == "all" or t["split"] == split]
-    skill_doc = "" if mode == "baseline" else read_skill_doc(skill)
+    if skill_doc_override is not None:
+        skill_doc = skill_doc_override
+    else:
+        skill_doc = "" if mode == "baseline" else read_skill_doc(skill)
     skill_sha = (
         None
         if mode == "baseline"
@@ -913,6 +970,32 @@ def _prompt_contract_hash() -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
+def _effective_rubric_hash(rubric: dict, *, include_disabled: bool) -> str:
+    payload = json.dumps(
+        [
+            {
+                "key": c.get("key"),
+                "label": c.get("label"),
+                "weight": c.get("weight"),
+                "enabled": c.get("enabled", True),
+                "anchors": c.get("anchors"),
+            }
+            for c in rubric["criteria"]
+            if include_disabled or c.get("enabled", True)
+        ],
+        sort_keys=True,
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+
+def _eval_contract_hash() -> str:
+    payload = "".join(
+        inspect.getsource(fn)
+        for fn in (mechanical_evidence, OpenAICompatibleBackend._chat)
+    ) + json.dumps([FILLER, PASSIVE_MARKERS, PLACEHOLDER_RE.pattern])
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+
 def _atomic_write_json(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(payload, indent=2)
@@ -1012,11 +1095,15 @@ def main() -> int:
     ]
     model_name = getattr(backend, "model", None) or backend.name
     judge_model_name = getattr(judge_backend, "model", None) or judge_backend.name
+    skill_docs = {
+        skill: ("" if args.mode == "baseline" else read_skill_doc(skill))
+        for skill in selected_skills
+    }
     skill_hashes = {
         skill: (
             None
             if args.mode == "baseline"
-            else hashlib.sha256(read_skill_doc(skill).encode("utf-8")).hexdigest()[:16]
+            else hashlib.sha256(skill_docs[skill].encode("utf-8")).hexdigest()[:16]
         )
         for skill in selected_skills
     }
@@ -1030,19 +1117,25 @@ def main() -> int:
         "mode": args.mode,
         "backend": backend.name,
         "model": model_name,
+        "endpoint": getattr(backend, "base", None),
         "judge_temperature": args.judge_temperature,
         "split": args.split,
         "seeds": args.seeds,
         "include_disabled": args.include_disabled,
         "skills": selected_skills,
         "rubric_fingerprint": rubric_fingerprint(spec["rubric"]),
+        "effective_rubric_sha256": _effective_rubric_hash(
+            spec["rubric"], include_disabled=args.include_disabled
+        ),
         "scoring_fingerprint": scoring_fingerprint(),
+        "eval_contract_sha256": _eval_contract_hash(),
         "task_set_sha256": task_set_hash,
         "skill_doc_sha256": skill_hashes,
         "prompt_hash": _prompt_contract_hash(),
     }
     if judge_backend is not backend:
         provenance["judge_model"] = judge_model_name
+        provenance["judge_endpoint"] = getattr(judge_backend, "base", None)
 
     cached_by_skill: dict[str, dict[str, dict]] = {}
     if args.resume is not None and args.resume.exists():
@@ -1094,6 +1187,7 @@ def main() -> int:
                 cached_tasks=cached_by_skill.get(skill),
                 on_task_done=_save_ckpt if args.resume is not None else None,
                 judge_backend=judge_backend,
+                skill_doc_override=skill_docs[skill],
             )
             for skill in selected_skills
         ]

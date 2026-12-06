@@ -227,15 +227,15 @@ When a metric is absent, rewrite in active voice with a named lowercase blank an
 
 ### Situation 1: "I was just one person on a team"
 - Input: "Part of team that shipped checkout v2"
-- Rewrite: "Implemented core checkout v2 workflow modules (add [module count] or launch traffic from release records)"
+- Rewrite: "Implemented checkout v2 delivery tasks covering [task count] milestones (add milestone count or scope from release records)"
 
 ### Situation 2: "I don't have access to revenue or business metrics"
 - Input: "Supported enterprise sales operations"
-- Rewrite: "Built recurring pitch decks and maintained CRM pipeline records across [account count] accounts (specify account count)"
+- Rewrite: "Supported enterprise sales operations across [account count] accounts (specify account or team count from records)"
 
 ### Situation 3: "My job didn't produce numeric outcomes"
 - Input: "Wrote internal developer documentation"
-- Rewrite: "Authored internal engineering setup and escalation runbooks covering [team count] teams (fill in team or page count if tracked)"
+- Rewrite: "Authored internal developer documentation covering [team count] teams (fill in team or page count if tracked)"
 
 ### Situation 4: "Results were confidential"
 - Never invent a vague revenue range or floating percentage; state the real scope without fabricating figures:
@@ -243,7 +243,7 @@ When a metric is absent, rewrite in active voice with a named lowercase blank an
 
 ### Situation 5: "I was entry-level"
 - Input: "Entered customer support records"
-- Rewrite: "Processed incoming customer records daily in CRM while maintaining internal audit standards (add daily volume if tracked)"
+- Rewrite: "Entered customer support records across [record count] daily tickets (add daily volume if tracked)"
 
 ## Output Format
 

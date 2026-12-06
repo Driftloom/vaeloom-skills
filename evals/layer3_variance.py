@@ -702,6 +702,13 @@ def paired_bootstrap_ci(
             raise PairedComparisonError(
                 f"{field} mismatch or missing: skill={sv!r}, baseline={bv!r}."
             )
+    for field in ("task_set_sha256", "prompt_hash"):
+        sv = skill_report.get(field)
+        bv = baseline_report.get(field)
+        if (sv is not None or bv is not None) and sv != bv:
+            raise PairedComparisonError(
+                f"{field} mismatch: skill={sv!r}, baseline={bv!r}."
+            )
     if bool(skill_report.get("synthetic")) != bool(baseline_report.get("synthetic")):
         raise PairedComparisonError(
             f"cannot compare synthetic={skill_report.get('synthetic')!r} against "
@@ -753,6 +760,20 @@ def paired_bootstrap_ci(
         if sk_map[k]["seeds"] != bl_map[k]["seeds"]:
             raise PairedComparisonError(
                 f"seeds mismatch on {k}: skill={sk_map[k]['seeds']!r}, baseline={bl_map[k]['seeds']!r}."
+            )
+        sk_w = {
+            ck: round(float(cv.get("weight", 0.0)), 6)
+            for ck, cv in (sk_map[k]["task"].get("criteria") or {}).items()
+            if float(cv.get("weight", 0.0)) > 0
+        }
+        bl_w = {
+            ck: round(float(cv.get("weight", 0.0)), 6)
+            for ck, cv in (bl_map[k]["task"].get("criteria") or {}).items()
+            if float(cv.get("weight", 0.0)) > 0
+        }
+        if (sk_w or bl_w) and sk_w != bl_w:
+            raise PairedComparisonError(
+                f"criterion weights mismatch on {k}: skill={sk_w!r}, baseline={bl_w!r}."
             )
 
     paired = [(skill, sk_map[(skill, tid)]["task"], bl_map[(skill, tid)]["task"]) for skill, tid in sorted_keys]

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import os
 import random
@@ -74,6 +75,11 @@ def _atomic_write_csv(path: Path, rows: list[dict[str, str]]) -> None:
     _atomic_write_text(path, buf.getvalue(), encoding="utf-8-sig")
 
 
+def _row_digest(source_input: str, candidate_output: str, judge_question: str) -> str:
+    payload = json.dumps([source_input, candidate_output, judge_question], ensure_ascii=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+
 def export_blind_items(
     report_paths: list[Path],
     *,
@@ -90,9 +96,24 @@ def export_blind_items(
 
     for rpath in report_paths:
         rpt = json.loads(rpath.read_text(encoding="utf-8"))
+        results = rpt.get("results") or []
+        recorded_task_hash = rpt.get("task_set_sha256")
+        if recorded_task_hash:
+            report_skills = [r["skill"] for r in results]
+            current_task_hash = hashlib.sha256(
+                json.dumps(
+                    {s: spec["skills"][s] for s in report_skills},
+                    sort_keys=True,
+                ).encode("utf-8")
+            ).hexdigest()[:16]
+            if recorded_task_hash != current_task_hash:
+                raise ValueError(
+                    f"{rpath.name}: task_set_sha256 mismatch ({recorded_task_hash!r} != {current_task_hash!r}); "
+                    "regenerate report from current tasks before exporting calibration items."
+                )
         top_mode = rpt.get("mode", "skill")
         model_name = rpt.get("model") or rpt.get("backend")
-        for res in rpt.get("results") or []:
+        for res in results:
             skill = res["skill"]
             mode = res.get("mode", top_mode)
             meta = {t["id"]: t for t in spec["skills"][skill]["tasks"]}
@@ -116,6 +137,11 @@ def export_blind_items(
                         "split": t.get("split"),
                         "mode": mode,
                         "model": model_name,
+                        "row_digest": _row_digest(
+                            task_meta["input"],
+                            cand0,
+                            task_meta["judge_question"],
+                        ),
                         "mechanical_fabrication": bool(
                             (t.get("fabrication_by_seed") or {}).get("0", t.get("fabrication_vetoed", False))
                         ),
@@ -161,12 +187,12 @@ def export_blind_items(
         })
         key_map[blind_id] = item["_key"]
 
-    _atomic_write_csv(out_csv, csv_rows)
     _atomic_write_text(
         out_key,
         json.dumps({"seed": seed, "split": split, "total": len(csv_rows), "items": key_map}, indent=2),
         encoding="utf-8",
     )
+    _atomic_write_csv(out_csv, csv_rows)
     return {"exported": len(csv_rows), "modes": {m: len(v) for m, v in by_mode.items()}}
 
 
@@ -296,10 +322,27 @@ def score_calibration(csv_path: Path, key_path: Path, *, allow_partial: bool = F
     key_items: dict[str, dict] = key_payload["items"]
 
     evaluated_rows: list[tuple[dict, dict]] = []
+    seen_ids: set[str] = set()
     for row in rows:
         bid = row.get("blind_id", "")
+        if bid in seen_ids:
+            raise ValueError(f"duplicate blind_id {bid!r} in calibration CSV.")
+        seen_ids.add(bid)
         if bid not in key_items:
             raise ValueError(f"blind_id {bid!r} present in CSV but absent from calibration key.")
+        kmeta = key_items[bid]
+        expected_digest = kmeta.get("row_digest")
+        if expected_digest:
+            actual_digest = _row_digest(
+                row.get("source_input", ""),
+                row.get("candidate_output", ""),
+                row.get("judge_question", ""),
+            )
+            if actual_digest != expected_digest:
+                raise ValueError(
+                    f"row {bid!r} displayed fields do not match calibration key digest; "
+                    "verify CSV matches the exported key."
+                )
         if not _is_row_complete(row):
             if allow_partial:
                 continue
@@ -319,7 +362,15 @@ def score_calibration(csv_path: Path, key_path: Path, *, allow_partial: bool = F
             raise ValueError(f"row {bid!r} human_fabricated={row['human_fabricated']!r} is invalid.") from None
         if fab not in VALID_FABRICATED_FLAGS:
             raise ValueError(f"row {bid!r} human_fabricated={fab} not in {VALID_FABRICATED_FLAGS}.")
-        evaluated_rows.append((row, key_items[bid]))
+        evaluated_rows.append((row, kmeta))
+
+    if not allow_partial:
+        missing_ids = sorted(set(key_items) - seen_ids)
+        if missing_ids:
+            raise ValueError(
+                f"calibration CSV missing key blind_id(s): {missing_ids[:5]}; "
+                "restore missing rows or pass --allow-partial."
+            )
 
     if not evaluated_rows:
         raise ValueError("zero completed rows available to score.")
@@ -354,7 +405,7 @@ def score_calibration(csv_path: Path, key_path: Path, *, allow_partial: bool = F
     mech_neg = fp + tn
     return {
         "scored_items": len(evaluated_rows),
-        "total_items": len(rows),
+        "total_items": len(key_items),
         "criteria": criteria_report,
         "fabrication_detector": {
             "tp": tp,
