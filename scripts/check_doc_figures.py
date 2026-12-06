@@ -32,6 +32,9 @@ ONE_SEED = "layer3-live-report.json"
 THREE_SEED = "layer3-live-s3.json"
 INTERJUDGE = "layer3-interjudge.json"
 FRESH_INTERJUDGE = "layer3-interjudge-fresh.json"
+PHASE_D_SKILL = "layer3-skill-s3.json"
+PHASE_D_BASELINE = "layer3-baseline-s3.json"
+PHASE_D_PAIRED = "layer3-paired-comparison.json"
 
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -196,6 +199,76 @@ def verify_claims(doc_text: str, claims: list[dict]) -> list[tuple[dict, bool]]:
     return results
 
 
+def paired_benchmark_claims(
+    skill_file: str = PHASE_D_SKILL,
+    baseline_file: str = PHASE_D_BASELINE,
+    paired_file: str = PHASE_D_PAIRED,
+) -> list[dict]:
+    """Structured claims for README Measured Benchmark backed by Phase D paired reports."""
+    sk_path = ROOT / skill_file
+    bl_path = ROOT / baseline_file
+    pr_path = ROOT / paired_file
+    if not (sk_path.is_file() and bl_path.is_file() and pr_path.is_file()):
+        return []
+    a_sk = analyse(json.loads(sk_path.read_text(encoding="utf-8")))
+    a_bl = analyse(json.loads(bl_path.read_text(encoding="utf-8")))
+    paired = json.loads(pr_path.read_text(encoding="utf-8"))
+    ov = paired["overall"]
+    ov_all = ov["all_tasks"]
+    claims: list[dict] = [
+        {
+            "label": "Phase D overall skill mean",
+            "variants": (f"{ov['skill_mean']:.2f}",),
+            "keywords": ("overall", "paired", "mean"),
+        },
+        {
+            "label": "Phase D overall baseline mean",
+            "variants": (f"{ov['baseline_mean']:.2f}",),
+            "keywords": ("overall", "paired", "mean"),
+        },
+        {
+            "label": "Phase D overall paired delta",
+            "variants": (f"+{ov_all['mean_delta']:.2f}", f"{ov_all['mean_delta']:.2f}", f"+{ov_all['mean_delta']}"),
+            "keywords": ("overall", "delta", "paired"),
+        },
+        {
+            "label": "Phase D skill per-generation fabrication",
+            "variants": _pct_variants(a_sk["fabrication_rate_per_generation"]),
+            "keywords": ("fabrication", "per-generation", "skill"),
+        },
+        {
+            "label": "Phase D baseline per-generation fabrication",
+            "variants": _pct_variants(a_bl["fabrication_rate_per_generation"]),
+            "keywords": ("fabrication", "per-generation", "baseline"),
+        },
+        {
+            "label": "Phase D skill task veto rate",
+            "variants": _pct_variants(a_sk["veto_rate_worst_case"]),
+            "keywords": ("veto", "fabrication", "task"),
+        },
+        {
+            "label": "Phase D baseline task veto rate",
+            "variants": _pct_variants(a_bl["veto_rate_worst_case"]),
+            "keywords": ("veto", "fabrication", "task"),
+        },
+    ]
+    for skill, mean in sorted(a_sk["skill_means"].items()):
+        sk_ov = paired["per_skill"][skill]["all_tasks"]
+        claims.append({
+            "label": f"Phase D mean {skill}",
+            "variants": _variants(mean),
+            "keywords": (skill,),
+        })
+        delta = sk_ov["mean_delta"]
+        sign = "+" if delta >= 0 else ""
+        claims.append({
+            "label": f"Phase D delta {skill}",
+            "variants": (f"{sign}{delta:.2f}", f"{delta:.2f}"),
+            "keywords": (skill,),
+        })
+    return claims
+
+
 def main() -> int:
     configure_utf8_stdio()
     import argparse
@@ -230,7 +303,7 @@ def main() -> int:
         if has_benchmark or args.require_readme:
             section = re.split(r"^##\s+.*Measured Benchmark.*$", readme_text, maxsplit=1, flags=re.IGNORECASE | re.MULTILINE)
             bench_text = section[1].split("\n---", 1)[0] if len(section) > 1 else ""
-            bench_claims = [
+            bench_claims = paired_benchmark_claims() or [
                 c for c in claims
                 if c["label"].startswith(("per-generation fabrication", "3-seed mean", "unvetoed mean"))
             ]

@@ -62,3 +62,16 @@ def test_verify_claims_rejects_right_number_on_wrong_claim_label() -> None:
     right_doc = "The between-skill gap is **2.36** across seeds."
     assert cdf.verify_claims(wrong_doc, claims)[0][1] is False
     assert cdf.verify_claims(right_doc, claims)[0][1] is True
+
+
+def test_paired_benchmark_claims_bind_phase_d_readme_figures() -> None:
+    if not (cdf.ROOT / cdf.PHASE_D_PAIRED).is_file():
+        return
+    claims = cdf.paired_benchmark_claims()
+    assert len(claims) >= 13
+    readme_text = (cdf.ROOT / "README.md").read_text(encoding="utf-8")
+    section = __import__("re").split(r"^##\s+.*Measured Benchmark.*$", readme_text, maxsplit=1, flags=__import__("re").IGNORECASE | __import__("re").MULTILINE)
+    bench_text = section[1].split("\n---", 1)[0] if len(section) > 1 else ""
+    results = cdf.verify_claims(bench_text, claims)
+    misses = [c["label"] for c, ok in results if not ok]
+    assert not misses, f"README Measured Benchmark missing claims: {misses}"

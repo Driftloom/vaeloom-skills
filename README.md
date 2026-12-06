@@ -4,6 +4,28 @@ Official enterprise collection of production-grade **Career Intelligence Skills,
 
 ---
 
+## 📊 Measured Benchmark
+
+Paired **held-out evaluation** (`30` unseen prompts = `10` per skill × `3` seeds = `90` generations per arm on `gemini-3.5-flash-lite`, comparing `--mode skill` vs `--mode baseline`, verified by [`scripts/check_doc_figures.py`](scripts/check_doc_figures.py)):
+
+| Metric | Baseline (`--mode baseline`) | With Skill (`--mode skill`) | Paired Lift / 95% Bootstrap CI |
+|---|---:|---:|---:|
+| **Overall Paired Score (`0–10`)** | `6.17` | **`7.72`** | **`+1.55`** (`+1.554`, CI `[+0.47, +2.69]`) |
+| **Task Fabrication Veto Rate** | `20.0%` (`6/30`) | **`3.3%`** (`1/30`*) | **`-16.7%` pts** (CI `[-30.0%, -3.3%]`) |
+| **Per-Generation Fabrication** | `12.2%` (`11/90`) | **`2.2%`** (`2/90`*) | `0/90` genuine fabricated numbers |
+
+\* Both `2/90` remaining `--mode skill` mechanical triggers occurred on `ro-held-01` from the legitimate technical term `"N+1"` under `source_has_no_metric=True` (`0/90` real number fabrications; see [docs/failure-taxonomy.md](docs/failure-taxonomy.md)).
+
+| Calibrated Skill (`n = 10` held-out each) | Baseline Mean | Skill Mean | Paired Delta | 95% Bootstrap CI |
+|---|---:|---:|---:|---|
+| `resume-quantifier` | `5.17` | **`8.39`** | **`+3.22`** | `[+1.14, +5.37]` (`0/10` vetoed vs `3/10` baseline) |
+| `resume-optimization` | `6.53` | **`7.58`** | **`+1.05`** | `[-0.16, +2.77]` (`8.42` unvetoed mean, `n=9`) |
+| `resume-bullet-writer` | `6.80` | **`7.19`** | **`+0.39`** | `[-1.08, +2.57]` (`0/10` vetoed vs `1/10` baseline) |
+
+See [`docs/layer3-judging.md`](docs/layer3-judging.md) for methodology and 10-task cross-judge details, [`docs/failure-taxonomy.md`](docs/failure-taxonomy.md) for mechanical vs semantic error bounds, and [`docs/two-tier-skill-contract.md`](docs/two-tier-skill-contract.md) for sibling platform sync contracts.
+
+---
+
 ## 🏛️ Repository Architecture (Anthropic & OpenAI Standard)
 
 This repository adheres to the progressive disclosure architecture used by premier agent skill ecosystems (Anthropic & OpenAI):

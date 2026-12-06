@@ -113,8 +113,10 @@ is passed or a repository-side check fails.
 - **The 5 repo-only skills still never reach an app-catalog agent.** Declaring the
   gap makes it visible; it does not close it.
 - **Condensed-tier instruction drift.** Several shared condensed directives in
-  `../Vaeloom` (including `resume-bullet-writer` and `resume-quantifier`) still need
-  sync once their full playbooks pass Layer 3 calibration here.
+  `../Vaeloom/apps/api/src/api/services/skill_catalog_service.py` (specifically
+  `resume-bullet-writer`, `resume-quantifier`, and `resume-optimization`) still
+  carry legacy `[X]`/`[Y]` template slots or pre-calibration wording until
+  synced in a follow-up `Vaeloom` PR once `vaeloom-skills` Gate G1 closes.
 - **Paraphrase fidelity.** The lower-overlap skills are not measurably faithful
   to their full sources; they are only measurably *related*. Grading that needs
   an LLM judge against a rubric, not a word-overlap threshold.
