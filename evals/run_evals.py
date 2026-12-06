@@ -6,12 +6,16 @@ the respective skill evaluation engines and asserts behavioral accuracy.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
+from evals.env_config import configure_utf8_stdio  # noqa: E402
+
+configure_utf8_stdio()
 sys.path.insert(0, str(REPO_ROOT / "skills" / "ats-audit" / "scripts"))
 sys.path.insert(0, str(REPO_ROOT / "skills" / "resume-optimization" / "scripts"))
 sys.path.insert(0, str(REPO_ROOT / "skills" / "salary-negotiation-playbook" / "scripts"))
@@ -113,7 +117,7 @@ def validate_cases(cases: list[dict]) -> list[str]:
     return problems
 
 
-def run_evals() -> int:
+def run_evals(skill_filter: str | None = None, json_out: Path | None = None) -> int:
     cases_file = REPO_ROOT / "evals" / "eval_cases.json"
     if not cases_file.is_file():
         print(f"Error: {cases_file} not found", file=sys.stderr)
@@ -122,6 +126,7 @@ def run_evals() -> int:
     cases = json.loads(cases_file.read_text(encoding="utf-8"))
     passed = 0
     failed = 0
+    case_results: list[dict] = []
 
     problems = validate_cases(cases)
     if problems:
@@ -134,7 +139,36 @@ def run_evals() -> int:
         print("-" * 50)
         print(f"Eval Results: 0/{len(cases)} Passed (0.0% Accuracy)")
         print("==================================================")
+        if json_out:
+            json_out.write_text(
+                json.dumps({
+                    "passed": 0,
+                    "failed": len(cases),
+                    "total": len(cases),
+                    "accuracy": 0.0,
+                    "skill_filter": skill_filter,
+                    "contract_violations": problems,
+                    "results": [],
+                }, indent=2),
+                encoding="utf-8",
+            )
         return 1
+
+    if skill_filter:
+        known_skills = {c["skill"] for c in cases} | set(HANDLED_ASSERTIONS)
+        if skill_filter not in known_skills:
+            print(
+                f"Error: unknown skill {skill_filter!r}; known: {sorted(known_skills)}",
+                file=sys.stderr,
+            )
+            return 2
+        cases = [c for c in cases if c["skill"] == skill_filter]
+        if not cases:
+            print(
+                f"Error: skill {skill_filter!r} has 0 eval cases in {cases_file.name}",
+                file=sys.stderr,
+            )
+            return 2
 
     print("==================================================")
     print("      VAELOOM CAREER SKILLS EVALS HARNESS        ")
@@ -338,18 +372,52 @@ def run_evals() -> int:
                 for r in failure_reasons:
                     print(f"       -> {r}")
                 failed += 1
+            case_results.append({
+                "id": case_id,
+                "name": name,
+                "skill": skill,
+                "passed": case_passed,
+                "failures": failure_reasons,
+            })
 
         except Exception as e:
             print(f"[ERROR] {case_id}: {name} - Exception: {e}")
             failed += 1
+            case_results.append({
+                "id": case_id,
+                "name": name,
+                "skill": skill,
+                "passed": False,
+                "failures": [str(e)],
+            })
 
     total = passed + failed
     accuracy = (passed / total * 100.0) if total > 0 else 0.0
     print("--------------------------------------------------")
     print(f"Eval Results: {passed}/{total} Passed ({accuracy:.1f}% Accuracy)")
     print("==================================================")
+    if json_out:
+        json_out.write_text(
+            json.dumps({
+                "passed": passed,
+                "failed": failed,
+                "total": total,
+                "accuracy": round(accuracy, 2),
+                "skill_filter": skill_filter,
+                "results": case_results,
+            }, indent=2),
+            encoding="utf-8",
+        )
     return 0 if failed == 0 else 1
 
 
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--skill", default=None, help="Run eval cases only for one skill slug")
+    ap.add_argument("--json", type=Path, default=None, help="Write JSON results summary to path")
+    args = ap.parse_args()
+    return run_evals(skill_filter=args.skill, json_out=args.json)
+
+
 if __name__ == "__main__":
-    sys.exit(run_evals())
+    sys.exit(main())

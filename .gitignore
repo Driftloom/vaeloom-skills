@@ -15,3 +15,9 @@ Thumbs.db
 # Transient scorecard from scripts/score_skills.py; the committed baseline
 # lives at docs/skill-scorecard-baseline.json.
 scorecard.json
+verify_report.json
+.env
+*.ckpt.json
+evals/human_labels_*.csv
+evals/human_labels_*.json
+evals/human_calibration_key*.json

@@ -151,12 +151,17 @@ def _run_runner(tmp_path, cases: list[dict]) -> subprocess.CompletedProcess:
     backup = CASES_PATH.read_text(encoding="utf-8")
     try:
         CASES_PATH.write_text(json.dumps(cases, indent=2), encoding="utf-8")
+        import os
+
         return subprocess.run(
             [sys.executable, str(RUNNER_PATH)],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=120,
             cwd=str(REPO_ROOT),
+            env={**os.environ, "PYTHONUTF8": "1"},
         )
     finally:
         CASES_PATH.write_text(backup, encoding="utf-8")

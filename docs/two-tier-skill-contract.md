@@ -24,30 +24,25 @@ if spent + cost > budget:
 A directive that does not fit `SKILL_DIRECTIVE_TOKEN_BUDGET` is therefore
 excluded from the run entirely. Measured across the catalog:
 
-- all 33 condensed directives total **~15,960 tokens**
+- `SKILL_CATALOG` in `Vaeloom` currently bundles **28** condensed directives
 - `SKILL_DIRECTIVE_TOKEN_BUDGET` is **4,000** (raised from 1,500 on 2026-10-07)
-- so a run admits roughly **10 of 33** skills
+- so a single run's active budget admits a subset of the 28 skills
 
 That is the whole reason the app carries a shorter document. The full reference
-cannot be injected as-is: **17 of 22** full documents exceed the entire budget on
-their own.
+cannot be injected as-is: most full documents exceed the entire budget on their own.
 
 ## How faithful is the condensation?
 
 Measured vocabulary overlap between each condensed directive and its full
-source, across the 22 shared skills. The distribution is **bimodal**:
+source across the **28** shared skills shows a bimodal distribution (`9` lower-overlap
+paraphrased directives at `~49–65%` and `19` near-verbatim derivatives at `~93–99.5%`).
 
-```
- 8 skills   49.6% – 65.4%   condensed by paraphrase (different wording)
-14 skills   94.3% – 99.5%   condensed near-verbatim
-                                    (gap: 65% → 94%)
-```
-
-Both clusters are legitimate. The low-overlap eight were written independently of
-the full text; the high-overlap fourteen were derived from it. `check_catalog_fidelity.py`
-therefore uses overlap as a **smoke test for unrelated text** (threshold 0.40,
-below the observed minimum), not as a paraphrase-quality grade, and prints the
-per-skill figure so real divergence stays visible even when it passes.
+Both clusters are legitimate. The lower-overlap subset was authored concisely for
+system-prompt injection; the high-overlap subset was condensed directly from the
+full text. `check_catalog_fidelity.py` uses overlap as a **smoke test for unrelated
+text** (threshold `0.40`, below the observed minimum `49.6%`), not as a
+paraphrase-quality grade, and prints the per-skill figure so real divergence stays
+visible even when it passes.
 
 ## What the checker enforces
 
@@ -69,49 +64,43 @@ That check has already caught one real defect: `ats-resume-builder` was missing
 `build ats resume` and `single column resume` from its condensed tier, so those
 phrasings activated no skill at all.
 
-## The two one-sided sets are intentional
+## The one-sided set is explicit
 
-Both collections hold 33 skills but only **22 overlap**.
+This repo holds **33** skills and the Vaeloom app catalog holds **28**, all **28** shared.
 
-**11 repo-only** — in this repo, absent from the app catalog. Measured
-consequence: **none of these can ever reach an agent**, because the catalog is
-the only thing `skill_injection` reads.
-
-```
-cover-letter-generator   interview-prep-generator  resume-ats-optimizer
-resume-bullet-writer     resume-formatter          resume-quantifier
-resume-section-builder   resume-tailor             resume-version-manager
-salary-negotiation-prep  tech-resume-optimizer
-```
-
-**11 catalog-only** — app-native platform skills with no source here. They belong
-to the product, not to the career catalog.
+**5 repo-only** — in this repo, absent from the app catalog. Measured
+consequence: **none of these 5 can reach an app-catalog agent**, because the
+catalog is the only thing `skill_injection` reads.
 
 ```
-acceptance-criteria-review  accessibility-testing  agent-building
-agentic-workflows           autoplan                check-work
-deep-learning-rag-evals     frontend-design         llm-engineering
-system-design               ui-ux-pro-max
+cover-letter-generator   resume-ats-optimizer   resume-formatter
+resume-section-builder   salary-negotiation-prep
 ```
+
+**0 catalog-only** — earlier app-native engineering-tooling entries (`11` skills)
+were removed from `Vaeloom` (`SKILL_CATALOG` holds 28 career skills).
 
 Both sets are declared in [`catalog_contract.json`](../catalog_contract.json) and
-verified against reality. Without a declaration the checker could only ever be
-red; with one, an accidental addition or removal fails the build.
+verified against reality (`5 repo_only + 28 shared = 33`). Without a declaration
+the checker could only ever be red; with one, an accidental addition or removal
+fails the build.
 
 ## Running it
 
 ```bash
-# from this repo, pointing at the application
+# from this repo, pointing at the application (strict mode recommended)
 python scripts/check_catalog_fidelity.py \
-  --catalog ../Vaeloom/apps/api/src/api/services/skill_catalog_service.py
+  --catalog ../Vaeloom/apps/api/src/api/services/skill_catalog_service.py \
+  --require-catalog
 
 # machine-readable
 python scripts/check_catalog_fidelity.py --catalog <path> --json report.json
 ```
 
-Exit code is `0` only when there are no fidelity failures **and** no contract
-drift. Omit `--catalog` and it reports the repository-side state without
-comparing.
+When `--catalog` is omitted, `check_catalog_fidelity.py` validates the 33
+repository skills and `catalog_contract.json` invariants, marks the cross-repo
+catalog comparison explicitly as **`SKIPPED`**, and exits `0` unless `--require-catalog`
+is passed or a repository-side check fails.
 
 ## What this does not solve
 
@@ -121,8 +110,13 @@ comparing.
   still activates nothing, because `ats-audit` declares `audit resume
   formatting` and the message says *feedback*. Closing that means broadening the
   declared triggers, which is a content decision.
-- **The 11 repo-only skills still never reach an agent.** Declaring the gap
-  makes it visible; it does not close it.
-- **Paraphrase fidelity.** The 8 low-overlap skills are not measurably faithful
+- **The 5 repo-only skills still never reach an app-catalog agent.** Declaring the
+  gap makes it visible; it does not close it.
+- **Condensed-tier instruction drift.** Several shared condensed directives in
+  `../Vaeloom/apps/api/src/api/services/skill_catalog_service.py` (specifically
+  `resume-bullet-writer`, `resume-quantifier`, and `resume-optimization`) still
+  carry legacy `[X]`/`[Y]` template slots or pre-calibration wording until
+  synced in a follow-up `Vaeloom` PR once `vaeloom-skills` Gate G1 closes.
+- **Paraphrase fidelity.** The lower-overlap skills are not measurably faithful
   to their full sources; they are only measurably *related*. Grading that needs
   an LLM judge against a rubric, not a word-overlap threshold.

@@ -73,6 +73,7 @@ def test_repo_only_skills_are_real_skills_in_this_repo() -> None:
     listed = set(_contract()["repo_only"]["skills"])
     missing = listed - repo
     assert not missing, f"repo_only lists skills that do not exist here: {sorted(missing)}"
+    assert len(listed) == 5, f"expected 5 repo_only skills matching Vaeloom SKILL_CATALOG, found {len(listed)}"
 
 
 def test_catalog_only_skills_are_not_present_in_this_repo() -> None:
@@ -83,6 +84,9 @@ def test_catalog_only_skills_are_not_present_in_this_repo() -> None:
     assert not leaked, (
         f"these are declared app-native but exist in this repo: {sorted(leaked)}"
     )
+    assert len(listed) == 0, (
+        f"expected 0 catalog_only skills against Vaeloom SKILL_CATALOG, found {sorted(listed)}"
+    )
 
 
 def test_condensed_only_trigger_allowlist_covers_every_shared_skill() -> None:
@@ -90,13 +94,23 @@ def test_condensed_only_trigger_allowlist_covers_every_shared_skill() -> None:
 
     ``scripts/check_catalog_fidelity.py`` permits the condensed tier to declare
     trigger phrases the full reference does not. This list documents which
-    skills currently do; it should be the full shared set, so a newly shared
-    skill forces a decision instead of inheriting the exemption silently.
+    skills currently do; it should be the exact complement of repo_only across
+    all 33 repo skills so any new or newly synced skill forces an explicit contract
+    update rather than drifting silently.
     """
+    repo = _repo_skills()
+    repo_only = set(_contract()["repo_only"]["skills"])
     listed = set(_contract()["condensed_only_triggers"]["skills"])
     assert listed, "allowlist is empty; the exemption would be meaningless"
-    assert all(s in _repo_skills() for s in listed), (
-        f"allowlist names skills absent from this repo: {sorted(s for s in listed if s not in _repo_skills())}"
+    assert all(s in repo for s in listed), (
+        f"allowlist names skills absent from this repo: {sorted(s for s in listed if s not in repo)}"
+    )
+    assert not (repo_only & listed), (
+        f"skills cannot be both repo_only and shared: {sorted(repo_only & listed)}"
+    )
+    assert (repo_only | listed) == repo, (
+        f"repo_only (5) + shared (28) must partition all 33 repo skills cleanly; "
+        f"missing: {sorted(repo - (repo_only | listed))}"
     )
 
 

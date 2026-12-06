@@ -21,62 +21,17 @@ jobs:
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pyyaml pytest pytest-asyncio
+          pip install -e ".[dev]"
 
-      - name: Run Skills Schema & Quality Gate Tests
+      - name: Run Full Pytest Suite (Enforces CI Completeness)
+        # Keep `tests/` immediately after `pytest` so test_ci_covers_all_test_files.py
+        # verifies full collection coverage automatically as new tests are added.
         run: |
-          pytest tests/test_skills_schema.py -v
+          pytest tests/ -v
 
-      - name: Run Skills Script Integration Tests
+      - name: Run Repository-Side Contract & Fidelity Invariants
         run: |
-          pytest tests/test_skill_scripts.py -v
-
-      - name: Run LinkedIn Tool Tests
-        run: |
-          pytest tests/test_linkedin_tools.py -v
-
-      - name: Check catalog contract is self-consistent
-        run: |
-          pytest tests/test_catalog_contract.py -v
-
-      - name: Run Skill Scorecard Tests
-        run: |
-          pytest tests/test_score_skills.py -v
-
-      - name: Run Eval Suite Integrity Tests
-        run: |
-          pytest tests/test_eval_suite_integrity.py -v
-
-      - name: Run Layer 3 Judging Harness Tests
-        run: |
-          pytest tests/test_layer3_judge.py -v
-
-      - name: Run the placeholder classification rules
-        # The classifier decides whether a placeholder occupies a structural
-        # slot. Its rules are the scoring contract for the caps added later.
-        run: |
-          pytest tests/test_layer3_placeholder_rules.py -v
-
-      - name: Run Layer 3 Variance Analyser Tests
-        # Guards the rule that a judged number is only a result if it exceeds
-        # judge noise. The analyser has shipped two inverted answers already.
-        run: |
-          pytest tests/test_layer3_variance.py -v
-
-      - name: Run Layer 3 staleness guard tests
-        # A report that does not record the rubric it was scored against cannot
-        # be compared against one scored under a different rubric. That mistake
-        # produced a false 0.00 agreement figure for `agency`.
-        run: |
-          pytest tests/test_layer3_staleness_guard.py -v
-
-      - name: Pin the anti-fabrication decision rules in the resume skills
-        # These rules are the fix for a measured defect: 25.0% of generations
-        # invented a figure the source never contained because the documents
-        # demanded a metric without saying what to do when none was available.
-        # A removed rule is silent, so it is asserted rather than left to review.
-        run: |
-          pytest tests/test_resume_skill_fabrication_guard.py -v
+          python scripts/check_catalog_fidelity.py
 
       - name: Verify the Layer 3 harness executes end to end (synthetic)
         # Proves the generation -> evidence -> judge -> aggregate path runs.
@@ -109,14 +64,14 @@ jobs:
         # visible rather than being quietly forgotten.
         run: |
           python -c "
-          import json, sys
-          d = json.load(open('layer3-interjudge.json', encoding='utf-8'))
-          assert d['worst_delta'] <= 10, d['worst_delta']
-          assert d['weakest_criterion'] in d['per_criterion_mean_delta']
-          print('weakest criterion:', d['weakest_criterion'],
-                  d['per_criterion_mean_delta'][d['weakest_criterion']])
-          print('NOTE: agreement is', d['exact_agreement_pct'], 'percent;',
-                  'agency anchors remain the open calibration gap')
+          import json
+          for rel in ('layer3-interjudge.json', 'layer3-interjudge-fresh.json'):
+              d = json.load(open(rel, encoding='utf-8'))
+              assert d['worst_delta'] <= 10, (rel, d['worst_delta'])
+              assert d['weakest_criterion'] in d['per_criterion_mean_delta'], rel
+              print(rel, 'weakest criterion:', d['weakest_criterion'],
+                    d['per_criterion_mean_delta'][d['weakest_criterion']],
+                    'exact agreement:', d['exact_agreement_pct'], '%')
           "
 
       - name: Run Skills Evals Benchmark Suite

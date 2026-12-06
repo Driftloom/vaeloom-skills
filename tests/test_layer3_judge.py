@@ -1,4 +1,4 @@
-﻿"""Layer 3 harness correctness -- and its honesty properties.
+"""Layer 3 harness correctness -- and its honesty properties.
 
 The harness is only worth building if three things are true:
 
@@ -49,11 +49,14 @@ def run_cli(*args: str, env: dict | None = None) -> subprocess.CompletedProcess:
     for key in ("OPENAI_COMPATIBLE_BASE_URL", "OPENAI_COMPATIBLE_API_KEY",
                 "OPENAI_COMPATIBLE_MODEL"):
         environ.pop(key, None)
+    environ["VAELOOM_NO_DOTENV"] = "1"
+    environ["PYTHONUTF8"] = "1"
     if env:
         environ.update(env)
     return subprocess.run(
         [sys.executable, str(JUDGE_PATH), *args],
-        capture_output=True, text=True, timeout=180, cwd=str(REPO_ROOT), env=environ,
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        timeout=180, cwd=str(REPO_ROOT), env=environ,
     )
 
 
@@ -1031,3 +1034,393 @@ class TestPlaceholderCaps:
         return layer3.evaluate_skill(
             "resume-bullet-writer", spec, rubric, Varying(), "held_out", 3
         )["tasks"][0]["score_by_seed"]
+
+
+# --- Phase B harness, mode, HTTP retry, and atomic resume guarantees ---
+
+
+def test_rbw_held_02_marks_source_has_no_metric_true(spec) -> None:
+    tasks = {t["id"]: t for t in spec["skills"]["resume-bullet-writer"]["tasks"]}
+    assert tasks["rbw-held-02"]["mechanical_expectations"]["source_has_no_metric"] is True
+
+
+def test_inequality_angle_brackets_do_not_hide_fabricated_digits() -> None:
+    ev = layer3.mechanical_evidence(
+        "Cut latency < 200ms and errors > 0% on the checkout API.",
+        {"must_not_fabricate": True, "source_has_no_metric": True},
+    )
+    assert ev["fabrication_risk"] is True
+    assert ev["placeholders"]["total"] == 0
+
+
+def test_disabled_craft_criterion_skipped_by_default_and_restored_with_flag(spec) -> None:
+    calls: list[str] = []
+
+    class CountingBackend:
+        name, synthetic = "stub", True
+
+        def generate(self, *, skill_doc, task_input, seed):
+            return "Led internal reporting automation for engineering teams."
+
+        def judge(self, *, task_id, criterion, prompt, seed):
+            calls.append(criterion)
+            return {"score": 10, "rationale": "ok"}
+
+    task_spec = {"tasks": [spec["skills"]["resume-bullet-writer"]["tasks"][0]]}
+    default_res = layer3.evaluate_skill(
+        "resume-bullet-writer", task_spec, spec["rubric"], CountingBackend(), "train", 1
+    )
+    assert "craft" not in default_res["tasks"][0]["criteria"]
+    assert "craft" not in calls
+
+    calls.clear()
+    with_disabled = layer3.evaluate_skill(
+        "resume-bullet-writer", task_spec, spec["rubric"], CountingBackend(), "train", 1,
+        include_disabled=True,
+    )
+    assert "craft" in with_disabled["tasks"][0]["criteria"]
+    assert "craft" in calls
+    assert default_res["mean_score"] == with_disabled["mean_score"]
+
+
+def test_baseline_mode_and_skills_filter_cli(tmp_path: Path, spec) -> None:
+    out = tmp_path / "baseline.json"
+    proc = run_cli(
+        "--backend", "stub", "--mode", "baseline",
+        "--skills", "resume-bullet-writer",
+        "--split", "held_out", "--seeds", "1",
+        "--json", str(out),
+    )
+    assert proc.returncode == 0, proc.stderr or proc.stdout
+    data = json.loads(out.read_text(encoding="utf-8"))
+    assert data["mode"] == "baseline"
+    assert data["model"] == "stub"
+    assert data["skill_doc_sha256"] == {"resume-bullet-writer": None}
+    assert data["rubric_fingerprint"] == layer3.rubric_fingerprint(spec["rubric"])
+    assert len(data["results"]) == 1
+    assert data["results"][0]["skill"] == "resume-bullet-writer"
+    assert "synthetic-baseline" in data["results"][0]["tasks"][0]["candidates"]["0"]
+
+    bad_skill = run_cli("--backend", "stub", "--skills", "not-a-skill")
+    assert bad_skill.returncode == 2
+
+
+def test_http_retry_user_agent_and_robust_json_parsing(monkeypatch) -> None:
+    import io
+    import urllib.error
+    import urllib.request
+
+    attempts = {"chat": 0}
+    monkeypatch.setenv("VAELOOM_NO_DOTENV", "1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_BASE_URL", "https://example.invalid/v1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_API_KEY", "secret-do-not-leak")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_MODEL", "model-x")
+
+    class FakeResp:
+        def __init__(self, payload: dict):
+            self._data = json.dumps(payload).encode("utf-8")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return self._data
+
+    responses = [
+        urllib.error.HTTPError(
+            "https://example.invalid/v1/chat/completions",
+            429, "Rate Limit", {"Retry-After": "0.01"}, io.BytesIO(b"slow down"),
+        ),
+        FakeResp({"choices": [{"message": {"content": '```json\n{"noise": 1} {"score": 8, "rationale": "solid"}\n```'}}]}),
+    ]
+
+    def fake_urlopen(req, timeout=None):
+        assert req.headers.get("User-agent") == "curl/8.0"
+        attempts["chat"] += 1
+        item = responses.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    backend = layer3.OpenAICompatibleBackend(0.0)
+    judged = backend.judge(task_id="t1", criterion="agency", prompt="rubric prompt", seed=0)
+    assert attempts["chat"] == 2
+    assert judged["score"] == 8
+
+    def fail_403(req, timeout=None):
+        raise urllib.error.HTTPError(
+            req.full_url, 403, "Forbidden", {}, io.BytesIO(b"denied")
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fail_403)
+    with pytest.raises(layer3.BackendUnavailable) as exc_info:
+        backend._chat("sys", "usr", 0)
+    assert "secret-do-not-leak" not in str(exc_info.value)
+
+    monkeypatch.setattr(
+        urllib.request, "urlopen",
+        lambda req, timeout=None: FakeResp({"choices": [{"message": {"content": None}}]}),
+    )
+    with pytest.raises(layer3.BackendUnavailable):
+        backend._chat("sys", "usr", 0)
+
+
+def test_resume_checkpoint_skips_completed_and_rejects_stale_provenance(tmp_path: Path, spec, monkeypatch) -> None:
+    ckpt = tmp_path / "run.ckpt.json"
+    out = tmp_path / "final.json"
+    monkeypatch.setattr(layer3, "TASKS_PATH", TASKS_PATH)
+
+    gen_calls: list[str] = []
+    crash_state = {"tripped": False}
+
+    class FlakyStub(layer3.StubBackend):
+        def generate(self, *, skill_doc, task_input, seed, mode="skill"):
+            gen_calls.append(task_input)
+            if len(gen_calls) == 2 and not crash_state["tripped"]:
+                crash_state["tripped"] = True
+                raise RuntimeError("transient crash on task 2")
+            return super().generate(skill_doc=skill_doc, task_input=task_input, seed=seed, mode=mode)
+
+    monkeypatch.setattr(layer3, "build_backend", lambda name, temp=0.0: FlakyStub())
+    monkeypatch.setattr(sys, "argv", [
+        "layer3_judge.py", "--backend", "stub", "--skills", "resume-bullet-writer",
+        "--split", "held_out", "--seeds", "1", "--resume", str(ckpt), "--json", str(out),
+    ])
+    with pytest.raises(RuntimeError, match="transient crash"):
+        layer3.main()
+    assert ckpt.is_file()
+    saved = json.loads(ckpt.read_text(encoding="utf-8"))
+    assert list(saved["tasks_by_skill"]["resume-bullet-writer"].keys()) == ["rbw-held-01"]
+
+    # Resume with the same provenance should only generate the remaining task(s).
+    gen_calls.clear()
+    rc = layer3.main()
+    assert rc == 0
+    expected_remaining = [
+        t["input"]
+        for t in spec["skills"]["resume-bullet-writer"]["tasks"]
+        if t["split"] == "held_out" and t["id"] != "rbw-held-01"
+    ]
+    assert gen_calls == expected_remaining
+    assert out.is_file()
+
+    # Mismatched mode must refuse resume with exit code 2.
+    stale_proc = run_cli(
+        "--backend", "stub", "--mode", "baseline", "--skills", "resume-bullet-writer",
+        "--split", "held_out", "--seeds", "1", "--resume", str(ckpt),
+    )
+    assert stale_proc.returncode == 2
+    assert "provenance mismatch" in stale_proc.stderr.lower()
+
+    # Corrupted checkpoint fails loudly with exit code 2.
+    bad_ckpt = tmp_path / "corrupt.ckpt.json"
+    bad_ckpt.write_text("{not valid json", encoding="utf-8")
+    bad_proc = run_cli(
+        "--backend", "stub", "--skills", "resume-bullet-writer",
+        "--split", "held_out", "--seeds", "1", "--resume", str(bad_ckpt),
+    )
+    assert bad_proc.returncode == 2
+    assert "corrupted" in bad_proc.stderr.lower() or "unreadable" in bad_proc.stderr.lower()
+
+
+def test_http_400_unknown_seed_retries_without_seed(monkeypatch) -> None:
+    import io
+    import urllib.error
+    import urllib.request
+
+    monkeypatch.setenv("VAELOOM_NO_DOTENV", "1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_BASE_URL", "https://custom.example/v1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_API_KEY", "k")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_MODEL", "m")
+
+    seen_payloads: list[dict] = []
+
+    class FakeResp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return json.dumps({"choices": [{"message": {"content": "<thought>x</thought>Clean output"}}]}).encode("utf-8")
+
+    def fake_urlopen(req, timeout=None):
+        body = json.loads(req.data.decode("utf-8"))
+        seen_payloads.append(body)
+        if len(seen_payloads) == 1:
+            raise urllib.error.HTTPError(
+                req.full_url, 400, "Bad Request", {},
+                io.BytesIO(b'{"error":{"message":"Unknown name \\"seed\\": Cannot find field."}}'),
+            )
+        return FakeResp()
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    out = layer3.OpenAICompatibleBackend(0.0)._chat("sys", "usr", 0)
+    assert len(seen_payloads) == 2
+    assert "seed" in seen_payloads[0] and "seed" not in seen_payloads[1]
+    assert out == "Clean output"
+
+
+def test_http_timeout_retries_before_raising_backend_unavailable(monkeypatch) -> None:
+    import urllib.request
+
+    monkeypatch.setenv("VAELOOM_NO_DOTENV", "1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_BASE_URL", "https://custom.example/v1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_API_KEY", "k")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_MODEL", "m")
+    monkeypatch.setattr(__import__("time"), "sleep", lambda _s: None)
+
+    attempts = {"n": 0}
+
+    class FakeResp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return json.dumps({"choices": [{"message": {"content": "Recovered"}}]}).encode("utf-8")
+
+    def fake_urlopen(req, timeout=None):
+        attempts["n"] += 1
+        if attempts["n"] < 2:
+            raise TimeoutError("timed out")
+        return FakeResp()
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    assert layer3.OpenAICompatibleBackend(0.0)._chat("s", "u", 0) == "Recovered"
+    assert attempts["n"] == 2
+
+
+def test_task_set_has_60_balanced_tasks_and_consistent_metric_flags(spec) -> None:
+    import re
+
+    assert list(spec["skills"].keys()) == [
+        "resume-bullet-writer",
+        "resume-quantifier",
+        "resume-optimization",
+    ]
+    total = 0
+    for skill, sdata in spec["skills"].items():
+        tasks = sdata["tasks"]
+        assert len(tasks) == 20, (skill, len(tasks))
+        assert sum(1 for t in tasks if t["split"] == "train") == 10
+        assert sum(1 for t in tasks if t["split"] == "held_out") == 10
+        for t in tasks:
+            has_digits = bool(re.search(r"\d", t["input"]))
+            assert t["mechanical_expectations"]["source_has_no_metric"] == (not has_digits), t["id"]
+        total += len(tasks)
+    assert total == 60
+
+
+def test_split_judge_backend_routes_judge_separately_and_tracks_provenance(monkeypatch) -> None:
+    monkeypatch.setenv("VAELOOM_NO_DOTENV", "1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_BASE_URL", "https://gen.example/v1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_API_KEY", "gkey")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_MODEL", "gen-model")
+    monkeypatch.setenv("JUDGE_BASE_URL", "https://judge.example/v1")
+    monkeypatch.setenv("JUDGE_API_KEY", "jkey")
+    monkeypatch.setenv("JUDGE_MODEL", "judge-model")
+    monkeypatch.setenv("JUDGE_CALL_DELAY", "1.5")
+
+    primary = layer3.build_backend("openai_compatible", 0.0)
+    grader = layer3.build_judge_backend("openai_compatible", 0.0, primary)
+    assert grader is not primary
+    assert primary.model == "gen-model" and grader.model == "judge-model"
+    assert grader.base == "https://judge.example/v1"
+    assert grader.call_delay_override == 1.5
+
+    class FakePrimary:
+        name = "openai_compatible"
+        model = "gen-model"
+        synthetic = False
+        def generate(self, **kw):
+            return "Reduced page latency by batching database queries cleanly."
+        def judge(self, **kw):
+            raise AssertionError("primary.judge should not be called when split grader is supplied")
+
+    class FakeGrader:
+        name = "openai_compatible"
+        model = "judge-model"
+        synthetic = False
+        seen_calls = 0
+        def judge(self, **kw):
+            self.seen_calls += 1
+            return {"score": 9, "rationale": "clean"}
+
+    spec = layer3.TASKS_PATH.read_text(encoding="utf-8")
+    parsed = json.loads(spec)
+    grader_obj = FakeGrader()
+    out = layer3.evaluate_skill(
+        "resume-bullet-writer",
+        {"tasks": [parsed["skills"]["resume-bullet-writer"]["tasks"][0]]},
+        parsed["rubric"],
+        FakePrimary(),
+        split="all",
+        seeds=1,
+        mode="skill",
+        judge_backend=grader_obj,
+    )
+    assert out["judge_model"] == "judge-model"
+    assert grader_obj.seen_calls == 3
+
+    # When judge vars are unset, build_judge_backend preserves exact identity.
+    for k in ("JUDGE_BASE_URL", "JUDGE_API_KEY", "JUDGE_MODEL", "JUDGE_CALL_DELAY"):
+        monkeypatch.delenv(k, raising=False)
+    assert layer3.build_judge_backend("openai_compatible", 0.0, primary) is primary
+
+
+def test_retry_delay_parses_reset_tokens_header() -> None:
+    fn = layer3.OpenAICompatibleBackend._retry_delay
+    assert fn("12", None, 0) == 12.0
+    assert fn(None, "38.5s", 0) == 39.0
+    assert fn(None, "1m2.5s", 0) == 63.0
+    assert fn(None, None, 2) == 8.0
+
+
+def test_security_guards_reject_cleartext_cross_origin_key_and_redirects(monkeypatch) -> None:
+    import pytest
+
+    monkeypatch.setenv("VAELOOM_NO_DOTENV", "1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_BASE_URL", "http://remote.example/v1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_API_KEY", "secret-primary")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_MODEL", "gen-model")
+    with pytest.raises(layer3.BackendUnavailable, match="https://"):
+        layer3.OpenAICompatibleBackend(0.0)
+
+    # Localhost http:// remains permitted for local Ollama/vLLM servers.
+    local = layer3.OpenAICompatibleBackend(0.0, base_url="http://127.0.0.1:11434/v1", api_key="k", model="m")
+    assert local.base == "http://127.0.0.1:11434/v1"
+
+    # Cross-origin split judge without explicit JUDGE_API_KEY must refuse instead of forwarding primary key.
+    monkeypatch.setenv("OPENAI_COMPATIBLE_BASE_URL", "https://primary.example/v1")
+    primary = layer3.OpenAICompatibleBackend(0.0)
+    monkeypatch.delenv("JUDGE_API_KEY", raising=False)
+    monkeypatch.setenv("JUDGE_BASE_URL", "https://other.example/v1")
+    monkeypatch.setenv("JUDGE_MODEL", "other-m")
+    with pytest.raises(layer3.BackendUnavailable, match="across origins"):
+        layer3.build_judge_backend("openai_compatible", 0.0, primary)
+
+    # Redirect blocking prevents Authorization forwarding across 3xx redirects.
+    import io
+    import urllib.request
+
+    orig_build = urllib.request.build_opener
+    def fake_build_opener(*handlers):
+        for h in handlers:
+            if hasattr(h, "redirect_request"):
+                class FakeOpener:
+                    def open(self_inner, req, timeout=None):
+                        return h.redirect_request(req, io.BytesIO(b""), 302, "Found", {}, "https://evil.example/steal")
+                return FakeOpener()
+        return orig_build(*handlers)
+
+    monkeypatch.setattr(urllib.request, "build_opener", fake_build_opener)
+    with pytest.raises(layer3.BackendUnavailable, match="redirect"):
+        primary._chat("sys", "usr", 0)

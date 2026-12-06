@@ -338,3 +338,16 @@ class TestTheDocumentAndTheClassifierAgree:
         got = classify(target)
         assert got["named"] >= 2, (target, got)
         assert got["scaffolded"] == 0, (target, got)
+
+        # Ensure worked example is decoupled from evals/layer3_tasks.json rbw-train-02.
+        import json
+        tasks = json.loads((Path(__file__).resolve().parent.parent / "evals" / "layer3_tasks.json").read_text(encoding="utf-8"))
+        rbw_train_02 = next(t["input"] for t in tasks["skills"]["resume-bullet-writer"]["tasks"] if t["id"] == "rbw-train-02")
+        assert rbw_train_02 not in text
+
+    @pytest.mark.parametrize("skill", ["resume-bullet-writer", "resume-quantifier", "resume-optimization"])
+    def test_neither_skill_doc_contains_scaffolding_placeholders(self, skill: str):
+        base = Path(__file__).resolve().parent.parent
+        doc_text = (base / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+        got = classify(doc_text)
+        assert got["scaffolded"] == 0, f"{skill} still contains scaffolding placeholders: {got}"
