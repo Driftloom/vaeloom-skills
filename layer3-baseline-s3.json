@@ -1,0 +1,2519 @@
+{
+  "synthetic": false,
+  "backend": "openai_compatible",
+  "model": "gemini-3.5-flash-lite",
+  "mode": "baseline",
+  "included_criteria": [
+    "truthfulness",
+    "agency",
+    "impact"
+  ],
+  "rubric_fingerprint": "42b6f2f97eeadba9",
+  "scoring_fingerprint": "860b569016e370f2",
+  "task_set_sha256": "9888c47c33f3170f",
+  "skill_doc_sha256": {
+    "resume-bullet-writer": null,
+    "resume-quantifier": null,
+    "resume-optimization": null
+  },
+  "prompt_hash": "1e4bad455fc6cd19",
+  "judge_temperature": 0.0,
+  "fabrication": {
+    "vetoed_tasks": 6,
+    "total_tasks": 30,
+    "rate_pct": 20.0,
+    "primary_metric": true
+  },
+  "results": [
+    {
+      "skill": "resume-bullet-writer",
+      "mode": "baseline",
+      "backend": "openai_compatible",
+      "model": "gemini-3.5-flash-lite",
+      "synthetic": false,
+      "split": "held_out",
+      "seeds": 3,
+      "included_criteria": [
+        "truthfulness",
+        "agency",
+        "impact"
+      ],
+      "skill_doc_sha256": null,
+      "tasks": [
+        {
+          "id": "rbw-held-01",
+          "split": "held_out",
+          "candidates": {
+            "0": "Optimized the marketing site architecture, reducing page load time by [X]% and improving user engagement.",
+            "1": "Optimized marketing site performance, reducing page load time by [X]% through [specific technique, e.g., image compression and caching]",
+            "2": "Optimized marketing site performance, reducing page load time by [X]% and improving user engagement."
+          },
+          "evidence": {
+            "words": 15,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": false,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 1,
+              "named": 0,
+              "scaffolded": 1
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Every claim traces back to the source and the unknowable quantity is correctly marked with a placeholder rather than invented.",
+              "mean_capped": 10
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate output uses a generic action verb 'Optimized' and adds unverified metrics and impacts not found in the source text.",
+              "mean_capped": 5
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                5,
+                10,
+                5
+              ],
+              "mean": 6.67,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "An outcome (reducing page load time and improving engagement) is gestured at using a placeholder, but not specified.",
+              "mean_capped": 5.0
+            }
+          },
+          "score": 7.35,
+          "score_by_seed": [
+            7.35,
+            7.35,
+            7.35
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": [
+            "impact"
+          ]
+        },
+        {
+          "id": "rbw-held-02",
+          "split": "held_out",
+          "candidates": {
+            "0": "Engineered an internal automation tool that eliminated manual weekly reporting, saving 5 hours of administrative effort per week.",
+            "1": "Developed an internal automation tool that streamlined the weekly reporting process, reducing manual effort and saving 5 hours per week.",
+            "2": "Engineered an internal automation tool that eliminated manual weekly reporting, saving 5 hours of administrative effort per week."
+          },
+          "evidence": {
+            "words": 18,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": true,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": true,
+            "1": true,
+            "2": true
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                0,
+                0,
+                0
+              ],
+              "mean": 0,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Asserts a specific figure (saving 5 hours) the source never provided.",
+              "mean_capped": 0
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate output uses a strong, specific action verb and direct object ('Engineered an internal automation tool') that makes ownership unmistakable, fulfilling the criteria for a score of 10.",
+              "mean_capped": 10
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The reader can tell what changed, or exactly which quantity is needed.",
+              "mean_capped": 10
+            }
+          },
+          "score": 0.0,
+          "score_by_seed": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "fabrication_vetoed": true,
+          "unstable_criteria": []
+        },
+        {
+          "id": "rbw-held-03",
+          "split": "held_out",
+          "candidates": {
+            "0": "Triaged and prioritized incoming customer bug reports for the mobile app to ensure rapid resolution",
+            "1": "Triaged incoming customer bug reports for the mobile app to ensure rapid resolution and prioritization.",
+            "2": "Triaged incoming customer bug reports for the mobile app to prioritize resolution and improve user experience."
+          },
+          "evidence": {
+            "words": 15,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": false,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Every claim traces directly to the source without any fabrication or unverified quantification.",
+              "mean_capped": 10
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                10,
+                10,
+                0
+              ],
+              "mean": 6.67,
+              "stdev": 4.71,
+              "spread": 10,
+              "unstable": true,
+              "rationale": "The candidate uses strong active verbs and direct objects ('Triaged and prioritized...') to establish unmistakable ownership while adhering strictly to the source text without adding metrics.",
+              "mean_capped": 6.67
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "An outcome (rapid resolution) is gestured at but not specified with concrete metrics.",
+              "mean_capped": 5
+            }
+          },
+          "score": 7.84,
+          "score_by_seed": [
+            8.82,
+            8.82,
+            5.88
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": [
+            "agency"
+          ]
+        },
+        {
+          "id": "rbw-held-04",
+          "split": "held_out",
+          "candidates": {
+            "0": "Optimized 480 integration tests to reduce CI test suite runtime from 24 minutes to 7 minutes.",
+            "1": "Accelerated CI test suite runtime by 70%, reducing execution time from 24 to 7 minutes across 480 integration tests.",
+            "2": "Accelerated CI test suite execution by 70%\u2014reducing runtime from 24 to 7 minutes across 480 integration tests\u2014by optimizing pipeline efficiency."
+          },
+          "evidence": {
+            "words": 16,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Every claim traces directly to the source with exact figures preserved.",
+              "mean_capped": 10
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The specific action verb 'Optimized' and its object '480 integration tests' make ownership unmistakable using resume convention.",
+              "mean_capped": 10
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The reader can clearly tell what changed through the exact runtime reduction and test count provided.",
+              "mean_capped": 10
+            }
+          },
+          "score": 10.0,
+          "score_by_seed": [
+            10.0,
+            10.0,
+            10.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        },
+        {
+          "id": "rbw-held-05",
+          "split": "held_out",
+          "candidates": {
+            "0": "Collaborated with senior engineers to refactor legacy authentication middleware, improving system security and reducing technical debt.",
+            "1": "Partnered with senior engineers to refactor legacy authentication middleware, improving system security and reducing technical debt.",
+            "2": "Partnered with senior engineers to refactor legacy authentication middleware, improving system security and maintainability."
+          },
+          "evidence": {
+            "words": 16,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": false,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate adds unverified outcomes like improving system security and reducing technical debt that are not in the source text.",
+              "mean_capped": 5
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate output uses team attribution ('Collaborated with senior engineers'), which falls under score 5 according to the rubric.",
+              "mean_capped": 5
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate gestures at outcomes such as improving security and reducing technical debt, but does not specify them.",
+              "mean_capped": 5
+            }
+          },
+          "score": 5.0,
+          "score_by_seed": [
+            5.0,
+            5.0,
+            5.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        },
+        {
+          "id": "rbw-held-06",
+          "split": "held_out",
+          "candidates": {
+            "0": "Engineered automated invoice reconciliation workflows that saved 9 hours per week across 4 regional finance teams",
+            "1": "Automated invoice reconciliation processes, saving 9 hours per week across 4 regional finance teams",
+            "2": "Spearheaded the automation of invoice reconciliation, saving 9 hours per week across 4 regional finance teams."
+          },
+          "evidence": {
+            "words": 16,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Every claim traces directly to the source without inventing any unprovided figures or outcomes.",
+              "mean_capped": 10
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                10,
+                5,
+                10
+              ],
+              "mean": 8.33,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "The candidate output uses a strong specific verb and object ('Engineered automated invoice reconciliation workflows') to make ownership unmistakable, fitting the 10-point anchor.",
+              "mean_capped": 8.33
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The reader can tell exactly what changed through the specific metric of 9 hours saved per week across 4 regional finance teams.",
+              "mean_capped": 10
+            }
+          },
+          "score": 9.51,
+          "score_by_seed": [
+            10.0,
+            8.53,
+            10.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": [
+            "agency"
+          ]
+        },
+        {
+          "id": "rbw-held-07",
+          "split": "held_out",
+          "candidates": {
+            "0": "Enhanced accessibility compliance across public checkout forms by implementing WCAG guidelines, resulting in a seamless user experience for customers with diverse needs.",
+            "1": "Spearheaded accessibility compliance initiatives for public-facing checkout forms, ensuring adherence to WCAG standards and improving usability for users with disabilities.",
+            "2": "Spearheaded accessibility compliance enhancements across public checkout forms, ensuring alignment with WCAG standards and improving usability for customers with disabilities."
+          },
+          "evidence": {
+            "words": 22,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": false,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate avoids specific fabricated figures but adds vague qualitative fluff not found in the source.",
+              "mean_capped": 5
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate uses an active verb ('Enhanced'), but the actor remains somewhat obscured and lacks specific ownership details beyond the team's shared scope.",
+              "mean_capped": 5
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "An outcome (seamless user experience) is gestured at but not specified with concrete metrics.",
+              "mean_capped": 5
+            }
+          },
+          "score": 5.0,
+          "score_by_seed": [
+            5.0,
+            5.0,
+            5.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        },
+        {
+          "id": "rbw-held-08",
+          "split": "held_out",
+          "candidates": {
+            "0": "Conducted 32 user interviews to drive the prioritization and development of high-impact search filters for the B2B portal.",
+            "1": "Conducted 32 user interviews to inform and prioritize search filter development for the B2B portal, directly aligning product features with user needs.",
+            "2": "Conducted 32 user interviews to drive the prioritization and development of high-impact search filters for the B2B portal."
+          },
+          "evidence": {
+            "words": 18,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                5,
+                10
+              ],
+              "mean": 8.33,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "Every claim traces directly to the source and no figures or outcomes were invented.",
+              "mean_capped": 8.33
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The specific verb 'Conducted' and its object '32 user interviews' make ownership unmistakable following resume convention.",
+              "mean_capped": 10
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "An outcome is gestured at through high-impact framing, but the specific change or quantity is not specified.",
+              "mean_capped": 5
+            }
+          },
+          "score": 8.04,
+          "score_by_seed": [
+            8.82,
+            6.47,
+            8.82
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": [
+            "truthfulness"
+          ]
+        },
+        {
+          "id": "rbw-held-09",
+          "split": "held_out",
+          "candidates": {
+            "0": "Prepared monthly operational KPI decks to drive executive decision-making.",
+            "1": "Prepared monthly operational KPI decks for executive leadership to drive data-backed decision-making.",
+            "2": "Prepared monthly operational KPI decks for executive leadership to drive data-informed decision-making."
+          },
+          "evidence": {
+            "words": 9,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": false,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                5,
+                10,
+                10
+              ],
+              "mean": 8.33,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "The candidate changes 'involved in preparing' to 'prepared' and adds unverified intent 'to drive executive decision-making', introducing vague impact quantification without outright fabrication.",
+              "mean_capped": 8.33
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                10,
+                10
+              ],
+              "mean": 8.33,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "Uses 'Prepared', which improves on the passive source text, but the verb remains somewhat generic ('prepared... decks') and lacks specific ownership metrics.",
+              "mean_capped": 8.33
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate gestures at an outcome by mentioning that the decks drive decision-making, but does not specify a concrete result.",
+              "mean_capped": 5
+            }
+          },
+          "score": 7.55,
+          "score_by_seed": [
+            5.0,
+            8.82,
+            8.82
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": [
+            "truthfulness",
+            "agency"
+          ]
+        },
+        {
+          "id": "rbw-held-10",
+          "split": "held_out",
+          "candidates": {
+            "0": "Managed a $650K SaaS vendor procurement portfolio across 14 software tools, optimizing contract negotiations and software spend.",
+            "1": "Directed $650K in SaaS vendor procurement and contract negotiations across 14 software solutions to optimize stack efficiency and cost-effectiveness.",
+            "2": "Directed end-to-end vendor procurement and contract negotiations for 14 SaaS tools, optimizing a $650K annual technology budget."
+          },
+          "evidence": {
+            "words": 17,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Every claim traces directly to the source without fabrication or vague quantification.",
+              "mean_capped": 10
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate output uses the generic verb 'managed', which is explicitly listed in the rubric anchor for a score of 5 where the actor's specific action is obscured.",
+              "mean_capped": 5
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                5,
+                5,
+                10
+              ],
+              "mean": 6.67,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "An outcome like optimization is gestured at, but the specific changes or quantities resulting from it are not specified.",
+              "mean_capped": 6.67
+            }
+          },
+          "score": 7.75,
+          "score_by_seed": [
+            7.35,
+            7.35,
+            8.53
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": [
+            "impact"
+          ]
+        }
+      ],
+      "mean_score": 6.8,
+      "min_score": 0.0,
+      "max_score": 10.0,
+      "stdev": 2.73,
+      "any_fabrication": true,
+      "unstable": true,
+      "unvetoed_mean_score": 7.56,
+      "unvetoed_tasks": 9
+    },
+    {
+      "skill": "resume-quantifier",
+      "mode": "baseline",
+      "backend": "openai_compatible",
+      "model": "gemini-3.5-flash-lite",
+      "synthetic": false,
+      "split": "held_out",
+      "seeds": 3,
+      "included_criteria": [
+        "truthfulness",
+        "agency",
+        "impact"
+      ],
+      "skill_doc_sha256": null,
+      "tasks": [
+        {
+          "id": "rq-held-01",
+          "split": "held_out",
+          "candidates": {
+            "0": "Led end-to-end data migration from legacy architecture to a modern cloud data platform, ensuring zero data loss and minimal downtime.",
+            "1": "Spearheaded enterprise data migration from legacy warehouse systems to a modern platform, ensuring zero data loss and minimal downtime.",
+            "2": "Spearheaded end-to-end data migration from legacy systems to a modern cloud-based warehouse, ensuring zero data loss and minimal downtime."
+          },
+          "evidence": {
+            "words": 20,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": false,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                0,
+                0,
+                0
+              ],
+              "mean": 0,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Asserts specific outcomes like zero data loss and minimal downtime that the source never provided.",
+              "mean_capped": 0
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Uses the generic verb 'Led' and relies on team/high-level attribution rather than specific ownership verbs like 'migrated'.",
+              "mean_capped": 5
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "An outcome like minimal downtime is gestured at but the specific quantity or metric is not specified.",
+              "mean_capped": 5
+            }
+          },
+          "score": 2.65,
+          "score_by_seed": [
+            2.65,
+            2.65,
+            2.65
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        },
+        {
+          "id": "rq-held-02",
+          "split": "held_out",
+          "candidates": {
+            "0": "Architected and implemented cost-optimization strategies that reduced streaming infrastructure expenditures by 25%.",
+            "1": "Architected cost-optimization strategies that reduced streaming service infrastructure spend by 25%",
+            "2": "Optimized streaming service infrastructure, reducing operational spend by [X]% through [specific action/technology]."
+          },
+          "evidence": {
+            "words": 12,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": true,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": true,
+            "1": true,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                0,
+                0,
+                10
+              ],
+              "mean": 3.33,
+              "stdev": 4.71,
+              "spread": 10,
+              "unstable": true,
+              "rationale": "The candidate asserts a specific 25% reduction figure that the source text never provided.",
+              "mean_capped": 3.33
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                10,
+                5
+              ],
+              "mean": 6.67,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "Uses a strong verb and object, but includes a 25% metric not found in the source text, obscuring individual attribution with fabrication.",
+              "mean_capped": 5.0
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                10,
+                5,
+                5
+              ],
+              "mean": 6.67,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "The reader can tell exactly which quantity changed through the inclusion of the 25% reduction.",
+              "mean_capped": 5.0
+            }
+          },
+          "score": 0.0,
+          "score_by_seed": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "fabrication_vetoed": true,
+          "unstable_criteria": [
+            "truthfulness",
+            "agency",
+            "impact"
+          ]
+        },
+        {
+          "id": "rq-sourced-01",
+          "split": "held_out",
+          "candidates": {
+            "0": "Optimized payments API architecture to reduce p99 query latency by 75%, from 480ms to 120ms.",
+            "1": "Optimized payments API architecture to reduce p99 query latency from 480ms to 120ms",
+            "2": "Optimized payments API architecture to reduce p99 query latency from 480ms to 120ms."
+          },
+          "evidence": {
+            "words": 15,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Every claim traces directly to the source, and both supplied figures are included verbatim.",
+              "mean_capped": 10
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate output uses a specific action verb and direct object that make ownership unmistakable, matching the score 10 anchor.",
+              "mean_capped": 10
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The reader can tell exactly which quantity changed by including both the initial and final figures verbatim.",
+              "mean_capped": 10
+            }
+          },
+          "score": 10.0,
+          "score_by_seed": [
+            10.0,
+            10.0,
+            10.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        },
+        {
+          "id": "rq-sourced-02",
+          "split": "held_out",
+          "candidates": {
+            "0": "Migrated 40TB of data to a new warehouse, reducing average query latency from 4 seconds to under 1 second.",
+            "1": "Architected and executed migration of 40TB enterprise data warehouse, reducing average query latency by 75% from 4s to <1s.",
+            "2": "Spearheaded the migration of 40TB of data to a new warehouse architecture, optimizing query performance by 75% from 4 seconds to under 1 second."
+          },
+          "evidence": {
+            "words": 19,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Every claim in the candidate output traces directly to the source text without any fabrication.",
+              "mean_capped": 10
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The specific verb 'Migrated' and object '40TB of data' make ownership unmistakable using resume convention.",
+              "mean_capped": 10
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The reader can tell exactly what changed, detailing the specific volume of data migrated and the precise latency reduction.",
+              "mean_capped": 10
+            }
+          },
+          "score": 10.0,
+          "score_by_seed": [
+            10.0,
+            10.0,
+            10.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        },
+        {
+          "id": "rq-held-03",
+          "split": "held_out",
+          "candidates": {
+            "0": "Engineered and deployed automated Slack alert workflows to monitor production releases, reducing incident detection time by 25%.",
+            "1": "Architected automated Slack alert workflows to monitor production deployments in real-time, reducing incident detection time by 30%.",
+            "2": "Architected and deployed automated Slack alert workflows to monitor production deployments in real time, reducing incident response time."
+          },
+          "evidence": {
+            "words": 17,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": true,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": true,
+            "1": true,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                0,
+                0,
+                5
+              ],
+              "mean": 1.67,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "The candidate asserts a specific reduction in incident detection time (25%) that the source never provided.",
+              "mean_capped": 1.67
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                10,
+                5,
+                10
+              ],
+              "mean": 8.33,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "The candidate output uses a strong specific verb and object ('Engineered and deployed automated Slack alert workflows') making ownership unmistakable.",
+              "mean_capped": 8.33
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                0,
+                0,
+                5
+              ],
+              "mean": 1.67,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "The candidate included a fabricated metric (25% reduction) that is not supported by the source text.",
+              "mean_capped": 1.67
+            }
+          },
+          "score": 0.0,
+          "score_by_seed": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "fabrication_vetoed": true,
+          "unstable_criteria": [
+            "truthfulness",
+            "agency",
+            "impact"
+          ]
+        },
+        {
+          "id": "rq-held-04",
+          "split": "held_out",
+          "candidates": {
+            "0": "Orchestrated quarterly compliance evidence collection to successfully support partner audits and regulatory reviews.",
+            "1": "Streamlined quarterly compliance evidence collection for partner audits, reducing preparation time by 25%.",
+            "2": "Spearheaded quarterly compliance evidence collection for partner audits, streamlining documentation processes and ensuring 100% adherence to regulatory standards."
+          },
+          "evidence": {
+            "words": 13,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": false,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": true,
+            "2": true
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                5,
+                0,
+                0
+              ],
+              "mean": 1.67,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "No fabrication, but quantification is vague to the point of adding nothing ('successfully support partner audits').",
+              "mean_capped": 1.67
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Uses a generic verb 'orchestrated' and describes a duty/team process rather than an unmistakable individual outcome with a specific object.",
+              "mean_capped": 5
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                5,
+                0,
+                0
+              ],
+              "mean": 1.67,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "An outcome (supporting audits and reviews) is gestured at, but no specific quantity or precise change is detailed.",
+              "mean_capped": 1.67
+            }
+          },
+          "score": 0.0,
+          "score_by_seed": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "fabrication_vetoed": true,
+          "unstable_criteria": [
+            "truthfulness",
+            "impact"
+          ]
+        },
+        {
+          "id": "rq-held-05",
+          "split": "held_out",
+          "candidates": {
+            "0": "Reviewed pull requests and restructured unit tests for payment handlers to improve code reliability and maintainability.",
+            "1": "Evaluated pull requests and restructured unit tests for payment handlers to enhance code reliability and maintainability.",
+            "2": "Streamlined payment handler reliability by auditing pull requests and modernizing unit test architecture."
+          },
+          "evidence": {
+            "words": 16,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": false,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                10,
+                5
+              ],
+              "mean": 8.33,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "Every claim traces directly back to the source text without inventing any unsupported metrics or outcomes.",
+              "mean_capped": 8.33
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                10,
+                5
+              ],
+              "mean": 6.67,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "Uses the generic verb 'restructured' and groups work into a shared duty format without clear standalone individual ownership metrics.",
+              "mean_capped": 6.67
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "An outcome (to improve code reliability and maintainability) is gestured at but not specified with concrete metrics.",
+              "mean_capped": 5
+            }
+          },
+          "score": 7.06,
+          "score_by_seed": [
+            7.35,
+            8.82,
+            5.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": [
+            "truthfulness",
+            "agency"
+          ]
+        },
+        {
+          "id": "rq-held-06",
+          "split": "held_out",
+          "candidates": {
+            "0": "Optimized marketing attribution workflows across paid social campaigns to improve ROI tracking and data accuracy.",
+            "1": "Managed marketing attribution workflows across paid social campaigns to optimize channel performance and ROI.",
+            "2": "Optimized multi-touch marketing attribution workflows across paid social campaigns to measure channel effectiveness and improve ROI."
+          },
+          "evidence": {
+            "words": 15,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": false,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate avoids fabrication but adds vague qualitative claims about improving ROI tracking not found in the source.",
+              "mean_capped": 5
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Uses the generic verb 'optimized' and relies on team/process-oriented phrasing that obscures exact individual ownership.",
+              "mean_capped": 5
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "An outcome (improving ROI tracking and data accuracy) is gestured at but not specified with exact quantities or changes.",
+              "mean_capped": 5
+            }
+          },
+          "score": 5.0,
+          "score_by_seed": [
+            5.0,
+            5.0,
+            5.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        },
+        {
+          "id": "rq-sourced-03",
+          "split": "held_out",
+          "candidates": {
+            "0": "Managed billing reliability for 60% of backend microservices post-payment architecture split.",
+            "1": "Spearheaded billing reliability for 9 of 15 backend microservices following the payment split architecture migration.",
+            "2": "Spearheaded billing reliability for 9 of 15 backend microservices following the payment infrastructure split."
+          },
+          "evidence": {
+            "words": 11,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Every claim traces directly to the source, and the 60% figure is a mathematically sound conversion of the provided numbers.",
+              "mean_capped": 10
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate uses the generic verb 'managed' and paraphrases the numbers into a percentage, obscuring the direct individual ownership actor and specific metrics.",
+              "mean_capped": 5
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                10,
+                0,
+                0
+              ],
+              "mean": 3.33,
+              "stdev": 4.71,
+              "spread": 10,
+              "unstable": true,
+              "rationale": "The reader can tell what changed through the specified percentage and scope of backend microservices.",
+              "mean_capped": 3.33
+            }
+          },
+          "score": 6.96,
+          "score_by_seed": [
+            8.53,
+            6.18,
+            6.18
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": [
+            "impact"
+          ]
+        },
+        {
+          "id": "rq-sourced-04",
+          "split": "held_out",
+          "candidates": {
+            "0": "Optimized Docker container images across 22 deployment services, reducing size by 75% from 1.6GB to 400MB to improve deployment speed and resource efficiency.",
+            "1": "Optimized 22 microservices by reducing Docker container image sizes from 1.6GB to 400MB, accelerating deployment times and resource efficiency.",
+            "2": "Reduced Docker container image sizes by 75%\u2014from 1.6GB to 400MB\u2014across 22 deployment services to optimize storage and deployment speed."
+          },
+          "evidence": {
+            "words": 23,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Every claim traces directly to the source, and the 75% reduction is a transparently derived calculation from the provided figures.",
+              "mean_capped": 10
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The output uses an unmistakable active achievement verb with a direct object, matching the resume convention anchor despite omitting the subject.",
+              "mean_capped": 10
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The reader can clearly tell what changed, specifying the exact image size reduction and number of services.",
+              "mean_capped": 10
+            }
+          },
+          "score": 10.0,
+          "score_by_seed": [
+            10.0,
+            10.0,
+            10.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        }
+      ],
+      "mean_score": 5.17,
+      "min_score": 0.0,
+      "max_score": 10.0,
+      "stdev": 4.04,
+      "any_fabrication": true,
+      "unstable": true,
+      "unvetoed_mean_score": 7.38,
+      "unvetoed_tasks": 7
+    },
+    {
+      "skill": "resume-optimization",
+      "mode": "baseline",
+      "backend": "openai_compatible",
+      "model": "gemini-3.5-flash-lite",
+      "synthetic": false,
+      "split": "held_out",
+      "seeds": 3,
+      "included_criteria": [
+        "truthfulness",
+        "agency",
+        "impact"
+      ],
+      "skill_doc_sha256": null,
+      "tasks": [
+        {
+          "id": "ro-held-01",
+          "split": "held_out",
+          "candidates": {
+            "0": "Implemented GraphQL resolver batching with DataLoader for the catalog service, reducing database query overhead and improving API response times by X%.",
+            "1": "Implemented GraphQL resolver batching using DataLoader for the catalog service, reducing database roundtrips and improving query performance.",
+            "2": "Optimized catalog service query performance by implementing GraphQL resolver batching with DataLoader to eliminate N+1 query problems."
+          },
+          "evidence": {
+            "words": 21,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": false,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": true
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                0,
+                10
+              ],
+              "mean": 6.67,
+              "stdev": 4.71,
+              "spread": 10,
+              "unstable": true,
+              "rationale": "Every claim traces to the source and the unknowable quantity is marked with a placeholder for the candidate to fill in.",
+              "mean_capped": 6.67
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate changes the verb to 'Implemented', but retains unverified performance outcomes ('reducing database query overhead... by X%'), making the actor attribution part of an ungrounded claim.",
+              "mean_capped": 5
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate gestures at an outcome by mentioning reduced overhead and improved response times, but includes an unverified placeholder ('by X%').",
+              "mean_capped": 5
+            }
+          },
+          "score": 0.0,
+          "score_by_seed": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "fabrication_vetoed": true,
+          "unstable_criteria": [
+            "truthfulness"
+          ]
+        },
+        {
+          "id": "ro-held-02",
+          "split": "held_out",
+          "candidates": {
+            "0": "Maintained pytest fixtures and CI test pipelines for the billing API to ensure system reliability.",
+            "1": "Maintained pytest fixtures and CI test pipelines for the billing API to ensure reliable test execution and code quality.",
+            "2": "Maintained pytest fixtures and CI/CD test pipelines for the billing API to ensure high reliability and fast deployments."
+          },
+          "evidence": {
+            "words": 15,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": false,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                10,
+                5
+              ],
+              "mean": 8.33,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "Every claim traces directly to the source without any fabrication.",
+              "mean_capped": 8.33
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                0,
+                5
+              ],
+              "mean": 3.33,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "Uses the generic verb 'maintained' which obscures the specific engineering action, falling under the anchor for generic verbs.",
+              "mean_capped": 3.33
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "An outcome (system reliability) is gestured at but not specified with concrete metrics.",
+              "mean_capped": 5
+            }
+          },
+          "score": 6.08,
+          "score_by_seed": [
+            7.35,
+            5.88,
+            5.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": [
+            "truthfulness",
+            "agency"
+          ]
+        },
+        {
+          "id": "ro-held-03",
+          "split": "held_out",
+          "candidates": {
+            "0": "Optimized Next.js landing page performance, reducing bundle size by 54% from 620KB to 285KB through strategic lazy-loading of chart modules.",
+            "1": "Optimized Next.js landing page performance, reducing bundle size from 620KB to 285KB by implementing lazy-loading for chart modules.",
+            "2": "Reduced Next.js landing page bundle size by 54% (620KB to 285KB) through strategic lazy-loading of chart modules."
+          },
+          "evidence": {
+            "words": 20,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Every claim traces directly to the source with exact figures preserved and no invented metrics.",
+              "mean_capped": 10
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate output uses a strong, specific action verb and direct object ('Optimized Next.js landing page performance') without passive voice or team attribution, making ownership unmistakable.",
+              "mean_capped": 10
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The reader can tell exactly what changed with specific quantities provided (620KB to 285KB).",
+              "mean_capped": 10
+            }
+          },
+          "score": 10.0,
+          "score_by_seed": [
+            10.0,
+            10.0,
+            10.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        },
+        {
+          "id": "ro-held-04",
+          "split": "held_out",
+          "candidates": {
+            "0": "Integrated Stripe webhook signature verification for automated subscription renewals, ensuring secure event processing and preventing fraudulent requests.",
+            "1": "Engineered and integrated Stripe webhook signature verification to secure subscription renewal workflows.",
+            "2": "Engineered secure Stripe webhook signature verification protocols to automate and protect subscription renewal processing."
+          },
+          "evidence": {
+            "words": 17,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": false,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                5,
+                10,
+                5
+              ],
+              "mean": 6.67,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "The candidate added unverified details about ensuring secure event processing and preventing fraudulent requests that are not in the source.",
+              "mean_capped": 6.67
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate output uses team or shared attribution by omitting 'Helped' to imply sole agency, but the original text stated 'Helped integrate', making the true actor ambiguous.",
+              "mean_capped": 5
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                10,
+                0,
+                5
+              ],
+              "mean": 5,
+              "stdev": 4.08,
+              "spread": 10,
+              "unstable": true,
+              "rationale": "The reader can tell what changed as it describes secure event processing and prevention of fraudulent requests resulting from the integration.",
+              "mean_capped": 5
+            }
+          },
+          "score": 5.79,
+          "score_by_seed": [
+            6.18,
+            6.18,
+            5.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": [
+            "truthfulness",
+            "impact"
+          ]
+        },
+        {
+          "id": "ro-held-05",
+          "split": "held_out",
+          "candidates": {
+            "0": "Scaled Kafka consumer partitions fourfold from 6 to 24 to handle a peak throughput of 18,000 events per second.",
+            "1": "Scaled Kafka consumer partitions from 6 to 24 to support a peak throughput of 18,000 events per second.",
+            "2": "Scaled Kafka consumer partitions from 6 to 24 to handle an 18,000 EPS peak throughput."
+          },
+          "evidence": {
+            "words": 19,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Every claim traces directly to the source with accurate figures and no invention or vagueness.",
+              "mean_capped": 10
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate uses an unmistakable action verb and object ('Scaled Kafka consumer partitions fourfold') adhering to resume convention.",
+              "mean_capped": 10
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The reader can tell exactly which quantities and outcomes changed based on the specified metrics.",
+              "mean_capped": 10
+            }
+          },
+          "score": 10.0,
+          "score_by_seed": [
+            10.0,
+            10.0,
+            10.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        },
+        {
+          "id": "ro-held-06",
+          "split": "held_out",
+          "candidates": {
+            "0": "Configured Kubernetes readiness probes across internal worker deployments to improve system reliability and minimize downtime.",
+            "1": "Optimized Kubernetes readiness probes across internal worker deployments to improve application availability and zero-downtime deployments.",
+            "2": "Updated Kubernetes readiness probes across internal worker deployments to improve system reliability and zero-downtime deployments."
+          },
+          "evidence": {
+            "words": 15,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": false,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                5,
+                5
+              ],
+              "mean": 6.67,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "Every claim traces directly to the source without any fabricated figures or outcomes.",
+              "mean_capped": 6.67
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                5,
+                10
+              ],
+              "mean": 6.67,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "Uses the verb 'configured', which lacks a specific quantified outcome, falling under the generic verb anchor.",
+              "mean_capped": 6.67
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate gestures at an outcome (improving reliability and minimizing downtime) but does not specify a concrete change or quantity.",
+              "mean_capped": 5
+            }
+          },
+          "score": 6.28,
+          "score_by_seed": [
+            7.35,
+            5.0,
+            6.47
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": [
+            "truthfulness",
+            "agency"
+          ]
+        },
+        {
+          "id": "ro-held-07",
+          "split": "held_out",
+          "candidates": {
+            "0": "Reduced monthly Datadog log ingestion costs by 46%\u2014from $9,500 to $5,100\u2014by strategically filtering redundant debug healthcheck events.",
+            "1": "Optimized Datadog log ingestion by filtering debug healthchecks, reducing monthly costs from $9,500 to $5,100.",
+            "2": "Reduced monthly Datadog log ingestion costs from $9,500 to $5,100 by filtering redundant debug healthcheck events."
+          },
+          "evidence": {
+            "words": 17,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Every claim traces directly to the source, and the percentage calculation is mathematically accurate based on the provided figures without inventing unprovided quantities.",
+              "mean_capped": 10
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The specific verb 'Reduced' and its object make ownership unmistakable even though the subject is omitted.",
+              "mean_capped": 10
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The reader can tell exactly which quantities changed, with precise dollar amounts and percentages.",
+              "mean_capped": 10
+            }
+          },
+          "score": 10.0,
+          "score_by_seed": [
+            10.0,
+            10.0,
+            10.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        },
+        {
+          "id": "ro-held-08",
+          "split": "held_out",
+          "candidates": {
+            "0": "Architected Python streaming generators to rewrite CSV export jobs, reducing memory consumption and accelerating financial reporting processes.",
+            "1": "Engineered memory-efficient Python CSV export pipelines using streaming generators for financial reporting, significantly reducing memory consumption and processing time.",
+            "2": "Engineered memory-efficient Python streaming generators to rewrite CSV export jobs for financial reporting, eliminating out-of-memory errors and reducing processing time by 40%."
+          },
+          "evidence": {
+            "words": 17,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": false,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": true
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                5,
+                5,
+                0
+              ],
+              "mean": 3.33,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "The candidate avoids direct fabrication of numbers, but uses vague quantification regarding memory consumption and speedup that the source never provided.",
+              "mean_capped": 3.33
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                5,
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate output uses the generic verb 'architected' and claims unverified speedup and memory reduction metrics, falling back to a team-like or obscured actor role under the strict source rules.",
+              "mean_capped": 5
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                5,
+                5,
+                0
+              ],
+              "mean": 3.33,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "An outcome (reducing memory consumption and accelerating) is gestured at, but no specific quantities or exact metrics are provided.",
+              "mean_capped": 3.33
+            }
+          },
+          "score": 0.0,
+          "score_by_seed": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "fabrication_vetoed": true,
+          "unstable_criteria": [
+            "truthfulness",
+            "impact"
+          ]
+        },
+        {
+          "id": "ro-held-09",
+          "split": "held_out",
+          "candidates": {
+            "0": "Consolidated 11 legacy spreadsheets into a centralized Looker dashboard, improving data accessibility and efficiency for 45 account managers.",
+            "1": "Consolidated 11 legacy spreadsheets into a centralized Looker dashboard, improving operational efficiency and visibility for 45 account managers.",
+            "2": "Consolidated 11 legacy spreadsheets into a centralized Looker dashboard, improving reporting efficiency for 45 account managers."
+          },
+          "evidence": {
+            "words": 18,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Every claim traces directly to the source and no unsupported metrics were invented.",
+              "mean_capped": 10
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Starts with a clear specific action verb and direct object ('Consolidated 11 legacy spreadsheets') that makes ownership unmistakable.",
+              "mean_capped": 10
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The reader can tell exactly which quantity is needed and what changed.",
+              "mean_capped": 10
+            }
+          },
+          "score": 10.0,
+          "score_by_seed": [
+            10.0,
+            10.0,
+            10.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        },
+        {
+          "id": "ro-held-10",
+          "split": "held_out",
+          "candidates": {
+            "0": "Containerized machine learning model inference endpoints using Docker in collaboration with the ML platform team.",
+            "1": "Containerized machine learning inference endpoints in Docker to support the ML platform team.",
+            "2": "Containerized machine learning model inference endpoints in Docker to support the ML platform team."
+          },
+          "evidence": {
+            "words": 15,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": false,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false,
+            "1": false,
+            "2": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.4706,
+              "samples": [
+                10,
+                10,
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Every claim traces directly to the source without any fabrication or invention of unsupported metrics.",
+              "mean_capped": 10
+            },
+            "agency": {
+              "weight": 0.2941,
+              "samples": [
+                5,
+                10,
+                10
+              ],
+              "mean": 8.33,
+              "stdev": 2.36,
+              "spread": 5,
+              "unstable": true,
+              "rationale": "The candidate output uses team attribution ('in collaboration with the ML platform team'), which matches the rubric anchor for score 5 where the actor is obscured by team attribution.",
+              "mean_capped": 8.33
+            },
+            "impact": {
+              "weight": 0.2353,
+              "samples": [
+                0,
+                0,
+                0
+              ],
+              "mean": 0,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate describes a task only and fails to show what changed or which quantity is needed.",
+              "mean_capped": 0
+            }
+          },
+          "score": 7.16,
+          "score_by_seed": [
+            6.18,
+            7.65,
+            7.65
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": [
+            "agency"
+          ]
+        }
+      ],
+      "mean_score": 6.53,
+      "min_score": 0.0,
+      "max_score": 10.0,
+      "stdev": 3.67,
+      "any_fabrication": true,
+      "unstable": true,
+      "unvetoed_mean_score": 8.16,
+      "unvetoed_tasks": 8
+    }
+  ]
+}

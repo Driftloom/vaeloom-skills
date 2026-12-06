@@ -90,7 +90,7 @@ def assert_no_contradicting_guidance(text: str) -> None:
         )
 
 
-@pytest.mark.parametrize("skill", ["resume-bullet-writer", "resume-quantifier"])
+@pytest.mark.parametrize("skill", ["resume-bullet-writer", "resume-quantifier", "resume-optimization"])
 def test_no_literal_template_slots_anywhere_in_either_doc(skill: str) -> None:
     """A mention anywhere reintroduces the copyable pattern, including inside a
     'do not do this' example, so both docs are scanned end to end."""

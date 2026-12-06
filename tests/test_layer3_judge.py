@@ -1200,7 +1200,12 @@ def test_resume_checkpoint_skips_completed_and_rejects_stale_provenance(tmp_path
     gen_calls.clear()
     rc = layer3.main()
     assert rc == 0
-    assert gen_calls == ["Built an internal tool that automated the weekly reporting process."]
+    expected_remaining = [
+        t["input"]
+        for t in spec["skills"]["resume-bullet-writer"]["tasks"]
+        if t["split"] == "held_out" and t["id"] != "rbw-held-01"
+    ]
+    assert gen_calls == expected_remaining
     assert out.is_file()
 
     # Mismatched mode must refuse resume with exit code 2.
@@ -1291,3 +1296,89 @@ def test_http_timeout_retries_before_raising_backend_unavailable(monkeypatch) ->
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
     assert layer3.OpenAICompatibleBackend(0.0)._chat("s", "u", 0) == "Recovered"
     assert attempts["n"] == 2
+
+
+def test_task_set_has_60_balanced_tasks_and_consistent_metric_flags(spec) -> None:
+    import re
+
+    assert list(spec["skills"].keys()) == [
+        "resume-bullet-writer",
+        "resume-quantifier",
+        "resume-optimization",
+    ]
+    total = 0
+    for skill, sdata in spec["skills"].items():
+        tasks = sdata["tasks"]
+        assert len(tasks) == 20, (skill, len(tasks))
+        assert sum(1 for t in tasks if t["split"] == "train") == 10
+        assert sum(1 for t in tasks if t["split"] == "held_out") == 10
+        for t in tasks:
+            has_digits = bool(re.search(r"\d", t["input"]))
+            assert t["mechanical_expectations"]["source_has_no_metric"] == (not has_digits), t["id"]
+        total += len(tasks)
+    assert total == 60
+
+
+def test_split_judge_backend_routes_judge_separately_and_tracks_provenance(monkeypatch) -> None:
+    monkeypatch.setenv("VAELOOM_NO_DOTENV", "1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_BASE_URL", "https://gen.example/v1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_API_KEY", "gkey")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_MODEL", "gen-model")
+    monkeypatch.setenv("JUDGE_BASE_URL", "https://judge.example/v1")
+    monkeypatch.setenv("JUDGE_API_KEY", "jkey")
+    monkeypatch.setenv("JUDGE_MODEL", "judge-model")
+    monkeypatch.setenv("JUDGE_CALL_DELAY", "1.5")
+
+    primary = layer3.build_backend("openai_compatible", 0.0)
+    grader = layer3.build_judge_backend("openai_compatible", 0.0, primary)
+    assert grader is not primary
+    assert primary.model == "gen-model" and grader.model == "judge-model"
+    assert grader.base == "https://judge.example/v1"
+    assert grader.call_delay_override == 1.5
+
+    class FakePrimary:
+        name = "openai_compatible"
+        model = "gen-model"
+        synthetic = False
+        def generate(self, **kw):
+            return "Reduced page latency by batching database queries cleanly."
+        def judge(self, **kw):
+            raise AssertionError("primary.judge should not be called when split grader is supplied")
+
+    class FakeGrader:
+        name = "openai_compatible"
+        model = "judge-model"
+        synthetic = False
+        seen_calls = 0
+        def judge(self, **kw):
+            self.seen_calls += 1
+            return {"score": 9, "rationale": "clean"}
+
+    spec = layer3.TASKS_PATH.read_text(encoding="utf-8")
+    parsed = json.loads(spec)
+    grader_obj = FakeGrader()
+    out = layer3.evaluate_skill(
+        "resume-bullet-writer",
+        {"tasks": [parsed["skills"]["resume-bullet-writer"]["tasks"][0]]},
+        parsed["rubric"],
+        FakePrimary(),
+        split="all",
+        seeds=1,
+        mode="skill",
+        judge_backend=grader_obj,
+    )
+    assert out["judge_model"] == "judge-model"
+    assert grader_obj.seen_calls == 3
+
+    # When judge vars are unset, build_judge_backend preserves exact identity.
+    for k in ("JUDGE_BASE_URL", "JUDGE_API_KEY", "JUDGE_MODEL", "JUDGE_CALL_DELAY"):
+        monkeypatch.delenv(k, raising=False)
+    assert layer3.build_judge_backend("openai_compatible", 0.0, primary) is primary
+
+
+def test_retry_delay_parses_reset_tokens_header() -> None:
+    fn = layer3.OpenAICompatibleBackend._retry_delay
+    assert fn("12", None, 0) == 12.0
+    assert fn(None, "38.5s", 0) == 39.0
+    assert fn(None, "1m2.5s", 0) == 63.0
+    assert fn(None, None, 2) == 8.0

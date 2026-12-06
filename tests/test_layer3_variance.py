@@ -1114,6 +1114,8 @@ class TestPairedBootstrapComparison:
             "judge_temperature": overrides.get("judge_temperature", 0.0),
             "results": results,
         }
+        if "judge_model" in overrides:
+            base["judge_model"] = overrides["judge_model"]
         return base
 
     def test_paired_deltas_seeded_determinism_and_order_invariance(self):
@@ -1160,6 +1162,7 @@ class TestPairedBootstrapComparison:
         {"rubric_fingerprint": "other"},
         {"scoring_fingerprint": "other"},
         {"model": "model-b"},
+        {"judge_model": "other-judge"},
         {"synthetic": True},
         {"judge_temperature": 0.7},
         {"seeds": 3},

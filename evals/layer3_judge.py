@@ -328,15 +328,39 @@ class OpenAICompatibleBackend:
     synthetic = False
     RETRYABLE_HTTP = frozenset({429, 500, 502, 503, 504})
 
-    def __init__(self, temperature: float = 0.0) -> None:
+    @staticmethod
+    def _retry_delay(retry_after: str | None, reset_tokens: str | None, attempt: int) -> float:
+        for raw in (retry_after, reset_tokens):
+            if not raw:
+                continue
+            s = raw.strip()
+            try:
+                return min(max(float(s), 0.1), 65.0)
+            except ValueError:
+                m = re.fullmatch(r"(?:(\d+)m)?(\d+(?:\.\d+)?)s", s)
+                if m:
+                    mins = int(m.group(1) or 0)
+                    secs = float(m.group(2))
+                    return min(max(mins * 60.0 + secs + 0.5, 0.1), 65.0)
+        return float(min(32, 2 ** (attempt + 1)))
+
+    def __init__(
+        self,
+        temperature: float = 0.0,
+        *,
+        base_url: str | None = None,
+        api_key: str | None = None,
+        model: str | None = None,
+        call_delay: float | None = None,
+    ) -> None:
         env = resolve_env((
             "OPENAI_COMPATIBLE_BASE_URL",
             "OPENAI_COMPATIBLE_API_KEY",
             "OPENAI_COMPATIBLE_MODEL",
         ))
-        base = env.get("OPENAI_COMPATIBLE_BASE_URL", "")
-        key = env.get("OPENAI_COMPATIBLE_API_KEY", "")
-        self.model = env.get("OPENAI_COMPATIBLE_MODEL", "")
+        base = (base_url if base_url is not None else env.get("OPENAI_COMPATIBLE_BASE_URL", "")) or ""
+        key = (api_key if api_key is not None else env.get("OPENAI_COMPATIBLE_API_KEY", "")) or ""
+        self.model = (model if model is not None else env.get("OPENAI_COMPATIBLE_MODEL", "")) or ""
         if not base or not key or not self.model:
             raise BackendUnavailable(
                 "openai_compatible needs OPENAI_COMPATIBLE_BASE_URL, "
@@ -347,6 +371,7 @@ class OpenAICompatibleBackend:
         self.base = base.rstrip("/")
         self.key = key
         self.temperature = temperature
+        self.call_delay_override = call_delay
 
     def _chat(self, system: str, user: str, seed: int) -> str:
         import http.client
@@ -369,6 +394,17 @@ class OpenAICompatibleBackend:
             "User-Agent": "curl/8.0",
             "Authorization": f"Bearer {self.key}",
         }
+
+        call_delay = 0.0
+        if self.call_delay_override is not None:
+            call_delay = max(0.0, float(self.call_delay_override))
+        elif "VAELOOM_NO_DOTENV" not in os.environ:
+            try:
+                call_delay = max(0.0, float(resolve_env(("VAELOOM_CALL_DELAY",)).get("VAELOOM_CALL_DELAY", "0")))
+            except (TypeError, ValueError):
+                call_delay = 0.0
+        if call_delay > 0.0:
+            time.sleep(call_delay)
 
         max_attempts = 6
         raw = ""
@@ -401,10 +437,8 @@ class OpenAICompatibleBackend:
                 if exc.code in self.RETRYABLE_HTTP and attempt + 1 < max_attempts:
                     hdrs = getattr(exc, "headers", None)
                     ra = hdrs.get("Retry-After") if hdrs else None
-                    try:
-                        delay = min(max(float(ra), 0.1), 60.0) if ra is not None else float(min(32, 2 ** (attempt + 1)))
-                    except (TypeError, ValueError):
-                        delay = float(min(32, 2 ** (attempt + 1)))
+                    rt = hdrs.get("x-ratelimit-reset-tokens") if hdrs else None
+                    delay = self._retry_delay(ra, rt, attempt)
                     if "VAELOOM_NO_DOTENV" not in os.environ:
                         print(f"[rate-limit] HTTP {exc.code} retry {attempt + 1}/{max_attempts} sleeping {delay:.1f}s", file=sys.stderr, flush=True)
                     time.sleep(delay)
@@ -491,6 +525,49 @@ def build_backend(name: str, temperature: float = 0.0):
     if name == "openai_compatible":
         return OpenAICompatibleBackend(temperature)
     raise BackendUnavailable(f"unknown backend {name!r}; expected 'stub' or 'openai_compatible'")
+
+
+def build_judge_backend(
+    name: str,
+    temperature: float = 0.0,
+    primary_backend=None,
+    *,
+    judge_base_url: str | None = None,
+    judge_api_key: str | None = None,
+    judge_model: str | None = None,
+    judge_delay: float | None = None,
+):
+    """Return an optional separate grader backend, or primary_backend when unconfigured."""
+    if name == "stub":
+        return primary_backend
+    j_env = resolve_env((
+        "JUDGE_BASE_URL",
+        "JUDGE_API_KEY",
+        "JUDGE_MODEL",
+        "JUDGE_CALL_DELAY",
+    ))
+    base = (judge_base_url or j_env.get("JUDGE_BASE_URL", "")).strip()
+    key = (judge_api_key or j_env.get("JUDGE_API_KEY", "")).strip()
+    model = (judge_model or j_env.get("JUDGE_MODEL", "")).strip()
+    if not (base or key or model):
+        return primary_backend
+
+    resolved_base = base or getattr(primary_backend, "base", "") or resolve_env(("OPENAI_COMPATIBLE_BASE_URL",)).get("OPENAI_COMPATIBLE_BASE_URL", "")
+    resolved_key = key or getattr(primary_backend, "key", "") or resolve_env(("OPENAI_COMPATIBLE_API_KEY",)).get("OPENAI_COMPATIBLE_API_KEY", "")
+    resolved_model = model or getattr(primary_backend, "model", "") or resolve_env(("OPENAI_COMPATIBLE_MODEL",)).get("OPENAI_COMPATIBLE_MODEL", "")
+    resolved_delay = judge_delay
+    if resolved_delay is None and j_env.get("JUDGE_CALL_DELAY"):
+        try:
+            resolved_delay = float(j_env["JUDGE_CALL_DELAY"])
+        except (TypeError, ValueError):
+            resolved_delay = None
+    return OpenAICompatibleBackend(
+        temperature=temperature,
+        base_url=resolved_base,
+        api_key=resolved_key,
+        model=resolved_model,
+        call_delay=resolved_delay,
+    )
 
 
 # ── prompt construction ──────────────────────────────────────────────────
@@ -632,7 +709,9 @@ def evaluate_skill(
     mode: str = "skill",
     cached_tasks: dict[str, dict] | None = None,
     on_task_done=None,
+    judge_backend=None,
 ) -> dict:
+    grader = judge_backend if judge_backend is not None else backend
     tasks = [t for t in spec["tasks"] if split == "all" or t["split"] == split]
     skill_doc = "" if mode == "baseline" else read_skill_doc(skill)
     skill_sha = (
@@ -682,8 +761,8 @@ def evaluate_skill(
             for s in range(seeds):
                 prompt = build_prompt(task, criterion, evidences[s], candidates[s])
                 samples.append(
-                    backend.judge(task_id=task["id"], criterion=criterion["key"],
-                                  prompt=prompt, seed=s)
+                    grader.judge(task_id=task["id"], criterion=criterion["key"],
+                                 prompt=prompt, seed=s)
                 )
             values = [s["score"] for s in samples]
             spread = max(values) - min(values)
@@ -750,7 +829,7 @@ def evaluate_skill(
     scores = [t["score"] for t in per_task]
     unvetoed = [t for t in per_task if not t["fabrication_vetoed"]]
 
-    return {
+    out_skill = {
         "skill": skill,
         "mode": mode,
         "backend": backend.name,
@@ -772,6 +851,9 @@ def evaluate_skill(
         else None,
         "unvetoed_tasks": len(unvetoed),
     }
+    if grader is not backend:
+        out_skill["judge_model"] = getattr(grader, "model", None) or grader.name
+    return out_skill
 
 
 def rubric_fingerprint(rubric: dict) -> str:
@@ -872,6 +954,14 @@ def main() -> int:
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--resume", type=Path, default=None,
                     help="checkpoint file to resume from / write atomically per task")
+    ap.add_argument("--judge-base-url", default=None,
+                    help="optional separate OpenAI-compatible base URL for rubric judging")
+    ap.add_argument("--judge-api-key", default=None,
+                    help="optional separate API key for rubric judging")
+    ap.add_argument("--judge-model", default=None,
+                    help="optional separate model for rubric judging (splits generator/judge quotas)")
+    ap.add_argument("--judge-delay", type=float, default=None,
+                    help="optional per-call delay (seconds) for the split judge backend")
     ap.add_argument("--json", type=Path, default=None)
     args = ap.parse_args()
 
@@ -902,6 +992,15 @@ def main() -> int:
 
     try:
         backend = build_backend(args.backend, args.judge_temperature)
+        judge_backend = build_judge_backend(
+            args.backend,
+            args.judge_temperature,
+            backend,
+            judge_base_url=args.judge_base_url,
+            judge_api_key=args.judge_api_key,
+            judge_model=args.judge_model,
+            judge_delay=args.judge_delay,
+        )
     except BackendUnavailable as exc:
         print(f"FATAL: {exc}", file=sys.stderr)
         return 1
@@ -912,6 +1011,7 @@ def main() -> int:
         if args.include_disabled or c.get("enabled", True)
     ]
     model_name = getattr(backend, "model", None) or backend.name
+    judge_model_name = getattr(judge_backend, "model", None) or judge_backend.name
     skill_hashes = {
         skill: (
             None
@@ -941,6 +1041,8 @@ def main() -> int:
         "skill_doc_sha256": skill_hashes,
         "prompt_hash": _prompt_contract_hash(),
     }
+    if judge_backend is not backend:
+        provenance["judge_model"] = judge_model_name
 
     cached_by_skill: dict[str, dict[str, dict]] = {}
     if args.resume is not None and args.resume.exists():
@@ -991,6 +1093,7 @@ def main() -> int:
                 mode=args.mode,
                 cached_tasks=cached_by_skill.get(skill),
                 on_task_done=_save_ckpt if args.resume is not None else None,
+                judge_backend=judge_backend,
             )
             for skill in selected_skills
         ]
@@ -1002,6 +1105,8 @@ def main() -> int:
     print("   VAELOOM SKILL JUDGING  (Layer 3: rubric-anchored)")
     print("=" * 76)
     print(f"backend   : {backend.name} ({model_name})")
+    if judge_backend is not backend:
+        print(f"judge     : {judge_backend.name} ({judge_model_name})")
     print(f"mode      : {args.mode}")
     print(f"split     : {args.split}")
     print(f"seeds     : {args.seeds}")
@@ -1155,6 +1260,7 @@ def main() -> int:
                     "primary_metric": True,
                 },
                 "results": results,
+                **({"judge_model": judge_model_name} if judge_backend is not backend else {}),
             },
         )
         print(f"report written to {args.json}")

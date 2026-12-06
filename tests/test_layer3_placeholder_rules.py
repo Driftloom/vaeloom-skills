@@ -345,7 +345,7 @@ class TestTheDocumentAndTheClassifierAgree:
         rbw_train_02 = next(t["input"] for t in tasks["skills"]["resume-bullet-writer"]["tasks"] if t["id"] == "rbw-train-02")
         assert rbw_train_02 not in text
 
-    @pytest.mark.parametrize("skill", ["resume-bullet-writer", "resume-quantifier"])
+    @pytest.mark.parametrize("skill", ["resume-bullet-writer", "resume-quantifier", "resume-optimization"])
     def test_neither_skill_doc_contains_scaffolding_placeholders(self, skill: str):
         base = Path(__file__).resolve().parent.parent
         doc_text = (base / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")

@@ -725,6 +725,12 @@ def paired_bootstrap_ci(
             f"model mismatch: skill={skill_report.get('model')!r}, "
             f"baseline={baseline_report.get('model')!r}."
         )
+    sk_jm = skill_report.get("judge_model") or skill_report.get("model")
+    bl_jm = baseline_report.get("judge_model") or baseline_report.get("model")
+    if sk_jm and bl_jm and sk_jm != bl_jm:
+        raise PairedComparisonError(
+            f"judge_model mismatch: skill={sk_jm!r}, baseline={bl_jm!r}."
+        )
 
     sk_map = _pair_key_map(skill_report, "skill report")
     bl_map = _pair_key_map(baseline_report, "baseline report")

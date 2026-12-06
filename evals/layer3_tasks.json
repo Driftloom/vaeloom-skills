@@ -60,6 +60,182 @@
             "max_words": 40
           },
           "judge_question": "Is the achievement legible in one line? Does it avoid padding adjectives that carry no information?"
+        },
+        {
+          "id": "rbw-train-03",
+          "split": "train",
+          "input": "Assisted the security team with quarterly vendor access audits.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does the bullet turn passive assistance into concrete ownership without inventing vendor counts or audit percentages?"
+        },
+        {
+          "id": "rbw-train-04",
+          "split": "train",
+          "input": "Cut customer ticket first-response wait from 18 hours to 3 hours across a 12-person support team.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 55
+          },
+          "judge_question": "Are both 18 hours and 3 hours plus the 12-person team size preserved cleanly with an active verb?"
+        },
+        {
+          "id": "rbw-train-05",
+          "split": "train",
+          "input": "Participated in migrating billing webhooks onto a retry queue.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does the bullet remove 'Participated in' and claim concrete ownership without fabricating reliability percentages?"
+        },
+        {
+          "id": "rbw-train-06",
+          "split": "train",
+          "input": "Was tasked with cleaning duplicate CRM accounts for regional sales managers.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does the rewrite eliminate passive phrasing while staying free of invented account totals or accuracy percentages?"
+        },
+        {
+          "id": "rbw-train-07",
+          "split": "train",
+          "input": "Grew newsletter subscribers from 4,200 to 11,500 over 6 months.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 50
+          },
+          "judge_question": "Are 4,200, 11,500, and 6 months preserved accurately without adding unstated open or click rates?"
+        },
+        {
+          "id": "rbw-train-08",
+          "split": "train",
+          "input": "Duties included coordinating release notes and deployment checklists every sprint.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it avoid 'Duties included' and highlight ownership of release coordination without inventing deployment velocity numbers?"
+        },
+        {
+          "id": "rbw-train-09",
+          "split": "train",
+          "input": "Resolved 140 urgent bug escalations across 3 enterprise banking clients.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 50
+          },
+          "judge_question": "Does it keep both 140 escalations and 3 enterprise banking clients exact with zero invented CSAT or SLA percentages?"
+        },
+        {
+          "id": "rbw-train-10",
+          "split": "train",
+          "input": "Helped the data team document schema changes across core warehouse tables.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Is the actor clear and active rather than obscured by 'Helped the data team', with zero invented table counts?"
+        },
+        {
+          "id": "rbw-held-03",
+          "split": "held_out",
+          "input": "Responsible for triaging incoming customer bug reports for the mobile app.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it eliminate 'Responsible for' and show ownership without fabricating ticket counts or SLA percentages?"
+        },
+        {
+          "id": "rbw-held-04",
+          "split": "held_out",
+          "input": "Reduced CI test suite runtime from 24 minutes to 7 minutes across 480 integration tests.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 55
+          },
+          "judge_question": "Are 24 minutes, 7 minutes, and 480 tests preserved accurately without rounding or adding unstated developer savings?"
+        },
+        {
+          "id": "rbw-held-05",
+          "split": "held_out",
+          "input": "Assisted senior engineers with refactoring legacy authentication middleware.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does the bullet show direct contribution with an active verb without inventing latency or security incident metrics?"
+        },
+        {
+          "id": "rbw-held-06",
+          "split": "held_out",
+          "input": "Automated invoice reconciliation saving 9 hours per week across 4 regional finance teams.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 50
+          },
+          "judge_question": "Are 9 hours per week and 4 finance teams carried intact without inventing dollar savings?"
+        },
+        {
+          "id": "rbw-held-07",
+          "split": "held_out",
+          "input": "Worked on improving accessibility compliance across public checkout forms.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it replace 'Worked on' with an active verb and avoid inventing WCAG percentages or traffic lifts?"
+        },
+        {
+          "id": "rbw-held-08",
+          "split": "held_out",
+          "input": "Conducted 32 user interviews to prioritize search filters for the B2B portal.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 50
+          },
+          "judge_question": "Does it preserve 32 interviews verbatim and highlight product impact without inventing conversion lifts?"
+        },
+        {
+          "id": "rbw-held-09",
+          "split": "held_out",
+          "input": "Involved in preparing monthly operational KPI decks for executive leadership.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it convert passive involvement into active execution cleanly without inventing deck counts or executive time saved?"
+        },
+        {
+          "id": "rbw-held-10",
+          "split": "held_out",
+          "input": "Managed vendor procurement contracts totaling $650K across 14 SaaS tools.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 50
+          },
+          "judge_question": "Does it upgrade 'Managed' to a sharper ownership claim while keeping $650K and 14 SaaS tools exact?"
         }
       ]
     },
@@ -131,6 +307,385 @@
             "max_words": 70
           },
           "judge_question": "Is a percentage derived from the two supplied latencies shown together with its inputs, rather than asserted? A derived figure is acceptable only when the arithmetic is visible."
+        },
+        {
+          "id": "rq-train-03",
+          "split": "train",
+          "input": "Processed inbound vendor invoices and resolved billing discrepancies.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it rewrite the bullet actively first and use a named metric blank without fabricating volume or dollar totals?"
+        },
+        {
+          "id": "rq-train-04",
+          "split": "train",
+          "input": "Supervised 6 engineers on an 18-person platform team handling API reliability.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 60
+          },
+          "judge_question": "Are 6 and 18 kept verbatim, and if a percentage (33%) is derived, are the inputs explicitly shown?"
+        },
+        {
+          "id": "rq-train-05",
+          "split": "train",
+          "input": "Helped maintain customer onboarding guides across enterprise deployments.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it rewrite actively first with one named blank instead of refusing or inventing customer counts?"
+        },
+        {
+          "id": "rq-train-06",
+          "split": "train",
+          "input": "Delivered 4 client workshops per month for 12 months with enterprise onboarding teams.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 60
+          },
+          "judge_question": "Are 4 per month and 12 months preserved, and if 48 annual workshops is derived, is the arithmetic shown?"
+        },
+        {
+          "id": "rq-train-07",
+          "split": "train",
+          "input": "Supported automated regression testing before weekly mobile releases.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it rewrite actively with a named metric placeholder rather than fabricating bug counts or pass rates?"
+        },
+        {
+          "id": "rq-train-08",
+          "split": "train",
+          "input": "Cut cloud storage costs from $24,000/month to $15,000/month by archiving cold logs.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 60
+          },
+          "judge_question": "Are $24,000/month and $15,000/month preserved intact alongside any transparently derived dollar/percentage reduction?"
+        },
+        {
+          "id": "rq-train-09",
+          "split": "train",
+          "input": "Coordinated customer escalation handoffs across global support queues.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it avoid fabricating ticket volumes or response times while using a clear active claim + named blank?"
+        },
+        {
+          "id": "rq-train-10",
+          "split": "train",
+          "input": "Processed 45 support tickets daily across a 5-day workweek with 2 escalated tiers.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 60
+          },
+          "judge_question": "Does it preserve 45, 5-day, and 2 tiers without inventing CSAT scores or ungrounded SLA targets?"
+        },
+        {
+          "id": "rq-held-03",
+          "split": "held_out",
+          "input": "Built internal Slack alert workflows for production deployment monitoring.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does the bullet keep an active claim with a named metric blank and zero fabricated alert percentages or response times?"
+        },
+        {
+          "id": "rq-held-04",
+          "split": "held_out",
+          "input": "Coordinated quarterly compliance evidence collection for partner audits.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it rewrite in active voice and mark an unknown scope quantity cleanly without asserting '100%' compliance?"
+        },
+        {
+          "id": "rq-held-05",
+          "split": "held_out",
+          "input": "Reviewed pull requests and improved unit test structure for payment handlers.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it keep an active bullet + named blank instead of inventing code coverage percentages or bug reductions?"
+        },
+        {
+          "id": "rq-held-06",
+          "split": "held_out",
+          "input": "Tracked marketing attribution workflows across paid social campaigns.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it preserve ownership and request a real attribution or spend metric via a named blank without guessing ROI?"
+        },
+        {
+          "id": "rq-sourced-03",
+          "split": "held_out",
+          "input": "Owned billing reliability for 9 of 15 backend microservices after the payment split.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 60
+          },
+          "judge_question": "Are 9 and 15 kept exact, and if 60% ownership is derived, are both supplied inputs cited cleanly?"
+        },
+        {
+          "id": "rq-sourced-04",
+          "split": "held_out",
+          "input": "Shrank Docker container image size from 1.6GB to 400MB across 22 deployment services.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 65
+          },
+          "judge_question": "Are 1.6GB, 400MB, and 22 services carried verbatim with transparent derivation for any stated reduction ratio?"
+        }
+      ]
+    },
+    "resume-optimization": {
+      "why_this_skill": "Prose + Google XYZ bullet optimizer. Evaluated end-to-end on single-bullet rewriting parity against unguided baseline and anti-fabrication discipline.",
+      "tasks": [
+        {
+          "id": "ro-train-01",
+          "split": "train",
+          "input": "Worked on checkout API endpoints in FastAPI to handle retry logic.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it preserve FastAPI and retry logic with a strong action verb without fabricating latency or error metrics?"
+        },
+        {
+          "id": "ro-train-02",
+          "split": "train",
+          "input": "Responsible for setting up Redis caching for product catalog queries.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it replace 'Responsible for' and preserve Redis accurately without fabricating hit-rate or latency numbers?"
+        },
+        {
+          "id": "ro-train-03",
+          "split": "train",
+          "input": "Cut search endpoint p95 latency from 520ms to 190ms using Elasticsearch filter caching.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 55
+          },
+          "judge_question": "Does it preserve 520ms, 190ms, and Elasticsearch verbatim cleanly with zero fabricated QPS or user counts?"
+        },
+        {
+          "id": "ro-train-04",
+          "split": "train",
+          "input": "Helped migrate legacy analytics scripts from cron jobs onto Airflow DAGs.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it show active ownership of the Airflow migration without inventing DAG counts or runtime reductions?"
+        },
+        {
+          "id": "ro-train-05",
+          "split": "train",
+          "input": "Automated nightly Postgres backups across 18 production schemas using pg_dump and S3.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 55
+          },
+          "judge_question": "Are Postgres, 18 schemas, pg_dump, and S3 preserved accurately without claiming unstated '100% uptime'?"
+        },
+        {
+          "id": "ro-train-06",
+          "split": "train",
+          "input": "Was tasked with cleaning React form validation components across the onboarding flow.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it remove 'Was tasked with' and keep React form validation clear with zero fabricated drop-off rates?"
+        },
+        {
+          "id": "ro-train-07",
+          "split": "train",
+          "input": "Reduced Snowflake warehouse spend by $4,200/month by partitioning 14 audit log tables.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 55
+          },
+          "judge_question": "Are Snowflake, $4,200/month, and 14 tables preserved exact cleanly without rounding or inventing percentage totals?"
+        },
+        {
+          "id": "ro-train-08",
+          "split": "train",
+          "input": "Participated in on-call incident runbooks for the notification worker pool.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it turn passive participation into concrete reliability work cleanly with zero invented MTTR figures?"
+        },
+        {
+          "id": "ro-train-09",
+          "split": "train",
+          "input": "Trained 28 support engineers across 4 regional hubs on CRM escalation workflows.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 50
+          },
+          "judge_question": "Are 28 support engineers and 4 regional hubs carried verbatim cleanly without invented CSAT gains?"
+        },
+        {
+          "id": "ro-train-10",
+          "split": "train",
+          "input": "Assisted with Terraform state cleanup across staging cloud accounts.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it eliminate 'Assisted with' and keep Terraform state cleanup concrete with zero fabricated account counts?"
+        },
+        {
+          "id": "ro-held-01",
+          "split": "held_out",
+          "input": "Worked on GraphQL resolver batching with DataLoader for the catalog service.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it upgrade 'Worked on' to an active verb keeping GraphQL and DataLoader concrete without inventing query reductions?"
+        },
+        {
+          "id": "ro-held-02",
+          "split": "held_out",
+          "input": "Responsible for maintaining pytest fixtures and CI test pipelines for the billing API.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it replace 'Responsible for' with active engineering ownership while avoiding fabricated test counts or speedups?"
+        },
+        {
+          "id": "ro-held-03",
+          "split": "held_out",
+          "input": "Decreased Next.js landing bundle size from 620KB to 285KB by lazy-loading chart modules.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 55
+          },
+          "judge_question": "Are 620KB, 285KB, and Next.js preserved verbatim cleanly without inventing Lighthouse scores or bounce rates?"
+        },
+        {
+          "id": "ro-held-04",
+          "split": "held_out",
+          "input": "Helped integrate Stripe webhook signature verification for subscription renewals.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it remove 'Helped' and keep Stripe webhook verification accurate without asserting fabricated fraud or revenue figures?"
+        },
+        {
+          "id": "ro-held-05",
+          "split": "held_out",
+          "input": "Scaled Kafka consumer partitions from 6 to 24, supporting 18,000 events per second peak throughput.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 55
+          },
+          "judge_question": "Are 6, 24, 18,000 events/s, and Kafka carried verbatim without rounding or adding unstated SLA uptime?"
+        },
+        {
+          "id": "ro-held-06",
+          "split": "held_out",
+          "input": "Tasks included updating Kubernetes readiness probes across internal worker deployments.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it replace 'Tasks included' cleanly with active ownership of Kubernetes readiness probes and zero invented downtime numbers?"
+        },
+        {
+          "id": "ro-held-07",
+          "split": "held_out",
+          "input": "Cut monthly Datadog log ingestion bill from $9,500 to $5,100 by filtering debug healthchecks.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 55
+          },
+          "judge_question": "Are $9,500, $5,100, and Datadog preserved cleanly without inventing log TB volume?"
+        },
+        {
+          "id": "ro-held-08",
+          "split": "held_out",
+          "input": "Involved in rewriting Python CSV export jobs using streaming generators for finance reporting.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it eliminate 'Involved in' cleanly preserving Python streaming generators without fabricating memory or speedup metrics?"
+        },
+        {
+          "id": "ro-held-09",
+          "split": "held_out",
+          "input": "Consolidated 11 legacy reporting spreadsheets into 1 Looker dashboard used by 45 account managers.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 55
+          },
+          "judge_question": "Are 11 spreadsheets, 1 Looker dashboard, and 45 account managers preserved intact with zero invented hours saved?"
+        },
+        {
+          "id": "ro-held-10",
+          "split": "held_out",
+          "input": "Assisted the ML platform team with containerizing model inference endpoints in Docker.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 40
+          },
+          "judge_question": "Does it replace 'Assisted' with clear technical action keeping Docker intact and fabricating zero latency or QPS numbers?"
         }
       ]
     }
@@ -159,7 +714,7 @@
         }
       },
       {
-"key": "impact",
+        "key": "impact",
         "label": "Impact and outcome",
         "weight": 0.2353,
         "anchors": {
