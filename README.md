@@ -157,5 +157,21 @@ cp -r skills/* ~/.agents/skills/
 
 ---
 
+## Multi-Domain Layer 3 Suite (All 33 Skills)
+
+Beyond the `3` Gate G1 bullet skills in `evals/layer3_tasks.json`, Layer 3 now covers all `30` remaining skills (`120` tasks across `5` output archetypes in `evals/layer3_catalog_tasks.json` + `evals/layer3_domains.py`, bringing total Layer 3 task coverage to `180` across `33/33` skills):
+
+```bash
+# Offline synthetic check across all 30 non-G1 skills
+python evals/layer3_judge.py --suite catalog --backend stub --split held_out --seeds 3
+
+# Inspect all 33 skills across both suites
+python evals/layer3_judge.py --suite all --list
+```
+
+See [docs/layer3-catalog.md](docs/layer3-catalog.md) and [`layer3-catalog-pilot-s1.json`](layer3-catalog-pilot-s1.json) for archetype definitions, deterministic domain checks, and the `5`-skill held-out live pilot measurements.
+
+---
+
 ## 📄 License
 MIT

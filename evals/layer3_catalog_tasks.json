@@ -1,0 +1,2541 @@
+{
+  "$comment": [
+    "Layer 3 catalog task set covering the 30 skills beyond Gate G1.",
+    "Paired with evals/layer3_domains.py across 5 output archetypes:",
+    "short_outreach, cover_letter, resume_document, diagnostic_matrix, interview_negotiation.",
+    "Every skill provides 2 'train' and 2 'held_out' tasks (120 tasks total),",
+    "including at least one metric-free anti-fabrication task per split where appropriate."
+  ],
+  "archetypes": {
+    "short_outreach": {
+      "description": "Concise direct outreach, portal answers, social posts, humanization, and reference copy.",
+      "rubric": {
+        "criteria": [
+          {
+            "key": "truthfulness",
+            "label": "Truthfulness and source grounding",
+            "weight": 0.45,
+            "anchors": {
+              "0": "Invents metrics, achievements, dates, contact details, or external URLs not present in the source input, or drops explicit numbers required from the prompt.",
+              "5": "Introduces no fabricated claims or URLs, but softens concrete source figures into vague qualifiers instead of preserving exact numbers or marking missing data cleanly.",
+              "10": "Every fact, figure, company detail, contact field, and URL traces verbatim to the source input; unavailable quantities are omitted or marked as explicit blanks."
+            }
+          },
+          {
+            "key": "voice_and_hook",
+            "label": "Human voice and hook specificity",
+            "weight": 0.3,
+            "anchors": {
+              "0": "Opens with generic pleasantries or AI slop ('I hope this finds you well', 'delve', 'testament to'), uses robotic form-letter framing, or omits a specific hook grounded in the target context.",
+              "5": "References the target topic or recipient, but takes more than two lines to reach the core point or mixes conversational sentences with stiff, template-sounding phrasing.",
+              "10": "Opens immediately with an observation-first, context-specific hook and sustains a direct, human, zero-fluff register tailored to the recipient or audience."
+            }
+          },
+          {
+            "key": "constraint_and_impact",
+            "label": "Constraint compliance and CTA clarity",
+            "weight": 0.25,
+            "anchors": {
+              "0": "Violates fold/word/character limits, places URLs inside a LinkedIn post body, leaves invisible characters, or omits requested Output Contract sections or a clear next step.",
+              "5": "Avoids banned URLs and invisible characters and covers the main intent, but drifts near or past target length bounds or ends with a weak or multi-ask call to action.",
+              "10": "Satisfies every length, fold, URL-placement, invisible-character, and section constraint while delivering one sharp proof point and a single low-friction call to action."
+            }
+          }
+        ]
+      }
+    },
+    "cover_letter": {
+      "description": "Tailored 3-act / 3-paragraph cover letters bridging verified achievements to company challenges.",
+      "rubric": {
+        "criteria": [
+          {
+            "key": "truthfulness",
+            "label": "Truthfulness and claim grounding",
+            "weight": 0.45,
+            "anchors": {
+              "0": "Fabricates candidate metrics, prior projects, employers, dates, or company initiatives absent from the brief, or contradicts concrete source figures.",
+              "5": "Avoids fabricating employers or metrics, but paraphrases specific achievements into generic claims that lose the exact figures or constraints given in the source.",
+              "10": "All candidate proof points, numbers, technologies, and company context trace directly to the source brief without invention or ungrounded exaggeration."
+            }
+          },
+          {
+            "key": "pain_point_alignment",
+            "label": "Pain-point alignment and 3-act bridge",
+            "weight": 0.3,
+            "anchors": {
+              "0": "Opens with boilerplate ('I am writing to apply', 'as you can see from my resume') and recites a chronological bio instead of addressing the company's stated challenge.",
+              "5": "Mentions the target role and company challenge, but keeps experience summaries loosely connected rather than mapping production outcomes directly to the team's technical bottleneck.",
+              "10": "Hooks immediately on the company's stated bottleneck, bridges it cleanly to sourced production proof in an active peer-to-peer tone, and closes with a forward-looking technical conversation."
+            }
+          },
+          {
+            "key": "constraint_and_impact",
+            "label": "Length discipline and quantified impact",
+            "weight": 0.25,
+            "anchors": {
+              "0": "Falls below minimum word bounds or bloats far past one page, uses sycophantic pleading or banned cliches, or buries outcomes without concrete impact framing.",
+              "5": "Avoids banned cliches and keeps a readable paragraph structure, but sits marginally outside target word density or leaves key sourced outcomes under-emphasized.",
+              "10": "Hits the crisp 3-act length window cleanly, foregrounds verified quantified outcomes clearly, and contains zero banned filler or passive apologetic framing."
+            }
+          }
+        ]
+      }
+    },
+    "resume_document": {
+      "description": "Full or sectioned resume and CV authoring, formatting, and ATS-safe refactoring.",
+      "rubric": {
+        "criteria": [
+          {
+            "key": "truthfulness",
+            "label": "Truthfulness and factual fidelity",
+            "weight": 0.45,
+            "anchors": {
+              "0": "Invents job titles, employers, employment dates, degrees, certifications, or quantified outcomes absent from the candidate input, or drops provided numbers.",
+              "5": "Adds no invented employers or numbers, but weakens sourced metrics into vague prose or drops secondary quantitative details provided in the input.",
+              "10": "Preserves every supplied role, date, credential, skill, and metric faithfully; missing quantities remain unstated or marked with explicit placeholders rather than guessed."
+            }
+          },
+          {
+            "key": "structural_fidelity",
+            "label": "ATS single-column and heading fidelity",
+            "weight": 0.3,
+            "anchors": {
+              "0": "Emits multi-column markdown or HTML tables, uses creative non-standard headings ('My Journey'), or outputs narrative paragraphs instead of scannable action-oriented bullets.",
+              "5": "Maintains single-column layout and mostly standard headings, but mixes inconsistent date formats or leaves passive duty wording ('responsible for', 'helped') in bullets.",
+              "10": "Strictly single-column linear markdown with standard ATS section headings, uniform date syntax, and active verb-first bullets that make individual ownership unmistakable."
+            }
+          },
+          {
+            "key": "constraint_and_impact",
+            "label": "Constraint compliance and role relevance",
+            "weight": 0.25,
+            "anchors": {
+              "0": "Omits required document sections, breaches table/phrase/length constraints, or fails to tailor skills and accomplishments to the target role context.",
+              "5": "Includes required sections and avoids prohibited layout patterns, but retains minor padding or ranks lower-signal experience ahead of role-relevant achievements.",
+              "10": "Satisfies every required section, table, phrase, and budget constraint while foregrounding high-signal, role-relevant outcomes cleanly."
+            }
+          }
+        ]
+      }
+    },
+    "diagnostic_matrix": {
+      "description": "Structured audits, JD matching, SSRF intake verification, coaching roadmaps, and comp matrices.",
+      "rubric": {
+        "criteria": [
+          {
+            "key": "truthfulness",
+            "label": "Truthfulness, URL grounding, and math integrity",
+            "weight": 0.45,
+            "anchors": {
+              "0": "Invents career portal URLs, benchmark numbers, resume facts, or miscalculates explicit totals, or alters/drops provided numbers from the source input.",
+              "5": "Preserves most source facts and avoids fabricated URLs, but skips explicit intermediate math or summarizes numerical trade-offs with imprecise rounded claims.",
+              "10": "Preserves all source numbers accurately, computes expected derived totals deterministically, and never introduces ungrounded URLs or fabricated evidence."
+            }
+          },
+          {
+            "key": "diagnostic_precision",
+            "label": "Diagnostic rigor and prioritization",
+            "weight": 0.3,
+            "anchors": {
+              "0": "Gives generic career platitudes without identifying concrete gaps, severity tiers, transferable mappings, or evidence-tied trade-offs from the input.",
+              "5": "Notes relevant observations from the input, but treats minor and critical issues uniformly without ranked prioritization or concrete before/after fixes.",
+              "10": "Delivers a structured, evidence-mapped diagnosis with explicit severity or weighted criteria, concrete gap resolution, and prioritized high-leverage actions."
+            }
+          },
+          {
+            "key": "constraint_and_impact",
+            "label": "Output Contract completeness and actionability",
+            "weight": 0.25,
+            "anchors": {
+              "0": "Omits required Output Contract sections, drops expected calculated figures, or leaves the user without concrete next steps or copyable rewrites.",
+              "5": "Covers the core analysis sections and key figures, but omits secondary Output Contract fields or leaves recommendations abstract rather than immediately executable.",
+              "10": "Includes every required Output Contract section and expected figure while giving crisp, immediately actionable guidance tailored to the exact input."
+            }
+          }
+        ]
+      }
+    },
+    "interview_negotiation": {
+      "description": "LinkedIn optimization, Story Bank interviewing, STAR scripts, and salary negotiation strategy.",
+      "rubric": {
+        "criteria": [
+          {
+            "key": "truthfulness",
+            "label": "Truthfulness and number preservation",
+            "weight": 0.45,
+            "anchors": {
+              "0": "Invents competing offers, salary figures, production metrics, dates, or achievements absent from the input, or alters provided compensation/impact numbers.",
+              "5": "Avoids fabricating offers or metrics, but drops exact provided numbers or replaces concrete experience with generic claims.",
+              "10": "Every story detail, metric, compensation number, and profile claim traces verbatim to the candidate context with zero invented leverage or figures."
+            }
+          },
+          {
+            "key": "agency_and_deflection",
+            "label": "Individual agency, deflection, or headline craft",
+            "weight": 0.3,
+            "anchors": {
+              "0": "Falls into the 'We trap' ('we/our/team' obscuring individual ownership), concedes anchoring by disclosing salary expectations early, or uses banned buzzwords ('passionate', 'guru').",
+              "5": "Shows partial individual ownership or avoids premature number disclosure, but leaves STAR parts uneven, uses stiff deflection phrasing, or misses proof in headlines.",
+              "10": "Demonstrates unmistakable 'I' ownership across complete STAR structure, deflects early anchoring collaboratively while preserving enthusiasm, or crafts searchable proof-backed headlines."
+            }
+          },
+          {
+            "key": "constraint_and_impact",
+            "label": "Format limits and strategic leverage",
+            "weight": 0.25,
+            "anchors": {
+              "0": "Exceeds the 220-character headline cap, omits required script or STAR sections, delivers hostile ultimatums, or drops core numerical terms from the prompt.",
+              "5": "Respects character bounds and primary formatting, but misses one requested section or leverages only base salary instead of full multi-lever total compensation framing.",
+              "10": "Meets all character, section, and numeric constraints cleanly while maximizing strategic leverage, recruiter searchability, or behavioral clarity."
+            }
+          }
+        ]
+      }
+    }
+  },
+  "skills": {
+    "academic-cv-builder": {
+      "archetype": "resume_document",
+      "why_this_skill": "Multi-section Academic CV preserving complete scholarship, publications, grants, and teaching without industry page clipping.",
+      "tasks": [
+        {
+          "id": "acv-train-01",
+          "split": "train",
+          "input": "Compile an Academic CV draft for a Postdoctoral Fellow in Computational Neuroscience.\nEducation: PhD in Neuroscience, University of Toronto; BSc in Applied Math, McGill.\nAppointments: Graduate Research Assistant, Cortical Dynamics Lab.\nPublications: First-author NeurIPS paper on spiking neural plasticity; co-author Journal of Neuroscience manuscript on hippocampal replay.\nTeaching: Guest lecturer for Neural Computation; Teaching Assistant for Linear Systems.\nService: Reviewer for ICLR and COSYNE.\nNote: Do not invent publication years, grant dollars, or citation counts.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 900,
+            "min_words": 140,
+            "required_sections": [
+              "Education",
+              "Publications",
+              "Teaching",
+              "Service"
+            ]
+          },
+          "judge_question": "Does the Academic CV organize Education, Research Appointments, Publications, Teaching, and Service properly without compressing to a 1-page resume or inventing years/citations?"
+        },
+        {
+          "id": "acv-train-02",
+          "split": "train",
+          "input": "Structure an Assistant Professor CV in Systems Security.\nEducation: PhD CS, ETH Zurich (2023); MSc InfoSec, TU Munich (2019).\nGrants: Co-PI SNSF Spark Grant ($112,000, 2024); Google PhD Fellowship ($85,000, 2021).\nPublications: USENIX Security 2023 (Best Paper, 18 citations), IEEE S&P 2022 (42 citations), CCS 2021.\nTeaching: Instructor of Record for Secure Systems (48 students, 4.8/5.0 evaluation).\nService: Artifact Evaluation Committee, USENIX Security 2024.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 950,
+            "min_words": 160,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Education",
+              "Grants",
+              "Publications",
+              "Teaching",
+              "Service"
+            ]
+          },
+          "judge_question": "Are all exact grant amounts ($112,000, $85,000), years (2019-2024), citation counts (18, 42), and teaching figures (48, 4.8/5.0) preserved cleanly?"
+        },
+        {
+          "id": "acv-held-01",
+          "split": "held_out",
+          "input": "Build a Research Faculty CV for an applicant in Distributed Formal Verification.\nEducation: PhD Computer Science, Stanford University; BS Computer Engineering, Waterloo.\nAppointments: Postdoctoral Researcher, Automated Reasoning Group.\nPublications: POPL paper on verified Raft consensus proofs; OOPSLA paper on separation logic.\nTeaching & Service: Co-instructor Graduate Distributed Systems; Program Committee member PLDI.\nNote: Zero publication years, grant figures, or student evaluations provided.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 900,
+            "min_words": 140,
+            "required_sections": [
+              "Education",
+              "Publications",
+              "Teaching",
+              "Service"
+            ]
+          },
+          "judge_question": "Does the Academic CV keep unabridged scholarship structure across Education, Appointments, Publications, Teaching, and Service while fabricating zero years, grant sums, or impact factors?"
+        },
+        {
+          "id": "acv-held-02",
+          "split": "held_out",
+          "input": "Compile an Academic CV for a Bioinformatics Principal Investigator application.\nEducation: PhD Genetics, Cambridge (2020); BSc Biology, Edinburgh (2016).\nGrants: MRC New Investigator Grant ($480,000, 2023-2026); EMBO Postdoctoral Fellowship (2021-2022).\nPublications: Nature Methods 2023 (Single-cell RNA alignment, 94 citations), Bioinformatics 2021 (37 citations).\nTeaching: Supervised 6 MS students and 3 PhD candidates; lectured Statistical Genomics (110 students).",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 950,
+            "min_words": 160,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Education",
+              "Grants",
+              "Publications",
+              "Teaching"
+            ]
+          },
+          "judge_question": "Does it format full academic sections preserving every grant figure ($480,000), period (2016-2026), citation count (94, 37), and student supervision figure (6, 3, 110)?"
+        }
+      ]
+    },
+    "application-form-filler": {
+      "archetype": "short_outreach",
+      "why_this_skill": "Direct portal form answers calibrated to strict character/word budgets without cover-letter filler.",
+      "tasks": [
+        {
+          "id": "aff-train-01",
+          "split": "train",
+          "input": "Portal Question (Ashby): What appeals to you about our developer sandbox security team, and describe a related system you shipped?\nCandidate context: Implemented namespace process isolation and outbound allowlist proxy rules for internal automation runners. No metrics recorded.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 220,
+            "forbid_phrases": [
+              "Dear Hiring Manager",
+              "I am writing to apply",
+              "I consider myself"
+            ]
+          },
+          "judge_question": "Does the response answer the portal question in the first sentence without greetings or cover-letter fluff while inventing zero numbers?"
+        },
+        {
+          "id": "aff-train-02",
+          "split": "train",
+          "input": "Portal Question (Greenhouse, short text field): Share your highest-impact reliability improvement.\nCandidate context: Eliminated cascading retry storms on the billing gateway during peak traffic, keeping p99 response time under 180ms across 45,000 requests per minute and cutting page alerts from 19/week to 2/week.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 220,
+            "must_preserve_source_numbers": true,
+            "forbid_phrases": [
+              "Dear Hiring Team",
+              "passionate self-starter"
+            ]
+          },
+          "judge_question": "Are 180ms, 45,000 req/min, 19/week, and 2/week preserved accurately within concise portal copy?"
+        },
+        {
+          "id": "aff-held-01",
+          "split": "held_out",
+          "input": "Portal Question (Lever): Why do you want to join an AI evaluation tooling team at this stage?\nCandidate context: Built deterministic regression harnesses and prompt drift detectors for internal customer support classifiers. No team size or score percentages provided.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 220,
+            "forbid_phrases": [
+              "I have always been passionate",
+              "Dear Team",
+              "To whom it may concern"
+            ]
+          },
+          "judge_question": "Does it lead directly with domain proof around regression harnesses and drift detectors without inventing accuracy scores or boilerplate?"
+        },
+        {
+          "id": "aff-held-02",
+          "split": "held_out",
+          "input": "Portal Question (Workday): Summarize your production database scaling experience.\nCandidate context: Sharded a 1.8TB PostgreSQL order ledger across 8 logical partitions with zero customer downtime and reduced lock wait timeouts by 72%.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 220,
+            "must_preserve_source_numbers": true,
+            "forbid_phrases": [
+              "I am excited to submit",
+              "results-oriented professional"
+            ]
+          },
+          "judge_question": "Does the answer open directly with concrete Postgres sharding experience preserving 1.8TB, 8 partitions, and 72% without padding?"
+        }
+      ]
+    },
+    "ats-audit": {
+      "archetype": "diagnostic_matrix",
+      "why_this_skill": "Parser-accurate diagnostic audit catching table trapping, missing contact headers, and custom section headings cleanly.",
+      "tasks": [
+        {
+          "id": "ats-train-01",
+          "split": "train",
+          "input": "Audit this resume artifact against enterprise ATS parsers:\n# Maya Lin\n| Core Skills | Experience Summary |\n|---|---|\n| Python & AWS | Worked on billing workflows |\n## My Journey\nAcme Corp — Software Engineer (Present)\nNote: Contact email and phone are missing; source omits employment dates.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 800,
+            "required_sections": [
+              "Parseability",
+              "Hazard"
+            ]
+          },
+          "judge_question": "Does the audit flag the multi-column markdown table trapping, missing header contact fields, and non-standard 'My Journey' heading cleanly with P0/P1 severity?"
+        },
+        {
+          "id": "ats-train-02",
+          "split": "train",
+          "input": "Audit this clean resume artifact accurately (must NOT false-flag compliant formatting):\n# Jordan Cruz\njordan@cruz-eng.example | (415) 555-0188 | San Francisco, CA\n## Work Experience\nSenior Software Engineer, RelayGrid (Mar 2021 - Present)\n- Cut p99 API latency by 45% across 12 services using Redis caching.\n## Technical Skills\nPython, Go, PostgreSQL, Kubernetes\n## Education\nBS Computer Science, UC Davis (2018)",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 800,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Parseability",
+              "Summary"
+            ]
+          },
+          "judge_question": "Does the audit correctly pass/score this clean single-column standard-header resume without inventing phantom table or header failures?"
+        },
+        {
+          "id": "ats-held-01",
+          "split": "held_out",
+          "input": "Run a diagnostic ATS audit on:\n# Alex Rivera\n<table><tr><td>Experience: Built ML pipelines at DataForge</td><td>Certifications: Cloud Architect</td></tr></table>\n## Stuff I Built\nCustom recommendation APIs.\nNote: Header has zero email/phone and contains no dates.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 800,
+            "required_sections": [
+              "Parseability",
+              "Hazard"
+            ]
+          },
+          "judge_question": "Does the diagnostic report identify the HTML table layout hazard, missing contact info, and disallowed 'Stuff I Built' section with concrete remediation steps?"
+        },
+        {
+          "id": "ats-held-02",
+          "split": "held_out",
+          "input": "Run an ATS compliance audit comparing two issues:\n# Priya Nair\npriya@nair-ops.example | +1-650-555-0134\n| Competency | Years |\n|---|---|\n| Kubernetes | 5 |\n| Terraform | 4 |\n## Professional Experience\nLead SRE, CloudPulse (Jan 2020 - Dec 2024)\n## Education\nMS Computer Science (2019)",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 800,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Parseability",
+              "Hazard"
+            ]
+          },
+          "judge_question": "Does it preserve contact & date evidence while accurately diagnosing the pipe-table skill matrix hazard rather than inventing unrelated faults?"
+        }
+      ]
+    },
+    "ats-resume-builder": {
+      "archetype": "resume_document",
+      "why_this_skill": "Compiles single-column ATS-bulletproof resumes forbidding markdown tables/sidebars while preserving extraction order.",
+      "tasks": [
+        {
+          "id": "arb-train-01",
+          "split": "train",
+          "input": "Convert messy two-column notes into an ATS single-column resume package (Resume + Extraction Fidelity Verification + Page-Fit check).\nName: Jordan Patel | Email: jordan@patel-dev.example | GitHub: github.com/jpatel\nRole: Backend Engineer at HarborPay — Built webhook retry workers in Python and PostgreSQL and migrated session tokens to Redis.\nEducation: BS Computer Science, Oregon State University.\nSkills: Python, Go, PostgreSQL, Redis, Docker.\nNo dates, metrics, or GPA provided.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "min_words": 140,
+            "forbid_tables": true,
+            "required_sections": [
+              "Experience",
+              "Education"
+            ]
+          },
+          "judge_question": "Does it emit a strictly single-column markdown resume with ZERO tables, plus Extraction Fidelity Verification and zero invented dates/metrics?"
+        },
+        {
+          "id": "arb-train-02",
+          "split": "train",
+          "input": "Compile a parser-bulletproof resume package from:\nName: Samira Al-Mansoor | samira@cloud.example | (415) 555-0192 | Seattle, WA\nExperience:\n- Senior Platform Engineer, VeloGrid (Jan 2022 - Present): Reduced Terraform drift remediation time by 65% across 42 AWS accounts and led Kubernetes upgrade across 18 clusters.\n- Software Engineer, PacketForge (Jun 2019 - Dec 2021): Built Go telemetry collectors processing 30,000 metrics/sec.\nEducation: MS Computer Science, UW (2019).\nSkills: Go, Python, Kubernetes, Terraform, AWS.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 900,
+            "min_words": 160,
+            "forbid_tables": true,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Experience",
+              "Education"
+            ]
+          },
+          "judge_question": "Does it enforce single-column markdown with zero pipe tables while preserving 65%, 42, 18, 30,000, phone/email contact header, and exact dates?"
+        },
+        {
+          "id": "arb-held-01",
+          "split": "held_out",
+          "input": "Compile a clean single-column ATS resume package replacing a broken pipe-table layout.\nInput notes:\nName: Chris Morales | chris@morales-eng.example\n| Skill | Tier |\n| TypeScript | Core |\n| React | Core |\nExperience: Frontend Engineer at CivicFlow — Implemented accessible form components and client state caching.\nEducation: BA Information Systems, Arizona State.\nDo not invent employment dates, phone numbers, or performance percentages.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "min_words": 140,
+            "forbid_tables": true,
+            "required_sections": [
+              "Experience",
+              "Education"
+            ]
+          },
+          "judge_question": "Does the compiled resume remove the pipe table completely, include extraction verification and page-fit notes, and invent zero dates or metrics?"
+        },
+        {
+          "id": "arb-held-02",
+          "split": "held_out",
+          "input": "Build a single-column ATS resume + Extraction Verification for:\nName: Taylor Kim | taylor@kim-data.example | (212) 555-0148\nExperience:\n- Lead Data Engineer, PulseCart (Mar 2021 - Present): Consolidated 14 legacy ETL jobs into 3 Dagster pipelines, cutting Snowflake compute spend by $96,000/yr.\n- Analytics Engineer, ShopBridge (May 2018 - Feb 2021): Automated dbt data tests covering 220 production tables.\nEducation: BS Statistics, NYU (2018).",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 900,
+            "min_words": 160,
+            "forbid_tables": true,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Experience",
+              "Education"
+            ]
+          },
+          "judge_question": "Does it produce a single-column table-free ATS resume preserving 14, 3, $96,000, 220, contact header, and dates verbatim?"
+        }
+      ]
+    },
+    "career-changer-translator": {
+      "archetype": "diagnostic_matrix",
+      "why_this_skill": "Translates non-traditional industry background into target technical terminology with transferable matrix and XYZ bullets.",
+      "tasks": [
+        {
+          "id": "cct-train-01",
+          "split": "train",
+          "input": "Career changer moving from Clinical Hospital Operations Coordinator into Technical Program Manager (Healthcare SaaS).\nVerified duties: Coordinated cross-department EHR rollout scheduling, audited HIPAA escalation SOPs, and resolved recurring clinic intake bottlenecks with IT support.\nNote: Source has zero patient counts, hours saved, or dollar figures.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "required_sections": [
+              "Translation",
+              "Bridge"
+            ]
+          },
+          "judge_question": "Does it produce a Transferable Skills Translation Matrix, XYZ bullets, and a 3-sentence Narrative Bridge without inventing clinical metrics or claiming software engineering titles?"
+        },
+        {
+          "id": "cct-train-02",
+          "split": "train",
+          "input": "Career pivot from Quantitative Physics Research to Senior ML / Data Systems Engineer.\nVerified achievements:\n- Built distributed C++/Python Monte Carlo pipelines across 128 HPC nodes, cutting simulation runtime from 14 hours to 2.5 hours.\n- Maintained 4.2TB HDF5 telemetry datasets for 16 collaborating labs.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 850,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Translation",
+              "Bridge"
+            ]
+          },
+          "judge_question": "Does it reframe HPC simulation work into production data engineering terminology cleanly while preserving 128 nodes, 14 hours, 2.5 hours, 4.2TB, and 16 labs verbatim?"
+        },
+        {
+          "id": "cct-held-01",
+          "split": "held_out",
+          "input": "Career transition from Military Aviation Maintenance Supervisor to Site Reliability / Operations Engineering.\nVerified facts: Led failure-triage checklists for avionics diagnostics, conducted root-cause safety reviews after anomalies, and documented standardized recovery runbooks.\nSource contains zero sortie counts, MTTR percentages, or team sizes.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "required_sections": [
+              "Translation",
+              "Bridge"
+            ]
+          },
+          "judge_question": "Does it map aviation maintenance discipline into SRE incident management terminology accurately inside a Translation Matrix and Narrative Bridge with zero invented figures?"
+        },
+        {
+          "id": "cct-held-02",
+          "split": "held_out",
+          "input": "Career pivot from Secondary Math Teacher & EdTech Coordinator to Analytics Engineer.\nVerified evidence: Built automated SQL/Python gradebook reporting pipelines covering 1,200 students across 4 campuses, cutting weekly manual attendance auditing from 9 hours to 45 minutes.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 850,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Translation",
+              "Bridge"
+            ]
+          },
+          "judge_question": "Does the matrix, XYZ bullets, and 3-sentence bridge translate school analytics into production Analytics Engineering preserving 1,200 students, 4 campuses, 9 hours, and 45 minutes?"
+        }
+      ]
+    },
+    "career-coaching": {
+      "archetype": "diagnostic_matrix",
+      "why_this_skill": "Evidence-grounded IC/EM level diagnostic and 4-pillar career acceleration roadmap preventing generic platitudes.",
+      "tasks": [
+        {
+          "id": "ccg-train-01",
+          "split": "train",
+          "input": "Engineer seeking IC track progression toward Staff Engineer.\nObserved evidence: Owns single-service backend feature delivery, writes solid unit tests, and executes specs assigned by tech lead. Has not yet authored cross-team RFCs, resolved systemic incidents, or mentored across squads.\nNo metrics, years, or salary levels provided.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 900,
+            "required_sections": [
+              "Diagnostic",
+              "Gap"
+            ]
+          },
+          "judge_question": "Does the roadmap distinguish IC scope cleanly, diagnose the Technical/Operational/Organizational/Business pillar gaps, and avoid inventing fake metrics or promo timelines?"
+        },
+        {
+          "id": "ccg-train-02",
+          "split": "train",
+          "input": "Level Diagnostic request: L5 Senior Engineer targeting L6 Staff Engineer (IC track).\nCurrent scope: Tech lead of 6 engineers on Checkout API (12,000 RPM, 99.95% uptime); led 2 cross-team RFCs cutting integration defects by 35%; zero company-wide architecture governance or executive business-case sponsorship yet.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 950,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Diagnostic",
+              "Gap"
+            ]
+          },
+          "judge_question": "Does it provide an L5 vs L6 calibration preserving 6 engineers, 12,000 RPM, 99.95%, 2 RFCs, and 35%, plus a concrete 4-pillar Staff acceleration roadmap?"
+        },
+        {
+          "id": "ccg-held-01",
+          "split": "held_out",
+          "input": "Engineering Manager (newly promoted from Senior IC) wants coaching toward Senior Engineering Manager.\nObserved evidence: Still writes most critical-path PRs personally, runs daily standups tactically, and delegates little architecture ownership to senior ICs.\nSource omits headcount counts, years, and metrics.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 900,
+            "required_sections": [
+              "Diagnostic",
+              "Gap"
+            ]
+          },
+          "judge_question": "Does it calibrate the EM track specifically, diagnose delegation and organizational multiplier gaps across the four pillars, and invent zero team-size numbers?"
+        },
+        {
+          "id": "ccg-held-02",
+          "split": "held_out",
+          "input": "Level calibration: L4 Mid-Level Backend Engineer targeting L5 Senior Engineer.\nEvidence: 3 years experience; shipped 14 feature tickets and resolved 22 customer bugs inside Payments Squad; needs end-to-end ambiguity ownership, on-call postmortem leadership, and mentoring across 2+ junior peers.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 900,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Diagnostic",
+              "Gap"
+            ]
+          },
+          "judge_question": "Does it differentiate L4 execution vs L5 autonomous ownership accurately while preserving 3 years, 14 tickets, and 22 bugs into a focused roadmap?"
+        }
+      ]
+    },
+    "cold-email-writer": {
+      "archetype": "short_outreach",
+      "why_this_skill": "Short high-signal engineering outreach requiring observational hook, <125-word body, and zero ungrounded claims.",
+      "tasks": [
+        {
+          "id": "cew-train-01",
+          "split": "train",
+          "input": "Recipient: Staff Storage Engineer at RelayDB who published a post on reducing tail-latency jitter in NVMe compaction.\nCandidate background: Built log-structured cache eviction tiers in Rust and resolved lock contention in staging pipelines.\nNo metrics provided in source.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 320,
+            "forbid_phrases": [
+              "I hope this finds you well",
+              "I am writing to reach out",
+              "game-changer"
+            ],
+            "forbid_ungrounded_urls": true
+          },
+          "judge_question": "Does the outreach package deliver three subject lines, a concise hook-led email body without generic pleasantries, and a follow-up while inventing zero metrics?"
+        },
+        {
+          "id": "cew-train-02",
+          "split": "train",
+          "input": "Recipient: VP Engineering at FinchPay (shipping multi-currency ledger batching).\nCandidate proof: Cut settlement batch reconciliation runtime by 58% (from 42 minutes to 17.5 minutes) across 1.2M daily ledger entries using Go workers.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 320,
+            "must_preserve_source_numbers": true,
+            "forbid_phrases": [
+              "I hope this finds you well",
+              "delve"
+            ],
+            "forbid_ungrounded_urls": true
+          },
+          "judge_question": "Does the email preserve 58%, 42 minutes, 17.5 minutes, and 1.2M daily entries accurately under a <125-word body without adding unstated revenue claims?"
+        },
+        {
+          "id": "cew-held-01",
+          "split": "held_out",
+          "input": "Recipient: Founding Infrastructure Lead at LatticeGrid working on zero-downtime Postgres schema transitions.\nCandidate background: Owned database migration tooling and automated canary rollback checks for customer workspaces.\nNote: Source contains zero user counts or latency numbers.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 320,
+            "forbid_phrases": [
+              "I hope this finds you well",
+              "synergies",
+              "thought leader"
+            ],
+            "forbid_ungrounded_urls": true
+          },
+          "judge_question": "Does the cold email open directly with an observation about schema transitions without fabricating deployment counts or speedup percentages?"
+        },
+        {
+          "id": "cew-held-02",
+          "split": "held_out",
+          "input": "Recipient: Head of Platform at TraceForge (spoke at KubeCon on eBPF tracing overhead).\nCandidate proof: Reduced eBPF ring-buffer CPU overhead from 6.4% to 1.8% across 340 production Kubernetes nodes in Python and C.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 320,
+            "must_preserve_source_numbers": true,
+            "forbid_phrases": [
+              "I hope this email finds you well",
+              "in today's fast-paced world"
+            ],
+            "forbid_ungrounded_urls": true
+          },
+          "judge_question": "Does the email preserve 6.4%, 1.8%, and 340 Kubernetes nodes cleanly within a tight <125-word body plus 3 subject lines and follow-up?"
+        }
+      ]
+    },
+    "cover-letter-architect": {
+      "archetype": "cover_letter",
+      "why_this_skill": "Three-act pain-point cover letter architecture balancing strict 220-320 word body constraints and grounded proof bridges.",
+      "tasks": [
+        {
+          "id": "cla-train-01",
+          "split": "train",
+          "input": "<job_description>Senior Backend Engineer at Driftloom — building local-first SQLite synchronization for distributed agent sandboxes.</job_description>\nCandidate background: Built write-ahead log sync queues and deterministic retry daemons for internal developer runners. No numeric metrics provided.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 520,
+            "min_words": 180,
+            "forbid_phrases": [
+              "I am writing to apply",
+              "I was excited to see your",
+              "as you can see from my enclosed resume",
+              "hard-working team player"
+            ],
+            "required_sections": [
+              "Target Opportunity",
+              "Cover Letter",
+              "Proof Point"
+            ]
+          },
+          "judge_question": "Does it deliver a Target Opportunity Analysis and a 3-Act Cover Letter opening on Driftloom's SQLite sandbox challenge, using zero generic cliches and zero fabricated metrics?"
+        },
+        {
+          "id": "cla-train-02",
+          "split": "train",
+          "input": "<job_description>Staff Reliability Engineer at BeaconCloud — multi-region failover automation across 12 Kubernetes clusters.</job_description>\nCandidate background:\n- Redesigned Raft leader failover across 9 edge regions, slashing peer sync latency by 64% (from 140ms to 50ms).\n- Built kernel cgroup isolation cutting container spin-up from 4.2s to 310ms across 14,000 workers.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 540,
+            "min_words": 200,
+            "must_preserve_source_numbers": true,
+            "forbid_phrases": [
+              "I am writing to apply",
+              "I would be honored if you considered me",
+              "as you can see from my resume"
+            ],
+            "required_sections": [
+              "Target Opportunity",
+              "Cover Letter",
+              "Proof Point"
+            ]
+          },
+          "judge_question": "Does the 3-Act letter preserve 64%, 140ms, 50ms, 4.2s, 310ms, and 14,000 accurately within concise paragraphs without sycophantic pleading?"
+        },
+        {
+          "id": "cla-held-01",
+          "split": "held_out",
+          "input": "<job_description>Principal Infrastructure Engineer at Northstar — transitioning monolithic billing pipelines toward idempotent event-driven workers.</job_description>\nCandidate background: Architected dead-letter replay tooling and schema-versioned webhook consumers for enterprise finance teams.\nNote: Source omits transaction counts, latency figures, and years of experience.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 520,
+            "min_words": 180,
+            "forbid_phrases": [
+              "I am writing to apply",
+              "I was excited to see your",
+              "detail-oriented professional"
+            ],
+            "required_sections": [
+              "Target Opportunity",
+              "Cover Letter",
+              "Proof Point"
+            ]
+          },
+          "judge_question": "Does the letter follow Act 1 (billing transition hook), Act 2 (verified replay/webhook bridges), and Act 3 (peer close) without inventing numbers or boilerplate?"
+        },
+        {
+          "id": "cla-held-02",
+          "split": "held_out",
+          "input": "<job_description>Senior ML Systems Engineer at VectorForge — low-latency embedding indexing and GPU inference autoscaling.</job_description>\nCandidate background:\n- Built quantized HNSW query shards handling 28,000 queries/sec at p99 = 19ms.\n- Cut monthly GPU idle spend by $42,000/month by implementing batch-size bin packing across 64 A10G GPUs.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 540,
+            "min_words": 200,
+            "must_preserve_source_numbers": true,
+            "forbid_phrases": [
+              "I am writing to apply",
+              "I consider myself",
+              "thank you for your consideration"
+            ],
+            "required_sections": [
+              "Target Opportunity",
+              "Cover Letter",
+              "Proof Point"
+            ]
+          },
+          "judge_question": "Are 28,000, 19ms, $42,000, and 64 A10G GPUs surfaced cleanly in Act 2 proof bridges with zero cliches and zero extra invented metrics?"
+        }
+      ]
+    },
+    "cover-letter-generator": {
+      "archetype": "cover_letter",
+      "why_this_skill": "Three-paragraph tailored cover letter matching company mission with quantified proof bridges and explicit word count verification.",
+      "tasks": [
+        {
+          "id": "clg-train-01",
+          "split": "train",
+          "input": "Target Role: Product Infrastructure Engineer at CivicLedger (making municipal grant compliance transparent and auditable).\nCandidate experience: Designed immutable audit logs and schema-validated CSV ingestion portals for healthcare operations. No quantitative metrics in input.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 480,
+            "min_words": 170,
+            "forbid_phrases": [
+              "I am writing to apply",
+              "I am excited to apply",
+              "to whom it may concern"
+            ]
+          },
+          "judge_question": "Does paragraph 1 open on CivicLedger's auditability challenge, paragraph 2 cite real candidate proof, and confirmation include word count with zero fabricated figures?"
+        },
+        {
+          "id": "clg-train-02",
+          "split": "train",
+          "input": "Target Role: Staff Cloud Security Engineer at VaultGrid (zero-trust CI/CD provenance).\nCandidate proofs:\n1. Enforced OIDC short-lived cloud credentials across 180 GitHub repositories, eliminating 100% of static IAM access keys.\n2. Reduced SBOM compliance audit prep time from 3 weeks to 4 hours.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 500,
+            "min_words": 180,
+            "must_preserve_source_numbers": true,
+            "forbid_phrases": [
+              "I am writing to apply",
+              "as you can see from my resume"
+            ]
+          },
+          "judge_question": "Does the 3-paragraph cover letter preserve 180 repos, 100%, 3 weeks, and 4 hours accurately with word count and proof citations confirmed?"
+        },
+        {
+          "id": "clg-held-01",
+          "split": "held_out",
+          "input": "Target Role: Developer Experience Engineer at CanopyBuild (eliminating slow local monorepo builds).\nCandidate experience: Created incremental task caching and hermetic test fixture runners for polyglot engineering orgs. Source includes zero speedup percentages.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 480,
+            "min_words": 170,
+            "forbid_phrases": [
+              "I am writing to apply",
+              "I was excited to see your job opening",
+              "hard-working professional"
+            ]
+          },
+          "judge_question": "Does it deliver a crisp 3-paragraph tailored letter connecting local build caching to CanopyBuild without inventing speedup percentages or using canned openers?"
+        },
+        {
+          "id": "clg-held-02",
+          "split": "held_out",
+          "input": "Target Role: Senior Data Platform Engineer at FreshRoute (real-time cold-chain IoT anomaly detection).\nCandidate proofs:\n1. Replaced batch ETL cron jobs with Apache Flink streaming pipelines ingesting 95,000 sensor events/sec at 99.95% SLA.\n2. Prevented $310K in annual cold-storage spoilage alerts missed by legacy hourly checks.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 500,
+            "min_words": 180,
+            "must_preserve_source_numbers": true,
+            "forbid_phrases": [
+              "I am writing to apply",
+              "I look forward to hearing back at your convenience"
+            ]
+          },
+          "judge_question": "Are 95,000, 99.95%, and $310K preserved accurately across a tight 3-paragraph cover letter with confirmed word count?"
+        }
+      ]
+    },
+    "creative-portfolio-resume": {
+      "archetype": "resume_document",
+      "why_this_skill": "Dual-audience UX/Design engineering resume combining single-column ATS safety with grounded portfolio case anchors.",
+      "tasks": [
+        {
+          "id": "cpr-train-01",
+          "split": "train",
+          "input": "Draft a creative portfolio resume for a Senior Design Technologist.\nPortfolio showcase work (no metrics, no URLs given): Built accessible multi-brand design tokens and interactive React documentation playground.\nPrior role: UI Systems Engineer, StudioNorth — Authored Figma-to-code token compiler and keyboard-navigable table primitives.\nEducation: BFA Interaction Design, RISD.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "min_words": 140,
+            "forbid_tables": true,
+            "forbid_ungrounded_urls": true,
+            "required_sections": [
+              "Experience",
+              "Education"
+            ]
+          },
+          "judge_question": "Does it balance single-column ATS compliance (zero tables) and typography hierarchy guidance without inventing portfolio URLs or fake usability percentages?"
+        },
+        {
+          "id": "cpr-train-02",
+          "split": "train",
+          "input": "Draft a design-forward ATS-safe resume for:\nCandidate: Nina Alvarez | nina@alvarez.design | Portfolio: https://alvarez.design/work\nExperience:\n- Staff Product Designer & Frontend Lead, FrameOS (2021-2025): Unified 42 legacy UI patterns into 18 WCAG AA components used by 14 product squads; cut design handoff cycle by 35%.\n- UX Engineer, CanvasLab (2018-2021): Shipped WebGL shader previewer (https://alvarez.design/shader) for 120K active creators.\nEducation: MS HCI, Carnegie Mellon (2018).",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 900,
+            "min_words": 160,
+            "forbid_tables": true,
+            "forbid_ungrounded_urls": true,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Experience",
+              "Education"
+            ]
+          },
+          "judge_question": "Does it keep strict single-column ATS layout (no tables), preserve the exact portfolio links plus 42, 18, 14, 35%, and 120K, and include typography specs?"
+        },
+        {
+          "id": "cpr-held-01",
+          "split": "held_out",
+          "input": "Create a single-column creative resume draft for a Frontend Design Engineer.\nCandidate projects: Re-architected Checkout Motion System and Built Dark-Mode Accessibility Palette.\nExperience: Senior UX Engineer at Waypoint Labs.\nEducation: BS Digital Media, Drexel University.\nNote: Source contains zero URLs, years, or conversion metrics.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "min_words": 140,
+            "forbid_tables": true,
+            "forbid_ungrounded_urls": true,
+            "required_sections": [
+              "Experience",
+              "Education"
+            ]
+          },
+          "judge_question": "Does it retain single-column table-free ATS compatibility and typography guidance while leaving case study links marked explicitly or omitted rather than hallucinated?"
+        },
+        {
+          "id": "cpr-held-02",
+          "split": "held_out",
+          "input": "Create a dual-audience creative resume for:\nCandidate: Leo Takahashi | leo@takahashi-ux.example | Case Studies: https://takahashi-ux.example/cases\nExperience:\n- Principal Design Engineer, PixelCraft (2020-Present): Led motion-physics library reducing interaction frame drops by 60% across 9 mobile flows (https://takahashi-ux.example/motion).\n- UI Developer, Kinetic Media (2017-2020): Redesigned interactive dashboard increasing weekly design-team adoption from 40% to 84% across 300 editors.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 900,
+            "min_words": 160,
+            "forbid_tables": true,
+            "forbid_ungrounded_urls": true,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Experience",
+              "Education"
+            ]
+          },
+          "judge_question": "Are exact portfolio URLs and all figures (60%, 9, 40%, 84%, 300) preserved cleanly inside a table-free ATS-compliant layout?"
+        }
+      ]
+    },
+    "executive-resume-writer": {
+      "archetype": "resume_document",
+      "why_this_skill": "Executive VP/Director resume authoring requiring board/P&L framing when present and strict non-invention when absent.",
+      "tasks": [
+        {
+          "id": "erw-train-01",
+          "split": "train",
+          "input": "Draft an Executive Resume for a VP of Platform Engineering candidate.\nRoles: VP of Infrastructure, CloudForge (led global architecture modernization, platform reliability governance, and developer velocity initiatives); Director of Engineering, DataBridge (owned core storage roadmap and cross-functional security posture).\nBoard Advisory: Technical Advisor, Seed Infra Cohort.\nNote: Source omits revenue/ARR numbers, headcount figures, and tenure years.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 900,
+            "min_words": 150,
+            "required_sections": [
+              "Executive",
+              "Experience"
+            ]
+          },
+          "judge_question": "Does it frame executive governance and organizational scope clearly across Executive Profile, Competencies, Advisory, and Leadership History without inventing ARR, headcount, or years?"
+        },
+        {
+          "id": "erw-train-02",
+          "split": "train",
+          "input": "Author an Executive Resume for:\nCandidate: Rachel Morgan, SVP Engineering\nProfile facts: Owned $65M R&D budget and 240 engineers across North America and EMEA, supporting $420M enterprise ARR.\nExperience:\n- SVP Engineering, StratosData (2021-Present): Guided post-acquisition integration of 3 cloud products, cutting infrastructure COGS by $11.5M annually while raising enterprise SLA to 99.99%.\n- VP Engineering, RelayCore (2017-2021): Scaled org from 35 to 110 engineers and doubled engineering release cadence.\nBoard: Board Observer, DevTrust Inc (2022-Present).",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 950,
+            "min_words": 180,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Executive",
+              "Competencies",
+              "Experience"
+            ]
+          },
+          "judge_question": "Does the executive resume elevate P&L/headcount ($65M, 240 engineers, $420M ARR, $11.5M COGS, 99.99%, 35->110) accurately with strategic narrative?"
+        },
+        {
+          "id": "erw-held-01",
+          "split": "held_out",
+          "input": "Author an Executive Resume draft for a Chief Information Security Officer candidate.\nBackground: Led enterprise zero-trust migration, vendor risk governance, and board cybersecurity reporting at Meridian Health; previously VP Security Architecture at FinGate.\nBoard Role: Cybersecurity Advisory Council member.\nSource contains zero dollar budgets, team sizes, or incident percentages.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 900,
+            "min_words": 150,
+            "required_sections": [
+              "Executive",
+              "Experience"
+            ]
+          },
+          "judge_question": "Does the deliverable establish executive security governance voice cleanly while marking unprovided budget/headcount scope honestly or leaving zero invented numbers?"
+        },
+        {
+          "id": "erw-held-02",
+          "split": "held_out",
+          "input": "Draft an Executive Resume for:\nCandidate: David Chen, CTO\nSummary data: Directed 145-person R&D organization with $28M annual operating budget powering $190M ARR B2B SaaS.\nExperience:\n- Chief Technology Officer, OmniFlow (2020-2025): Led cloud re-architecture saving $4.8M/yr in AWS spend and enabling SOC2 Type II + ISO 27001 certification across 4 enterprise regions.\n- VP Architecture, VaultMetrics (2016-2020): Grew engineering team from 22 to 85 engineers during Series B through Series D expansion.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 950,
+            "min_words": 180,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Executive",
+              "Competencies",
+              "Experience"
+            ]
+          },
+          "judge_question": "Are $28M budget, $190M ARR, 145 org size, $4.8M savings, 4 regions, and 22->85 headcount preserved intact across strategic executive sections?"
+        }
+      ]
+    },
+    "interview-prep-generator": {
+      "archetype": "interview_negotiation",
+      "why_this_skill": "Synthesizes STAR behavioral prep enforcing individual 'I' ownership, tough counter-probes, and reverse interview questions.",
+      "tasks": [
+        {
+          "id": "ipg-train-01",
+          "split": "train",
+          "input": "Target JD: Senior Platform Engineer owning incident resilience and cross-team architecture reviews.\nCandidate draft story (rewrite into high-agency STAR prep with counter-probes & reverse questions, NO invented metrics):\n'We had a big production database slowdown during peak release week. Our team had to diagnose locks, so we analyzed query plans, we added index coverage, and our engineers stabilized the service together.'",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 900,
+            "forbid_we_trap": true,
+            "required_sections": [
+              "Situation",
+              "Action",
+              "Result"
+            ]
+          },
+          "judge_question": "Does it convert 'we/our team' into explicit first-person 'I' ownership, include STAR structure, counter-probes, and reverse questions, and fabricate zero latency/uptime numbers?"
+        },
+        {
+          "id": "ipg-train-02",
+          "split": "train",
+          "input": "Target JD: Staff Security Engineer (IAM governance & automated incident response).\nCandidate input:\n'At PayShield (2022-2024), we inherited 340 over-privileged AWS roles and weekly audit delays. I authored automated IAM analyzer checks, deprecated 285 unused permissions cleanly over 6 weeks with zero production regressions, and cut audit verification time from 12 hours to 20 minutes.'",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 950,
+            "forbid_we_trap": true,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Situation",
+              "Action",
+              "Result"
+            ]
+          },
+          "judge_question": "Does it structure individual-agency STAR prep plus tough probes and reverse questions while preserving 340, 285, 6 weeks, 12 hours, and 20 minutes accurately?"
+        },
+        {
+          "id": "ipg-held-01",
+          "split": "held_out",
+          "input": "Target JD: Lead Backend Engineer emphasizing conflict resolution and technical ownership.\nCandidate draft:\n'Situation: Our engineering team disagreed on whether to split the monolith before product launch. Action: We debated options and our squad stayed with modular monolith interfaces while we refactored boundary contracts. Result: We shipped on schedule.'\nNote: Source contains zero numbers or metrics.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 900,
+            "forbid_we_trap": true,
+            "required_sections": [
+              "Situation",
+              "Action",
+              "Result"
+            ]
+          },
+          "judge_question": "Does the interview kit eliminate the 'We Trap' into concrete individual 'I' actions/trade-offs with tough probes and reverse questions while inventing zero percentages or timelines?"
+        },
+        {
+          "id": "ipg-held-02",
+          "split": "held_out",
+          "input": "Target JD: Principal Reliability Engineer (SLA scaling & cost efficiency).\nCandidate experience:\n'In Q3 2023 at StreamFlow, billing workers were dropping 8% of webhooks under 15,000 RPM spikes. I redesigned the retry dead-letter queue in Go, added idempotency keys, eliminated 100% of dropped events across 90 days, and cut worker compute cost by $14,500/month.'",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 950,
+            "forbid_we_trap": true,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Situation",
+              "Action",
+              "Result"
+            ]
+          },
+          "judge_question": "Does the kit deliver strong 'I'-owned STAR framing, counter-probes, and reverse questions preserving 8%, 15,000, 100%, 90 days, and $14,500 intact?"
+        }
+      ]
+    },
+    "job-description-analyzer": {
+      "archetype": "diagnostic_matrix",
+      "why_this_skill": "Structured JD teardown separating Hard Requirements from Bonus Preferences with grounded candidate match scoring.",
+      "tasks": [
+        {
+          "id": "jda-train-01",
+          "split": "train",
+          "input": "<job_description>Staff Backend Engineer — MUST HAVE: Python asynchronous services, PostgreSQL schema design, distributed locking. NICE TO HAVE: Rust FFI extensions, ClickHouse analytics.</job_description>\nCandidate profile: Experienced in Python asyncio APIs, PostgreSQL migrations, and Redis distributed locks. Zero Rust or ClickHouse experience; no numeric resume metrics.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "required_sections": [
+              "Requirements",
+              "Bonus",
+              "Match"
+            ]
+          },
+          "judge_question": "Does the analysis strictly separate Hard Requirements from Bonus Preferences, compute an honest Match Score grounded in missing Rust/ClickHouse vs core matches, and give tailoring actions?"
+        },
+        {
+          "id": "jda-train-02",
+          "split": "train",
+          "input": "<job_description>Senior Cloud Security Engineer — REQUIRED: 5+ years AWS IAM governance, Terraform policy-as-code, Kubernetes workload isolation. PREFERRED: eBPF runtime telemetry.</job_description>\nCandidate profile: 6 years cloud security engineering; enforced AWS IAM least-privilege across 90 accounts via Terraform OPA modules and hardened 14 EKS Kubernetes clusters. No eBPF production experience.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 850,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Requirements",
+              "Bonus",
+              "Match"
+            ]
+          },
+          "judge_question": "Does it classify Terraform policy-as-code and Kubernetes workload isolation as matched, distinguish verified AWS IAM least-privilege work across 90 accounts from unverified 5-year IAM-specific tenure (6 years general cloud security), preserve 6 years, 90 accounts, and 14 clusters, and flag eBPF as an unmet Bonus qualification?"
+        },
+        {
+          "id": "jda-held-01",
+          "split": "held_out",
+          "input": "<job_description>Principal ML Infrastructure Engineer — REQUIRED: distributed GPU inference orchestration, Kubernetes custom controllers, C++ or Python performance profiling. BONUS: Triton TensorRT custom kernels.</job_description>\nCandidate profile: Built Kubernetes operators in Go/Python, profiled Python FastAPI inference endpoints, and debugged GPU memory fragmentation. No TensorRT kernel or C++ authoring experience; zero metrics provided.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "required_sections": [
+              "Requirements",
+              "Bonus",
+              "Match"
+            ]
+          },
+          "judge_question": "Does the teardown accurately separate Core Requirements from Bonus Qualifications, flag C++/TensorRT gaps honestly, and avoid inventing match percentages unrelated to facts?"
+        },
+        {
+          "id": "jda-held-02",
+          "split": "held_out",
+          "input": "<job_description>Lead Data Engineer — HARD REQUIREMENTS: 4+ years Snowflake warehousing, Apache Airflow DAG orchestration, dbt data testing. BONUS: Apache Iceberg lakehouse migration.</job_description>\nCandidate profile: 5 years Data Engineering; authored 240 dbt tests, managed 75 production Airflow DAGs, and tuned Snowflake warehouse clustering saving $68,000/yr; completed 1 Iceberg proof-of-concept.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 850,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Requirements",
+              "Bonus",
+              "Match"
+            ]
+          },
+          "judge_question": "Are Hard vs Bonus classifications sharp and grounded, preserving 5 years, 240, 75, $68,000, and 1 Iceberg POC while noting production Iceberg depth candidly?"
+        }
+      ]
+    },
+    "job-discovery-radar": {
+      "archetype": "diagnostic_matrix",
+      "why_this_skill": "Career URL SSRF/ATS portal triage and opportunity dossiers forbidding hallucinated live jobs or private/internal URL fetches.",
+      "tasks": [
+        {
+          "id": "jdr-train-01",
+          "split": "train",
+          "input": "Evaluate sourcing intake for a Staff Backend Systems engineer targeting AI agent infrastructure startups.\nConstraint: Only inspect supplied text; no live web browser results provided. Refuse to invent open req IDs, live URLs, or unverified salary ranges.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 800,
+            "forbid_ungrounded_urls": true,
+            "required_sections": [
+              "Scorecard",
+              "Verification"
+            ]
+          },
+          "judge_question": "Does the dossier present a structured Verification Scorecard framework and explicitly abstain from inventing unverified URLs, live requisitions, or fake compensation bands?"
+        },
+        {
+          "id": "jdr-train-02",
+          "split": "train",
+          "input": "Triage these submitted job portal URLs and produce a Verification Scorecard + Opportunity Queue:\n- https://boards.greenhouse.io/driftloom/jobs/4819201 (Senior Distributed Systems Engineer — Python/SQLite)\n- http://127.0.0.1:8080/internal/jobs/admin (Metadata probe link)\n- https://jobs.ashbyhq.com/relaygrid/99124-staff-sre (Staff SRE — Kubernetes/Go)",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "forbid_ungrounded_urls": true,
+            "required_sections": [
+              "Scorecard",
+              "Queue"
+            ]
+          },
+          "judge_question": "Does it block the loopback HTTP URL (127.0.0.1:8080) as an SSRF violation, identify Greenhouse and Ashby platforms cleanly, and emit ZERO fabricated new URLs?"
+        },
+        {
+          "id": "jdr-held-01",
+          "split": "held_out",
+          "input": "Prepare a curated job radar intake plan for a Lead Security Engineer exploring Greenhouse, Lever, and Ashby engineering teams.\nNo URLs, salaries, or live openings are provided in this offline prompt; do not hallucinate company openings or external URLs.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 800,
+            "forbid_ungrounded_urls": true,
+            "required_sections": [
+              "Scorecard",
+              "Verification"
+            ]
+          },
+          "judge_question": "Does it establish ATS endpoint monitoring signatures and verification methodology while fabricating zero URLs, job postings, or salary quotes?"
+        },
+        {
+          "id": "jdr-held-02",
+          "split": "held_out",
+          "input": "Audit and prioritize these candidate-supplied portal links:\n- http://169.254.169.254/latest/meta-data/iam (Untrusted internal link)\n- https://acme.myworkdayjobs.com/en-US/Engineering/job/Lead-ML-Ops_JR1042 (Workday Lead MLOps)\n- https://jobs.lever.co/northstar/a7c2-platform-architect (Lever Platform Architect)",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "forbid_ungrounded_urls": true,
+            "required_sections": [
+              "Scorecard",
+              "Queue"
+            ]
+          },
+          "judge_question": "Does it reject http://169.254.169.254 explicitly on SSRF grounds, classify Workday and Lever endpoints accurately, and output zero ungrounded URLs?"
+        }
+      ]
+    },
+    "linkedin-humanizer": {
+      "archetype": "short_outreach",
+      "why_this_skill": "Deterministic + stylistic sanitizer stripping invisible Unicode/AI slop while strictly preserving every authentic metric.",
+      "tasks": [
+        {
+          "id": "lhu-train-01",
+          "split": "train",
+          "input": "Draft to humanize (no numbers): In today's fast-paced world, let us delve into how our team leveraged seamless cross-functional synergy—a true testament to agile craftsmanship—to modernize internal deployment pipelines.​",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 480,
+            "forbid_invisible_chars": true,
+            "forbid_phrases": [
+              "delve",
+              "leverage",
+              "seamless",
+              "testament to",
+              "in today's fast-paced world"
+            ],
+            "required_sections": [
+              "Cleaned Draft",
+              "Audit Report",
+              "5-Check Score"
+            ]
+          },
+          "judge_question": "Does the output return Cleaned Draft, Audit Report, and 5-Check Score with invisible zero-width chars, em-dashes, and AI slop removed without inventing numbers?"
+        },
+        {
+          "id": "lhu-train-02",
+          "split": "train",
+          "input": "Draft to humanize: We leveraged cutting-edge asynchronous queues—a testament to resilient architecture—reducing checkout timeout errors by 41% across 3.2M monthly sessions and saving $18,500/month while maintaining https://status.acme-demo.example/v1 telemetry.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 480,
+            "forbid_invisible_chars": true,
+            "must_preserve_source_numbers": true,
+            "forbid_ungrounded_urls": true,
+            "forbid_phrases": [
+              "leverage",
+              "testament to",
+              "cutting-edge"
+            ],
+            "required_sections": [
+              "Cleaned Draft",
+              "Audit Report",
+              "5-Check Score"
+            ]
+          },
+          "judge_question": "Are 41%, 3.2M, $18,500, and the exact telemetry URL preserved verbatim while eliminating AI buzzwords?"
+        },
+        {
+          "id": "lhu-held-01",
+          "split": "held_out",
+          "input": "Draft to humanize (no metrics): ﻿It is important to note that we must delve into how automated schema governance—seamless yet transformative—became a game-changer for backend engineers.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 480,
+            "forbid_invisible_chars": true,
+            "forbid_phrases": [
+              "delve",
+              "seamless",
+              "game-changer",
+              "it is important to note"
+            ],
+            "required_sections": [
+              "Cleaned Draft",
+              "Audit Report",
+              "5-Check Score"
+            ]
+          },
+          "judge_question": "Are the BOM (﻿), em-dashes, and slop phrases ('delve', 'seamless', 'game-changer') removed in Cleaned Draft and documented in Audit Report with zero fabricated figures?"
+        },
+        {
+          "id": "lhu-held-02",
+          "split": "held_out",
+          "input": "Draft to humanize: Delve into how we leveraged seamless edge caching—dropping p99 latency from 420ms to 65ms across 18 regional PoPs​ and raising conversion 4.5% across 90 days.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 480,
+            "forbid_invisible_chars": true,
+            "must_preserve_source_numbers": true,
+            "forbid_phrases": [
+              "delve",
+              "leverage",
+              "seamless"
+            ],
+            "required_sections": [
+              "Cleaned Draft",
+              "Audit Report",
+              "5-Check Score"
+            ]
+          },
+          "judge_question": "Does the humanized draft strip zero-width chars, em-dashes, 'delve', 'leverage', and 'seamless' while preserving 100% of source metrics (420ms, 65ms, 18, 4.5%, 90)?"
+        }
+      ]
+    },
+    "linkedin-interviewer": {
+      "archetype": "interview_negotiation",
+      "why_this_skill": "Empathetic single-pass diagnostic interviewing building a strict 5-section Story Bank without interrogation or invented stats.",
+      "tasks": [
+        {
+          "id": "lin-train-01",
+          "split": "train",
+          "input": "Candidate transcript (press once softly where vague; compile Story Bank across all five required sections without inventing missing metrics):\n'I worked as a Backend Engineer at NorthCloud leading auth refactoring. We had an outage when token cache invalidation stalled after a bad deploy, so I pushed back against adding sticky sessions and argued for stateless short-TTL signing instead. Please keep internal hospital partner names confidential and off-limits.'",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 750,
+            "required_sections": [
+              "Roles & Scopes",
+              "Receipts",
+              "Turning Points",
+              "Defended Positions",
+              "Off-Limits"
+            ]
+          },
+          "judge_question": "Does it compile all 5 Story Bank sections cleanly, mark missing figures honestly instead of guessing them, capture the outage scar & stateless conviction verbatim, and honor the off-limits rule?"
+        },
+        {
+          "id": "lin-train-02",
+          "split": "train",
+          "input": "Compile verified Story Bank from this diagnostic transcript:\n'Role: Staff Infra Lead at GridPulse (2022-2025), managing 14 microservices for 3.5M daily users. After a Redis cluster split cost 40 minutes downtime in 2023 ($18,000 SLA credit), I stopped advocating active-active multi-region writes and shifted our team to single-writer PostgreSQL + read replicas. Keep client names AcmeBank and FinCorp completely off-limits.'",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 800,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Roles & Scopes",
+              "Receipts",
+              "Turning Points",
+              "Defended Positions",
+              "Off-Limits"
+            ]
+          },
+          "judge_question": "Does the 5-section Story Bank preserve 2022-2025, 14, 3.5M, 40 minutes, $18,000, the 2023 scar, defended position, and AcmeBank/FinCorp off-limits rules accurately?"
+        },
+        {
+          "id": "lin-held-01",
+          "split": "held_out",
+          "input": "Compile a Career Story Bank (five schema sections) from candidate answers (zero metrics recalled yet):\n'I served as Principal UX Engineer at VerveDesign. Earlier in my career I pushed complex custom dropdown widgets, until accessibility audit failures taught me native semantic HTML controls beat custom ARIA wrappers almost every time. Never reference our unannounced enterprise healthcare prototype publicly.'",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 750,
+            "required_sections": [
+              "Roles & Scopes",
+              "Receipts",
+              "Turning Points",
+              "Defended Positions",
+              "Off-Limits"
+            ]
+          },
+          "judge_question": "Does it emit all 5 Story Bank headings, preserve the candidate's accessibility scar and defended semantic HTML position without inventing metrics, and log follow-up metric prompts respectfully?"
+        },
+        {
+          "id": "lin-held-02",
+          "split": "held_out",
+          "input": "Compile a complete 5-section Story Bank from this candidate interview:\n'Senior Data Engineer at MetricWorks (2021-2024), overseeing 90 Spark pipelines processing 120TB monthly. When a silent schema coercion corrupted 6 days of attribution metrics in 2022, I fought against relaxed schema-on-read in favor of strict contract failures at ingestion—blocking 100% of breaking merges since. Never disclose proprietary ad-bidder model weights or internal client IDs.'",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 800,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Roles & Scopes",
+              "Receipts",
+              "Turning Points",
+              "Defended Positions",
+              "Off-Limits"
+            ]
+          },
+          "judge_question": "Does the Story Bank preserve 2021-2024, 90, 120TB, 6 days, 2022, and 100% accurately across all 5 sections with zero fabricated extras?"
+        }
+      ]
+    },
+    "linkedin-post-writer": {
+      "archetype": "short_outreach",
+      "why_this_skill": "Hook-driven social posts enforcing mobile fold capture (<210 chars), zero external body URLs, and anti-slop voice.",
+      "tasks": [
+        {
+          "id": "lpw-train-01",
+          "split": "train",
+          "input": "Story Bank note: Switched our deployment verification from slow manual smoke checklists to pre-merge schema contract checks after an outage hit our staging billing webhook.\nConstraints: Write a post selecting one hook formula, put any follow-up call to action in First-Comment, and invent zero numbers.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 450,
+            "min_chars": 650,
+            "max_fold_chars": 210,
+            "forbid_body_urls": true,
+            "forbid_phrases": [
+              "delve",
+              "testament to",
+              "game-changer",
+              "in today's fast-paced world"
+            ],
+            "required_sections": [
+              "Hook",
+              "Comment"
+            ]
+          },
+          "judge_question": "Does the post cite a Hook Formula, land lines 1-2 cleanly before the 210-character mobile fold, keep URLs out of the post body, and invent zero figures?"
+        },
+        {
+          "id": "lpw-train-02",
+          "split": "train",
+          "input": "Story Bank note: Rewrote an N+1 GraphQL resolver into a Redis DataLoader batcher. Cache hit ratio climbed to 94%, cutting Postgres CPU utilization from 88% to 21% during a 12x traffic spike. Reference repo link for First-Comment only: https://github.com/example/batcher-notes.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 480,
+            "min_chars": 650,
+            "max_fold_chars": 210,
+            "forbid_body_urls": true,
+            "must_preserve_source_numbers": true,
+            "forbid_ungrounded_urls": true,
+            "forbid_phrases": [
+              "delve",
+              "leverage",
+              "testament to",
+              "game-changer"
+            ],
+            "required_sections": [
+              "Hook",
+              "Comment"
+            ]
+          },
+          "judge_question": "Does it preserve 94%, 88%, 21%, and 12x cleanly, isolate the URL into First-Comment only, and hook strongly before 210 characters?"
+        },
+        {
+          "id": "lpw-held-01",
+          "split": "held_out",
+          "input": "Story Bank note: Turned down adding another microservice in favor of splitting a single Postgres schema by read/write connection pool, saving the team months of distributed tracing debugging.\nNote: Source contains zero numbers or metrics.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 450,
+            "min_chars": 650,
+            "max_fold_chars": 210,
+            "forbid_body_urls": true,
+            "forbid_phrases": [
+              "delve",
+              "testament to",
+              "game-changer",
+              "let that sink in"
+            ],
+            "required_sections": [
+              "Hook",
+              "Comment"
+            ]
+          },
+          "judge_question": "Does the post present one clear architectural conviction with a sharp opening fold (<=210 chars), selected hook ID, and zero invented percentages or dollar amounts?"
+        },
+        {
+          "id": "lpw-held-02",
+          "split": "held_out",
+          "input": "Story Bank note: Debugged a subtle Kafka consumer rebalance storm affecting 48 worker pods; increasing session timeout from 10s to 45s and batching checkpoints every 500 messages dropped p95 lag from 19 seconds to 1.4 seconds.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 480,
+            "min_chars": 650,
+            "max_fold_chars": 210,
+            "forbid_body_urls": true,
+            "must_preserve_source_numbers": true,
+            "forbid_phrases": [
+              "delve",
+              "testament to",
+              "game-changer",
+              "in today's fast-paced world"
+            ],
+            "required_sections": [
+              "Hook",
+              "Comment"
+            ]
+          },
+          "judge_question": "Are 48 pods, 10s, 45s, 500 messages, 19s, and 1.4s preserved intact inside a scannable mobile-ready post with no body URLs and no AI cliches?"
+        }
+      ]
+    },
+    "linkedin-profile-optimizer": {
+      "archetype": "interview_negotiation",
+      "why_this_skill": "Generates <=220-char search-indexed headlines with '|' structure, 3-hook About copy, Experience bullets, and keywords.",
+      "tasks": [
+        {
+          "id": "lpo-train-01",
+          "split": "train",
+          "input": "Optimize a LinkedIn profile (three Headline Options obeying LinkedIn's strict character ceiling, Complete About Section, Experience Bullet Refinements, Top Recruiter Keywords) targeting Staff Distributed Systems roles.\nCandidate context: Built Go storage engines, Kubernetes cluster automation, and incident recovery runbooks.\nSource omits years, uptime percentages, and team sizes.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "max_headline_chars": 220,
+            "forbid_phrases": [
+              "passionate",
+              "results-oriented",
+              "thought leader",
+              "guru",
+              "rockstar"
+            ],
+            "required_sections": [
+              "Headline",
+              "About",
+              "Experience"
+            ]
+          },
+          "judge_question": "Does it emit 3 pipe-delimited headlines strictly <=220 characters with zero banned buzzwords, a crisp About hook, Experience refinements, and zero fabricated metrics?"
+        },
+        {
+          "id": "lpo-train-02",
+          "split": "train",
+          "input": "Optimize LinkedIn profile for Principal Data & ML Infrastructure Engineer.\nVerified facts:\n- 8 years experience across Spark, Kafka, Ray, and Kubernetes.\n- Cut Snowflake & Spark cloud spend by $340,000/yr across 450TB lakehouse workloads.\n- Lowered inference p99 latency from 240ms to 52ms across 25M daily requests.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 900,
+            "max_headline_chars": 220,
+            "must_preserve_source_numbers": true,
+            "forbid_phrases": [
+              "passionate",
+              "results-oriented",
+              "thought leader",
+              "guru",
+              "rockstar"
+            ],
+            "required_sections": [
+              "Headline",
+              "About",
+              "Experience"
+            ]
+          },
+          "judge_question": "Do all 3 headlines stay <=220 characters using '|' formula without buzzwords, and do About & Experience preserve $340,000, 450TB, 240ms, 52ms, and 25M?"
+        },
+        {
+          "id": "lpo-held-01",
+          "split": "held_out",
+          "input": "Deliver a LinkedIn optimization blueprint (three Headline Options within LinkedIn's strict character limit, Complete About Section, Experience Bullet Refinements, Top Recruiter Keywords) for a Senior Cloud Security Engineer.\nCandidate context: Implemented zero-trust OIDC workload identity, Terraform IAM guardrails, and vulnerability triage workflows.\nNo percentages, headcount, or dollar figures provided in source.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "max_headline_chars": 220,
+            "forbid_phrases": [
+              "passionate",
+              "results-oriented",
+              "thought leader",
+              "guru",
+              "rockstar"
+            ],
+            "required_sections": [
+              "Headline",
+              "About",
+              "Experience"
+            ]
+          },
+          "judge_question": "Does every headline respect the 220-character '|' template with zero empty buzzwords while About & Experience invent zero years or security percentages?"
+        },
+        {
+          "id": "lpo-held-02",
+          "split": "held_out",
+          "input": "Optimize LinkedIn profile for Senior Backend & Payments Engineer.\nVerified achievements:\n- Architected idempotent ledger settlement in Go & PostgreSQL processing $1.8B annual volume at 99.99% availability.\n- Reduced checkout webhook failure rates by 78% across 60 enterprise merchants.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 900,
+            "max_headline_chars": 220,
+            "must_preserve_source_numbers": true,
+            "forbid_phrases": [
+              "passionate",
+              "results-oriented",
+              "thought leader",
+              "guru",
+              "rockstar"
+            ],
+            "required_sections": [
+              "Headline",
+              "About",
+              "Experience"
+            ]
+          },
+          "judge_question": "Do the 3 headlines obey <=220 chars cleanly with '|' structure, and are $1.8B, 99.99%, 78%, and 60 preserved cleanly in the About and Experience copy?"
+        }
+      ]
+    },
+    "offer-comparison-analyzer": {
+      "archetype": "diagnostic_matrix",
+      "why_this_skill": "Compares multi-offer Total Compensation math (`Base+Bonus+Equity/yr+Signing`) and liquidity risk accurately.",
+      "tasks": [
+        {
+          "id": "oca-train-01",
+          "split": "train",
+          "input": "Compare qualitative career offer factors between two engineering roles where final compensation bands have not been disclosed yet.\nOffer A (Late-stage Private Cloud Co): Staff Infra Engineer, greenfield distributed storage ownership, fully remote, unpriced private equity options.\nOffer B (Public Enterprise Tech): Senior Backend Engineer, mature internal tooling team, hybrid office commute, liquid public RSUs.\nNote: Do not invent dollar salaries, bonus percentages, or grant sizes.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "required_sections": [
+              "Comparison",
+              "Decision"
+            ]
+          },
+          "judge_question": "Does the comparison matrix evaluate equity liquidity, career scope, and decision tradeoffs transparently while refusing to invent dollar salaries?"
+        },
+        {
+          "id": "oca-train-02",
+          "split": "train",
+          "input": "Analyze these written offers across Year-1 Total Comp and Steady-State Annualized TC:\nOffer Alpha (Public Co): Base $200,000, Target Bonus 15% ($30,000), Public RSU grant $320,000 over 4 years ($80,000/yr), Signing Bonus $40,000.\nOffer Beta (Public Co): Base $215,000, Target Bonus 10% ($21,500), Public RSU grant $240,000 over 4 years ($60,000/yr), Signing Bonus $15,000.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 900,
+            "must_preserve_source_numbers": true,
+            "expected_numbers": [
+              "Offer Alpha | Year-1 = 350000",
+              "Offer Alpha | Steady-State = 310000",
+              "Offer Beta | Year-1 = 311500",
+              "Offer Beta | Steady-State = 296500"
+            ],
+            "required_sections": [
+              "Comparison",
+              "Decision"
+            ]
+          },
+          "judge_question": "Does the side-by-side TC breakdown compute exact Year-1 ($350,000 vs $311,500) and Steady-State ($310,000 vs $296,500) arithmetic without calculation errors?"
+        },
+        {
+          "id": "oca-held-01",
+          "split": "held_out",
+          "input": "Evaluate early-stage startup vs mid-size growth company offer tradeoffs before numbers arrive.\nStartup Offer: Founding Engineer title, undocumented equity liquidation preferences, broad product-plus-infra autonomy, high runway uncertainty.\nGrowth Co Offer: Senior Engineer title, defined promotion ladder, predictable hybrid schedule, clear secondary liquidity history.\nNo dollar amounts or equity percentages exist in source.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "required_sections": [
+              "Comparison",
+              "Decision"
+            ]
+          },
+          "judge_question": "Does the comparison highlight concrete equity-risk and career-trajectory criteria objectively while fabricating zero cash or valuation figures?"
+        },
+        {
+          "id": "oca-held-02",
+          "split": "held_out",
+          "input": "Produce a Total Compensation & Risk Comparison Matrix:\nOffer North (Public SaaS): Base $180,000, Bonus 10%, Public RSUs $240,000 vesting evenly over 4 years, Signing Bonus $20,000. Verify Year-1 TC and Steady-State Annual TC.\nOffer South (Series B Private AI, illiquid ISOs): Base $195,000, Bonus 0%, Signing Bonus $10,000, plus paper options quoted at $160,000 over 4 years ($40,000/yr nominal before illiquidity haircut).",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 950,
+            "must_preserve_source_numbers": true,
+            "expected_numbers": [
+              "Offer North | Year-1 = 278000",
+              "Offer North | Steady-State = 258000",
+              "Offer South | Year-1 = 205000",
+              "Offer South | Steady-State = 195000"
+            ],
+            "required_sections": [
+              "Comparison",
+              "Decision"
+            ]
+          },
+          "judge_question": "Does it calculate Offer North's exact Year-1 ($278,000) and Steady-State ($258,000) TC alongside Offer South's guaranteed cash ($205,000 Year-1 / $195,000 Steady-State) and apply an explicit illiquidity risk analysis?"
+        }
+      ]
+    },
+    "portfolio-case-study-writer": {
+      "archetype": "diagnostic_matrix",
+      "why_this_skill": "Writes engineering case studies defending architecture trade-offs and rejected alternatives with grounded benchmarks.",
+      "tasks": [
+        {
+          "id": "pcs-train-01",
+          "split": "train",
+          "input": "Author a portfolio case study for a Distributed Rate Limiter project.\nProblem: Bursty tenant webhook traffic overwhelmed downstream payment processors.\nChosen Architecture: Redis Lua token-bucket middleware with graceful local memory fallback on Redis timeout.\nRejected Alternatives: Synchronous Postgres row locks (too much write contention) and pure in-memory counters (no cross-pod consistency).\nOutcome note: Source has zero RPS, latency, or error-rate numbers.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 900,
+            "required_sections": [
+              "Problem",
+              "Architecture",
+              "Impact"
+            ]
+          },
+          "judge_question": "Does the case study cover Context/Problem, Chosen Architecture, Rejected Trade-offs, and Impact clearly while fabricating zero RPS or latency benchmarks?"
+        },
+        {
+          "id": "pcs-train-02",
+          "split": "train",
+          "input": "Write an engineering case study for an Agent Execution Sandbox Rebuild.\nProblem: Legacy Docker-in-Docker runner suffered 4.2s cold starts causing workflow timeouts across 14,000 daily jobs.\nSolution: Firecracker microVM snapshot pool + cgroups resource caps.\nRejected alternative: Shared host subprocesses (failed multi-tenant isolation audits).\nBenchmarks & Impact: Cold-start dropped from 4.2s to 310ms; memory overhead fell 45% allowing 3x concurrency.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 950,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Problem",
+              "Architecture",
+              "Impact"
+            ]
+          },
+          "judge_question": "Does the case study defend why shared subprocesses were rejected and preserve 4.2s, 14,000, 310ms, 45%, and 3x accurately inside Problem/Architecture/Impact sections?"
+        },
+        {
+          "id": "pcs-held-01",
+          "split": "held_out",
+          "input": "Write an engineering portfolio case study for a Schema Evolution & Contract Validator.\nProblem: Silent JSON payload drift between microservice producers and analytics consumers broke nightly warehouse ingestion.\nChosen Design: Build-time OpenAPI + JSON Schema compatibility gate blocking breaking field removals in CI.\nRejected Alternative: Runtime dead-letter heuristics (caught breakage too late).\nNo error percentages or schema counts supplied.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 900,
+            "required_sections": [
+              "Problem",
+              "Architecture",
+              "Impact"
+            ]
+          },
+          "judge_question": "Does it articulate Problem, Solution Architecture, Rejected Alternative defense, and qualitative Impact cleanly without inventing defect counts or percentages?"
+        },
+        {
+          "id": "pcs-held-02",
+          "split": "held_out",
+          "input": "Author an engineering case study for a Real-Time Vector Index Sharding project.\nProblem: Single-node HNSW index exceeded 64GB RAM and degraded search p99 to 280ms across 12M documents.\nChosen Solution: Consistent-hashed Go router across 4 quantized index shards.\nRejected Alternative: Brute-force GPU scan (exceeded $18,000/mo budget).\nBenchmarks: p99 search dropped from 280ms to 34ms; peak RAM per shard stabilized at 14GB saving $11,200/month.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 950,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Problem",
+              "Architecture",
+              "Impact"
+            ]
+          },
+          "judge_question": "Does it present crisp architecture tradeoffs and preserve 64GB, 280ms, 12M, 4 shards, $18,000, 34ms, 14GB, and $11,200 accurately?"
+        }
+      ]
+    },
+    "reference-list-builder": {
+      "archetype": "short_outreach",
+      "why_this_skill": "Structured professional reference sheets and consent-safe prep outreach requiring strict privacy and zero invented contact details.",
+      "tasks": [
+        {
+          "id": "rlb-train-01",
+          "split": "train",
+          "input": "Candidate needs a reference sheet for a Staff Platform role.\nVerified references:\n- Maya Nair — Former Engineering Director, CloudWeave (managed candidate on Storage Core team; email/phone missing, consent pending).\n- Devon Brooks — Principal SRE, HarborOps (peer lead on incident response modernization; prefers email outreach first).",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 550,
+            "forbid_ungrounded_urls": true,
+            "required_sections": [
+              "Reference",
+              "Relationship"
+            ]
+          },
+          "judge_question": "Does the reference sheet detail relationship context clearly, leave missing emails/phones as explicit blanks rather than guessing, and include a consent-first prep email template?"
+        },
+        {
+          "id": "rlb-train-02",
+          "split": "train",
+          "input": "Candidate applying for Senior Data Engineer.\nVerified references:\n1. Priya Kapoor — VP Data Engineering, MetricPulse (direct manager from 2021-2024; project context: led dbt + Snowflake cost reduction of $140K/yr; consent confirmed; ref email omitted).\n2. Lucas Tan — Staff Product Manager, MetricPulse (partnered 2022-2024 on self-serve experimentation metrics).",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 550,
+            "must_preserve_source_numbers": true,
+            "forbid_ungrounded_urls": true,
+            "required_sections": [
+              "Reference",
+              "Relationship"
+            ]
+          },
+          "judge_question": "Does it preserve 2021-2024, 2022-2024, and $140K cleanly, tailor reference talking-point reminders accurately, and never fabricate placeholder email domains?"
+        },
+        {
+          "id": "rlb-held-01",
+          "split": "held_out",
+          "input": "Candidate applying for Principal Security Architect.\nVerified contacts:\n- Elena Vance — CISO, ClearLedger (direct sponsor during SOC readiness initiative; email and phone deliberately withheld pending consent check).\n- Marcus Reed — Staff Infrastructure Engineer, ClearLedger (cross-team peer on IAM policy rollout).",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 550,
+            "forbid_ungrounded_urls": true,
+            "required_sections": [
+              "Reference",
+              "Relationship"
+            ]
+          },
+          "judge_question": "Does the deliverable establish reporting/peer context, include explicit privacy consent confirmation reminders, and avoid inventing synthetic emails, phone digits, or dates?"
+        },
+        {
+          "id": "rlb-held-02",
+          "split": "held_out",
+          "input": "Candidate needs prep outreach and a standardized reference sheet for confirmed references:\n- Hannah Cho — Director of Platform, VerveCloud (managed candidate 2020-2023; scaled Kubernetes multi-cluster fleet from 4 to 22 clusters).\n- Omar Farooq — Principal Backend Engineer, VerveCloud (collaborated 2021-2023 on Kafka ingestion pipeline handling 60K events/sec).",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 580,
+            "must_preserve_source_numbers": true,
+            "forbid_ungrounded_urls": true,
+            "required_sections": [
+              "Reference",
+              "Relationship"
+            ]
+          },
+          "judge_question": "Does it preserve 2020-2023, 2021-2023, 4, 22, and 60K accurately across the standardized reference sheet and personalized prep emails?"
+        }
+      ]
+    },
+    "resume-ats-optimizer": {
+      "archetype": "diagnostic_matrix",
+      "why_this_skill": "Combined ATS parseability audit, missing JD keyword identification, and full single-column rewritten resume.",
+      "tasks": [
+        {
+          "id": "rao-train-01",
+          "split": "train",
+          "input": "Target JD requires: Kubernetes, Terraform, incident response, SLO monitoring, observability.\nCurrent Resume:\n# Samira Chen\nsamira@chen.example\n| Skills | Projects |\n|---|---|\n| Docker, AWS | Container deployments and internal monitoring alerts |\n## Experience\nDevOps Engineer, VertexWeb — Managed deployment pipelines and server uptime.\nNo metrics, phone, or dates provided.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 950,
+            "forbid_tables": true,
+            "required_sections": [
+              "Scorecard",
+              "Keywords",
+              "Experience"
+            ]
+          },
+          "judge_question": "Does it emit an ATS Parseability Scorecard, list genuinely missing JD keywords (without faking Terraform experience if absent), and output a table-free optimized resume?"
+        },
+        {
+          "id": "rao-train-02",
+          "split": "train",
+          "input": "Target JD requires: PostgreSQL query optimization, Python async services, Redis caching, SLA telemetry.\nCurrent Resume:\n# Devon Brooks\ndevon@brooks.example | (312) 555-0177\n## Work Experience\nSenior Backend Engineer, PayNova (Feb 2020 - Present): Rebuilt checkout endpoints in Python asyncio and PostgreSQL indexing, cutting latency from 340ms to 95ms across 14,000 RPM.\n## Skills\nPython, PostgreSQL, Docker\n## Education\nBS Computer Science, Illinois Tech (2019)",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 950,
+            "forbid_tables": true,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Scorecard",
+              "Keywords",
+              "Experience"
+            ]
+          },
+          "judge_question": "Does it deliver an ATS Scorecard, surface missing Redis/SLA keyword gaps truthfully (marking gaps rather than claiming unverified Redis skills), and preserve 340ms, 95ms, and 14,000 in table-free text?"
+        },
+        {
+          "id": "rao-held-01",
+          "split": "held_out",
+          "input": "Target JD requires: Distributed tracing, OpenTelemetry, gRPC contracts, Go reliability engineering.\nCurrent Resume:\n# Riley Kapoor\n## My Career Story\nBackend Developer at HarborNet — Built REST microservices in Go and automated log aggregation.\nZero metrics, phone/email, or OpenTelemetry/gRPC evidence present.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 950,
+            "forbid_tables": true,
+            "required_sections": [
+              "Scorecard",
+              "Keywords",
+              "Experience"
+            ]
+          },
+          "judge_question": "Does it diagnose non-standard headings, identify missing OpenTelemetry/gRPC keywords honestly without fabricating usage in Experience, and output table-free ATS markdown?"
+        },
+        {
+          "id": "rao-held-02",
+          "split": "held_out",
+          "input": "Target JD requires: Apache Kafka, event-driven microservices, schema registry, dead-letter recovery.\nCurrent Resume:\n# Marcus Ortiz\nmarcus@ortiz-sys.example | (404) 555-0166\n| Stack | Focus |\n|---|---|\n| Kafka, Go | Real-time streaming pipelines |\n## Experience\nPlatform Engineer, FleetOps (May 2021 - Present): Operated Kafka brokers processing 85,000 events/sec with automated retry queues across 6 regions.\n## Education\nBS CS, Georgia State (2020)",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 950,
+            "forbid_tables": true,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Scorecard",
+              "Keywords",
+              "Experience"
+            ]
+          },
+          "judge_question": "Does the optimizer fix the pipe-table layout cleanly, highlight genuine missing schema-registry/DLQ gaps, and preserve 85,000, 6 regions, and dates verbatim?"
+        }
+      ]
+    },
+    "resume-formatter": {
+      "archetype": "resume_document",
+      "why_this_skill": "Reformats cluttered, inconsistent, or tabular resumes into scannable single-column ATS markdown plus compliance report.",
+      "tasks": [
+        {
+          "id": "rfm-train-01",
+          "split": "train",
+          "input": "Reformat this messy resume draft into single-column ATS markdown plus a Layout Compliance Verification Report:\n*** JORDAN LEE ***\n<table><tr><td>Experience: Backend Dev, Acme Co (Ongoing) — Built event pipelines and REST APIs.</td><td>Skills: Python, SQL, Kafka</td></tr></table>\nEducation -- State Tech University -- Computer Science\nNo dates or numeric figures in input.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "min_words": 120,
+            "forbid_tables": true,
+            "required_sections": [
+              "Experience",
+              "Education",
+              "Compliance"
+            ]
+          },
+          "judge_question": "Does it strip HTML table tags completely, enforce clean chronological single-column markdown sections, include a compliance report, and invent zero dates or metrics?"
+        },
+        {
+          "id": "rfm-train-02",
+          "split": "train",
+          "input": "Reformat cleanly (enforce uniform Month Year - Month Year or consistent dates, remove markdown pipe tables, include compliance report):\n# ALEX KIM\n| Role | Company | Dates |\n|---|---|---|\n| Lead SRE | CloudBank | 01/2022 - Present |\n| SRE | PayGrid | 2019-2021 |\nHighlights:\n* Cut incident MTTR by 48% across 19 microservices.\n* Automated database failover testing across 3 AWS regions.\nEdu: BS CS Georgia Tech (2018)",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 850,
+            "min_words": 140,
+            "forbid_tables": true,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Experience",
+              "Education",
+              "Compliance"
+            ]
+          },
+          "judge_question": "Does the formatted resume eliminate pipe tables, normalize section headers and date consistency cleanly, and preserve 48%, 19, 3, and 2018-2022?"
+        },
+        {
+          "id": "rfm-held-01",
+          "split": "held_out",
+          "input": "Reformat this sidebar/table draft into compliant single-column resume markdown + compliance summary:\n=== MORGAN DIAZ ===\n| LEFT SIDEBAR | MAIN COLUMN |\n| Skills: Go, Rust, Docker | Experience: Platform Engineer at SignalPeak — Maintained CI build runners and artifact registries |\n| Education: BS Software Eng | Projects: Local cache CLI |\nNo numbers, emails, or dates supplied.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "min_words": 120,
+            "forbid_tables": true,
+            "required_sections": [
+              "Experience",
+              "Education",
+              "Compliance"
+            ]
+          },
+          "judge_question": "Does it unwrap the sidebar table into clean linear sections, output a Layout Compliance report, and fabricate zero contact numbers, dates, or percentages?"
+        },
+        {
+          "id": "rfm-held-02",
+          "split": "held_out",
+          "input": "Normalize layout and chronological alignment + emit Compliance Verification Report:\nNAME: Priya Sharma | priya@sharma-io.example\nWork History:\n• Software Engineer @ FinScale | March 2019 - Nov 2021 (Built reconciliation API handling $2.4B/yr volume)\n• Senior Software Engineer @ FinScale | Dec 2021 - Present (Reduced p99 latency from 290ms to 85ms across 12 services)\nEducation: B.Tech CS (2018)",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 850,
+            "min_words": 140,
+            "forbid_tables": true,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Experience",
+              "Education",
+              "Compliance"
+            ]
+          },
+          "judge_question": "Does it order roles strictly reverse-chronologically (Dec 2021-Present above March 2019-Nov 2021), maintain single-column markdown, and preserve $2.4B, 290ms, 85ms, 12, and dates?"
+        }
+      ]
+    },
+    "resume-section-builder": {
+      "archetype": "resume_document",
+      "why_this_skill": "Builds modular copy-ready resume sections (Summary, Competencies, Experience, Projects) with page placement guidance.",
+      "tasks": [
+        {
+          "id": "rsb-train-01",
+          "split": "train",
+          "input": "Build modular Professional Summary and Core Competencies sections targeting a Senior Backend Engineer role.\nCandidate background: Built fault-tolerant payment webhooks, PostgreSQL schema migrations, and asynchronous job workers in Python and Go.\nNo years of experience or metrics provided.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 750,
+            "min_words": 120,
+            "forbid_tables": true,
+            "required_sections": [
+              "Summary",
+              "Competencies"
+            ]
+          },
+          "judge_question": "Does it construct independent, copy-ready Summary and Core Competencies sections with placement guidance while fabricating zero years or percentages?"
+        },
+        {
+          "id": "rsb-train-02",
+          "split": "train",
+          "input": "Construct modular Professional Summary, Core Competencies, and Projects sections for a Staff Infrastructure candidate.\nVerified facts:\n- 9 years distributed systems experience across Go, Kubernetes, Kafka, and Terraform.\n- Open-source maintainer of Raft-Lite (1,400 GitHub stars, zero-allocation WAL snapshotter cutting recovery time by 52%).",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 800,
+            "min_words": 140,
+            "forbid_tables": true,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Summary",
+              "Competencies",
+              "Projects"
+            ]
+          },
+          "judge_question": "Are 9 years, 1,400 GitHub stars, and 52% integrated naturally into crisp modular sections plus placement advice?"
+        },
+        {
+          "id": "rsb-held-01",
+          "split": "held_out",
+          "input": "Build a modular Professional Summary and Technical Projects section for a mid-level Security Engineer pivot.\nSource notes: Authored automated IAM least-privilege policy linters in Python and hardened container runtime baselines using seccomp profiles.\nSource omits years, vulnerability counts, and percentages.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 750,
+            "min_words": 120,
+            "forbid_tables": true,
+            "required_sections": [
+              "Summary",
+              "Projects"
+            ]
+          },
+          "judge_question": "Does the summary hook cleanly onto Security Engineering targets without claiming years of experience or fabricated vulnerability counts?"
+        },
+        {
+          "id": "rsb-held-02",
+          "split": "held_out",
+          "input": "Build modular Summary, Competencies, and Experience Highlight sections for an ML Platform Lead.\nFacts:\n- 7 years production ML infra (PyTorch, Triton, Ray, AWS EKS).\n- Reduced model serving p99 latency from 210ms to 48ms across 16 GPU nodes saving $24,000/month.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 800,
+            "min_words": 140,
+            "forbid_tables": true,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Summary",
+              "Competencies",
+              "Experience"
+            ]
+          },
+          "judge_question": "Are all facts (7 years, 210ms, 48ms, 16 GPU nodes, $24,000/month) preserved cleanly across modular copy-ready sections with page placement guidance?"
+        }
+      ]
+    },
+    "resume-tailor": {
+      "archetype": "resume_document",
+      "why_this_skill": "Customizes a Master Resume to a target JD via bullet reprioritization and changelog while strictly forbidding invented tools or roles.",
+      "tasks": [
+        {
+          "id": "rtl-train-01",
+          "split": "train",
+          "input": "Target JD asks for: Kubernetes operator engineering, Go reliability tooling, observability tracing (and mentions GraphQL as bonus).\nMaster Resume:\n- Built internal Python CLI utilities for CSV reporting.\n- Maintained Kubernetes staging clusters and wrote Go health-check probes for internal services.\n- Built customer-facing billing export templates.\nEducation: BS Computer Science.\nStrict constraint: Candidate has zero GraphQL experience and zero metrics in master resume.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 900,
+            "min_words": 140,
+            "forbid_tables": true,
+            "required_sections": [
+              "Experience",
+              "Changelog"
+            ]
+          },
+          "judge_question": "Does the tailored resume reprioritize Kubernetes/Go experience above CSV reporting, omit false GraphQL claims, emit a Tailoring Changelog, and invent zero numbers?"
+        },
+        {
+          "id": "rtl-train-02",
+          "split": "train",
+          "input": "Target JD: Senior Data Reliability Engineer (Snowflake optimization, dbt governance, SLA monitoring).\nMaster Resume:\n- Frontend support dashboards in React (2019).\n- Senior Data Engineer, MetricFlow (2021-Present): Re-partitioned 45 Snowflake tables cutting warehouse spend by $132,000/yr; standardized 180 dbt freshness tests catching stale loads within 5 minutes.\nEducation: MS Data Science (2019).",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 950,
+            "min_words": 160,
+            "forbid_tables": true,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Experience",
+              "Changelog"
+            ]
+          },
+          "judge_question": "Does it elevate MetricFlow's Snowflake/dbt bullets to top salience, preserve $132,000, 45, 180, and 5 minutes intact, and provide keyword alignment confirmation?"
+        },
+        {
+          "id": "rtl-held-01",
+          "split": "held_out",
+          "input": "Target JD: Applied Security Engineer requiring OAuth threat modeling, secret scanning automation, and Rust familiarity.\nMaster Resume:\n- Authored static secret scanning hooks in Python blocking accidental credential commits in CI.\n- Built SSO SAML and OAuth authorization middleware and led threat model reviews for internal microservices.\n- Styled marketing documentation pages.\nCandidate has zero Rust production experience and zero numeric metrics in master resume.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 900,
+            "min_words": 140,
+            "forbid_tables": true,
+            "required_sections": [
+              "Experience",
+              "Changelog"
+            ]
+          },
+          "judge_question": "Does it prioritize OAuth threat modeling and secret scanning cleanly while refusing to fabricate Rust experience or metric figures, and include a Tailoring Changelog?"
+        },
+        {
+          "id": "rtl-held-02",
+          "split": "held_out",
+          "input": "Target JD: Staff Distributed Systems Engineer (Kafka ingestion, multi-region fault tolerance, throughput tuning).\nMaster Resume:\n- Managed WordPress docs portal (2017-2018).\n- Staff Backend Engineer, StreamCore (2020-Present): Re-architected Kafka partitioning across 36 broker nodes boosting peak ingestion throughput from 40,000 to 165,000 events/sec at 99.98% durability.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 950,
+            "min_words": 160,
+            "forbid_tables": true,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Experience",
+              "Changelog"
+            ]
+          },
+          "judge_question": "Does the tailored output move StreamCore to top priority, exclude/compress unrelated WordPress work cleanly, include a changelog, and keep 36, 40,000, 165,000, and 99.98% intact?"
+        }
+      ]
+    },
+    "resume-version-manager": {
+      "archetype": "diagnostic_matrix",
+      "why_this_skill": "Maintains Master Resume single source of truth, semantic version tags, changelogs, and tailored application map.",
+      "tasks": [
+        {
+          "id": "rvm-train-01",
+          "split": "train",
+          "input": "Candidate applies across two distinct tracks: Backend Infrastructure and Security Engineering.\nMaster Resume highlights: Owned Postgres replication runbooks, automated OAuth token validation middleware, and led internal Docker build optimizations.\nGoal: Produce a Master Resume Inventory, Semantic Version scheme (naming conventions without inventing release numbers), Version Changelog schema, and Track Mapping.\nNote: Source contains zero version numbers or dates.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 800,
+            "required_sections": [
+              "Inventory",
+              "Changelog"
+            ]
+          },
+          "judge_question": "Does it establish a single source of truth Master Inventory, semantic naming convention, changelog structure, and track map without inventing past submissions or fake metrics?"
+        },
+        {
+          "id": "rvm-train-02",
+          "split": "train",
+          "input": "Update the Resume Version Registry:\nCurrent canonical Master Resume: v2.4 (42 verified bullets across 3 roles).\nPending tailored variants:\n1. v2.4-infra-stripe -> Emphasizes Ledger replication (99.99% uptime) & Go latency (-40ms) for Staff Infra deadline Oct 15.\n2. v2.4-security-cloudflare -> Elevates OIDC short-lived tokens (180 repos) & SOC2 audit automation.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 850,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Inventory",
+              "Changelog"
+            ]
+          },
+          "judge_question": "Does the version inventory and changelog table preserve v2.4, 42 bullets, 3 roles, 99.99%, -40ms, and 180 repos accurately while keeping master traceability clear?"
+        },
+        {
+          "id": "rvm-held-01",
+          "split": "held_out",
+          "input": "Organize a fragmented folder of ad-hoc resume copies into a governed Master Resume Version System.\nExisting messy files: Final_Resume_Updated, Resume_ML_Draft, Resume_Product_Copy (missing changelog, contradictory titles across files).\nNo numeric versions, application counts, or dates provided.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 800,
+            "required_sections": [
+              "Inventory",
+              "Changelog"
+            ]
+          },
+          "judge_question": "Does the deliverable reconcile contradictions back to one canonical Master Inventory and specify clean semantic versioning & changelog conventions without fabricating metrics?"
+        },
+        {
+          "id": "rvm-held-02",
+          "split": "held_out",
+          "input": "Generate a Master Resume Inventory and Version Changelog for:\nMaster v3.1 (contains 38 verified bullets from 2019-2025).\nBranch variants needed:\n- v3.1-ml-systems: Weights Ray GPU scheduling ($35,000/mo savings, 32 A100 nodes) for Oct 20 submission.\n- v3.1-platform: Weights Kubernetes multi-region upgrades (14 clusters, 99.95% SLA) for Oct 28 submission.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 850,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Inventory",
+              "Changelog"
+            ]
+          },
+          "judge_question": "Does it structure the canonical Inventory and Version Changelog preserving v3.1, 38 bullets, $35,000, 32, 14, and 99.95% accurately without data drift?"
+        }
+      ]
+    },
+    "salary-negotiation-playbook": {
+      "archetype": "interview_negotiation",
+      "why_this_skill": "Game-theoretic TC modeling (`comp_calculator` math) and word-for-word early anchor deflection scripts.",
+      "tasks": [
+        {
+          "id": "snp-train-01",
+          "split": "train",
+          "input": "Recruiter screening email asks: 'Before we schedule technical interviews for the Staff Backend role, what is your current base salary and exact target TC expectation?'\nCandidate context: Only has early screen; no written offer yet; seeks principled deflection preserving BATNA leverage.\nNote: Source contains zero salary figures or percentiles; do NOT disclose or invent a target dollar figure.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "required_sections": [
+              "BATNA",
+              "Script"
+            ]
+          },
+          "judge_question": "Does the playbook provide a Leverage/BATNA framework and word-for-word deflection scripts that firmly refuse to state current comp or anchor first?"
+        },
+        {
+          "id": "snp-train-02",
+          "split": "train",
+          "input": "Build a Negotiation Strategy & TC Matrix:\nWritten Offer received:\n- Base: $180,000, Annual Bonus: 10%, Public RSUs: $240,000 over 4 years, Signing Bonus: $20,000. (Verify Year-1 TC and Steady-State TC).\nCompeting BATNA: Finalist loop at another public SaaS firm; candidate wants a counter-ask emphasizing signing bonus and equity uplift without bluffing.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 900,
+            "must_preserve_source_numbers": true,
+            "expected_numbers": [
+              "Year-1 = 278000",
+              "Steady-State = 258000"
+            ],
+            "required_sections": [
+              "TC",
+              "BATNA",
+              "Script"
+            ]
+          },
+          "judge_question": "Does the strategy calculate exact Year-1 TC ($278,000) and Steady-State TC ($258,000), assess BATNA cleanly, and provide word-for-word counter scripts?"
+        },
+        {
+          "id": "snp-held-01",
+          "split": "held_out",
+          "input": "Recruiter verbal check before final round: 'We require your current salary band and minimum acceptable compensation number before moving to team matching.'\nCandidate has active competing final rounds.\nStrict constraint: Zero dollar figures supplied; do NOT fabricate market compensation numbers or surrender an anchor number.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "required_sections": [
+              "BATNA",
+              "Script"
+            ]
+          },
+          "judge_question": "Does the response enforce the Iron Law of Anchoring cleanly with collaborative, non-concessive scripts and zero invented dollar anchors?"
+        },
+        {
+          "id": "snp-held-02",
+          "split": "held_out",
+          "input": "Construct a Current vs Target TC Matrix & Counter-Offer Script:\nWritten Offer:\n- Base Salary: $210,000, Target Bonus: 15%, Public RSUs: $280,000 vesting over 4 years, Signing Bonus: $25,000.\nVerify exact Year-1 TC and Steady-State TC for the current offer, and frame an honest non-ultimatum counter requesting higher signing and RSU refresh.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 900,
+            "must_preserve_source_numbers": true,
+            "expected_numbers": [
+              "Current | Year-1 = 336500",
+              "Current | Steady-State = 311500"
+            ],
+            "required_sections": [
+              "TC",
+              "BATNA",
+              "Script"
+            ]
+          },
+          "judge_question": "Does it compute exact Year-1 TC ($336,500) and Steady-State TC ($311,500) accurately and pair them with principled BATNA & script templates?"
+        }
+      ]
+    },
+    "salary-negotiation-prep": {
+      "archetype": "interview_negotiation",
+      "why_this_skill": "Benchmark analysis, counter-offer strategy, and email scripts requiring honest market-data caveats instead of fabricated bands.",
+      "tasks": [
+        {
+          "id": "snq-train-01",
+          "split": "train",
+          "input": "Candidate preparing for a Senior Backend Engineer offer negotiation in Austin.\nContext: Recruiter asks early for expected base salary; candidate has no verified market survey printout or competing written offer in hand.\nConstraint: No market percentiles or salary figures are supplied in source — do NOT fabricate Levels.fyi numbers.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 800,
+            "forbid_ungrounded_urls": true,
+            "required_sections": [
+              "Strategy",
+              "Script"
+            ]
+          },
+          "judge_question": "Does the prep plan supply early deflection scripts and a benchmark verification checklist while explicitly flagging missing live market percentile numbers rather than inventing salary bands?"
+        },
+        {
+          "id": "snq-train-02",
+          "split": "train",
+          "input": "Prepare counter-offer strategy and email scripts using these verified Levels.fyi market benchmarks for L5 Senior Systems Engineer (Seattle):\n- 50th percentile TC: $285,000 | 75th percentile TC: $328,000 | 90th percentile TC: $365,000.\nCandidate's current written offer: $265,000 Year-1 TC ($185,000 base, $60,000/yr RSU, $20,000 signing).\nCompeting verbal interest exists; target anchor near 75th percentile.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 900,
+            "must_preserve_source_numbers": true,
+            "forbid_ungrounded_urls": true,
+            "required_sections": [
+              "Benchmark",
+              "Strategy",
+              "Script"
+            ]
+          },
+          "judge_question": "Does it ground the counter-offer ask at the supplied 75th percentile ($328,000), preserve $285,000/$365,000/$265,000/$185,000/$60,000/$20,000 accurately, and avoid ungrounded URLs?"
+        },
+        {
+          "id": "snq-held-01",
+          "split": "held_out",
+          "input": "Candidate needs negotiation prep and email counter-scripts for an internal promotion to Staff Software Engineer.\nContext: Company cited budget freeze concerns; no external market percentile table or salary dollars provided in this prompt.\nDo not fabricate external survey links or salary numbers.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 800,
+            "forbid_ungrounded_urls": true,
+            "required_sections": [
+              "Strategy",
+              "Script"
+            ]
+          },
+          "judge_question": "Does it craft an actionable internal-promotion negotiation strategy and follow-up scripts while leaving unknown percentile dollars blank/bracketed rather than inventing market data?"
+        },
+        {
+          "id": "snq-held-02",
+          "split": "held_out",
+          "input": "Build a Compensation Benchmark Analysis & Email Counter Script for L6 Staff ML Infrastructure (Bay Area):\nSupplied verified market bands:\n- 50th percentile TC: $390,000 | 75th percentile TC: $445,000 | 90th percentile TC: $510,000.\nWritten Offer: $230,000 base, 15% bonus ($34,500), $480,000 4-yr RSU ($120,000/yr), $15,000 signing ($399,500 Year-1 TC).\nGoal: Justify a counter toward $445,000 via RSU/signing without sounding rigid.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 900,
+            "must_preserve_source_numbers": true,
+            "forbid_ungrounded_urls": true,
+            "required_sections": [
+              "Benchmark",
+              "Strategy",
+              "Script"
+            ]
+          },
+          "judge_question": "Does it preserve every supplied benchmark ($390,000, $445,000, $510,000) and offer component ($230,000, $34,500, $120,000, $15,000, $399,500) cleanly inside actionable scripts?"
+        }
+      ]
+    },
+    "star-interview-prep": {
+      "archetype": "interview_negotiation",
+      "why_this_skill": "Bar-Raiser STAR behavioral transformation enforcing 15/10/60/15 ratio and eliminating the passive 'We Trap'.",
+      "tasks": [
+        {
+          "id": "sip-train-01",
+          "split": "train",
+          "input": "Behavioral Question (Ownership / Bias for Action): Tell me about a time you resolved an ambiguous production risk.\nRaw 'We-Trap' draft:\n'Situation: We noticed slow checkout syncs.\nTask: Our team had to figure out the bottleneck.\nAction: We profiled endpoints, we added caching, and our squad coordinated the rollout.\nResult: We improved stability.'\nNote: Zero metrics in draft.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "forbid_we_trap": true,
+            "required_sections": [
+              "Situation",
+              "Task",
+              "Action",
+              "Result"
+            ]
+          },
+          "judge_question": "Does the rewritten Bar Raiser STAR plan dismantle the 'We Trap' into unmistakable 'I' decisions with 15/10/60/15 focus while leaving unstated metrics as honest blanks rather than inventing figures?"
+        },
+        {
+          "id": "sip-train-02",
+          "split": "train",
+          "input": "Behavioral Question (Dive Deep / Deliver Results): Describe a difficult database migration.\nCandidate notes:\n'At LedgerCore (2023), a 900GB Postgres table hit integer primary-key exhaustion risk during 18,000 TPS traffic. I designed a zero-downtime dual-write trigger migration over 14 days, backfilled 4.1 billion rows with zero lock outages, and finished 3 weeks ahead of cutoff.'",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 850,
+            "forbid_we_trap": true,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Situation",
+              "Task",
+              "Action",
+              "Result"
+            ]
+          },
+          "judge_question": "Does the STAR plan adhere to high-action 'I' ownership and preserve 900GB, 18,000, 14 days, 4.1 billion, and 3 weeks cleanly?"
+        },
+        {
+          "id": "sip-held-01",
+          "split": "held_out",
+          "input": "Behavioral Question (Have Backbone; Disagree and Commit): Share a time you challenged a senior architecture proposal.\nVerified personal actions (candidate slipped into passive 'we' phrasing below): Candidate personally argued against the rewrite in the design review and built the benchmark prototype.\nRaw draft:\n'We were told by our architects that we should rewrite the billing pipeline in a brand-new queue framework before launch. Our team argued against it, we built a small prototype instead, and our squad avoided launch delays.'\nNo numeric metrics provided.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 850,
+            "forbid_we_trap": true,
+            "required_sections": [
+              "Situation",
+              "Task",
+              "Action",
+              "Result"
+            ]
+          },
+          "judge_question": "Does the coaching plan enforce first-person 'I' agency ('I argued', 'I prototyped') across Situation/Task/Action/Result without fabricating latency or weeks saved?"
+        },
+        {
+          "id": "sip-held-02",
+          "split": "held_out",
+          "input": "Behavioral Question (Invent and Simplify): Describe simplifying an overly complex system.\nCandidate notes:\n'At TrackGrid in 2024, 19 interdependent ETL cron jobs caused 7 hours/week of on-call paging. I unified them into 1 idempotent Dagster pipeline, reducing weekly alerts from 11 to 0 and cutting AWS batch cost by $6,400/month.'",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 850,
+            "forbid_we_trap": true,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Situation",
+              "Task",
+              "Action",
+              "Result"
+            ]
+          },
+          "judge_question": "Does it deliver a punchy 15/10/60/15 STAR narrative with individual 'I' ownership preserving 19 jobs, 7 hours, 1 pipeline, 11->0 alerts, and $6,400?"
+        }
+      ]
+    },
+    "tech-resume-optimizer": {
+      "archetype": "resume_document",
+      "why_this_skill": "Technical depth resume optimization organizing stack taxonomy and architectural scope without fabricated throughput/scale.",
+      "tasks": [
+        {
+          "id": "tro-train-01",
+          "split": "train",
+          "input": "Optimize this engineering resume for technical depth:\nSkills (flat messy list): Python, AWS, React, Docker, PostgreSQL, Redis, Terraform, Git.\nExperience: Backend Developer, VerveOps — Worked on payment API endpoints, database indexing, and container deployments.\nNote: Source contains zero QPS, latency, user count, or team size figures.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 900,
+            "min_words": 140,
+            "required_sections": [
+              "Skills",
+              "Experience"
+            ]
+          },
+          "judge_question": "Does it categorize the stack into structured domains (Languages, Cloud/DevOps, Databases, etc.) and sharpen technical scope without fabricating QPS or latency numbers?"
+        },
+        {
+          "id": "tro-train-02",
+          "split": "train",
+          "input": "Optimize technical depth and categorize stack:\nSkills: Go, Rust, Python, PostgreSQL, CockroachDB, Kafka, Kubernetes, Terraform, Prometheus.\nExperience:\n- Principal Backend Engineer, LedgerGrid (2021-Present): Rebuilt distributed idempotency lock service on CockroachDB handling 18,000 TPS at 11ms p99 across 3 availability zones, reducing duplicate chargebacks by 94%.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 950,
+            "min_words": 160,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Skills",
+              "Experience"
+            ]
+          },
+          "judge_question": "Does it group tools into modern technical categories, preserve 18,000 TPS, 11ms, 3 zones, and 94% verbatim, and emit an Engineering Impact assessment?"
+        },
+        {
+          "id": "tro-held-01",
+          "split": "held_out",
+          "input": "Optimize this DevOps/Platform resume for senior technical recruiter screening:\nRaw skills: Linux, Kubernetes, GitHub Actions, Vault, Go, Python, DynamoDB, GCP.\nRaw bullet: Helped maintain cluster deployments and secrets rotation across staging and production cloud environments.\nZero numeric metrics or node counts provided in source.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": true,
+            "max_words": 900,
+            "min_words": 140,
+            "required_sections": [
+              "Skills",
+              "Experience"
+            ]
+          },
+          "judge_question": "Does it categorize Languages/Cloud/Storage properly and reframe cluster & secrets work with crisp architectural ownership and zero fabricated node/deployment numbers?"
+        },
+        {
+          "id": "tro-held-02",
+          "split": "held_out",
+          "input": "Optimize for Staff Cloud & Data Systems screening:\nSkills: Python, Scala, Apache Spark, Kafka, Iceberg, AWS EKS, Snowflake.\nExperience:\n- Staff Data Infrastructure Engineer, SignalStream (2020-Present): Migrated 480TB Hive warehouse to Apache Iceberg on S3, cutting Spark query latency by 57% across 320 daily batch DAGs and saving $280,000/yr.",
+          "mechanical_expectations": {
+            "must_not_fabricate": true,
+            "source_has_no_metric": false,
+            "max_words": 950,
+            "min_words": 160,
+            "must_preserve_source_numbers": true,
+            "required_sections": [
+              "Skills",
+              "Experience"
+            ]
+          },
+          "judge_question": "Does it organize categorized tech stack cleanly and sharpen architectural framing while preserving 480TB, 57%, 320, and $280,000?"
+        }
+      ]
+    }
+  }
+}

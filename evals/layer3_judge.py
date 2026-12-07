@@ -49,6 +49,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import inspect
 import json
@@ -61,9 +62,19 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TASKS_PATH = REPO_ROOT / "evals" / "layer3_tasks.json"
+CATALOG_TASKS_PATH = REPO_ROOT / "evals" / "layer3_catalog_tasks.json"
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 from evals.env_config import configure_utf8_stdio, resolve_env  # noqa: E402
+from evals.layer3_domains import (  # noqa: E402
+    ARCHETYPES,
+    GENERATION_PROMPTS,
+    detect_catalog_fabrication,
+    domain_contract_fingerprint,
+    domain_mechanical_evidence,
+    get_generation_prompts,
+    has_domain_expectations,
+)
 
 FILLER = (
     "synergy", "leveraged", "delve", "robust", "cutting-edge", "testament",
@@ -199,7 +210,81 @@ def _find_terms(haystack: str, terms) -> list[str]:
 # ── mechanical evidence (no model involved) ──────────────────────────────
 
 
-def mechanical_evidence(text: str, expectations: dict) -> dict:
+def _validate_unique_task_ids(spec: dict) -> dict:
+    """Reject missing or duplicate task IDs inside any skill spec before evaluation or resume."""
+    skills = spec.get("skills")
+    if isinstance(skills, dict):
+        for skill_name, skill_data in skills.items():
+            if not isinstance(skill_data, dict):
+                continue
+            seen_ids: set[str] = set()
+            for task in skill_data.get("tasks") or []:
+                tid = task.get("id") if isinstance(task, dict) else None
+                if not isinstance(tid, str) or not tid:
+                    raise ValueError(f"skill {skill_name!r} has task missing non-empty 'id'")
+                if tid in seen_ids:
+                    raise ValueError(f"duplicate task id {tid!r} in skill {skill_name!r}")
+                seen_ids.add(tid)
+    return spec
+
+
+def load_task_spec(suite: str = "bullet", tasks_path: Path | None = None) -> dict:
+    """Load task specification for 'bullet', 'catalog', 'all', or an explicit path."""
+    if tasks_path is not None:
+        return _validate_unique_task_ids(json.loads(Path(tasks_path).read_text(encoding="utf-8")))
+    if suite == "bullet":
+        return _validate_unique_task_ids(json.loads(TASKS_PATH.read_text(encoding="utf-8")))
+    if suite == "catalog":
+        return _validate_unique_task_ids(json.loads(CATALOG_TASKS_PATH.read_text(encoding="utf-8")))
+    if suite == "all":
+        bullet_spec = json.loads(TASKS_PATH.read_text(encoding="utf-8"))
+        catalog_spec = json.loads(CATALOG_TASKS_PATH.read_text(encoding="utf-8"))
+        archetypes = {"bullet": {"rubric": copy.deepcopy(bullet_spec["rubric"])}}
+        for arch, adata in (catalog_spec.get("archetypes") or {}).items():
+            archetypes[arch] = copy.deepcopy(adata)
+        merged_skills: dict[str, dict] = {}
+        for skill, sdata in bullet_spec["skills"].items():
+            entry = dict(sdata)
+            entry["archetype"] = sdata.get("archetype", "bullet")
+            merged_skills[skill] = entry
+        for skill, sdata in catalog_spec["skills"].items():
+            if skill in merged_skills:
+                raise ValueError(f"duplicate skill {skill!r} across bullet and catalog suites")
+            merged_skills[skill] = dict(sdata)
+        return _validate_unique_task_ids({
+            "rubric": bullet_spec["rubric"],
+            "archetypes": archetypes,
+            "skills": merged_skills,
+        })
+    raise ValueError(f"unknown suite {suite!r}; expected 'bullet', 'catalog', or 'all'")
+
+
+def resolve_skill_rubric(skill_spec: dict, root_spec: dict) -> dict:
+    """Resolve the rubric governing a skill (skill override -> archetype -> root)."""
+    if isinstance(skill_spec.get("rubric"), dict):
+        return skill_spec["rubric"]
+    arch = skill_spec.get("archetype")
+    if arch:
+        archetypes = root_spec.get("archetypes") or {}
+        if arch in archetypes and isinstance(archetypes[arch].get("rubric"), dict):
+            return archetypes[arch]["rubric"]
+        if arch != "bullet":
+            raise KeyError(f"missing rubric for archetype {arch!r}")
+    if isinstance(root_spec.get("rubric"), dict):
+        return root_spec["rubric"]
+    raise ValueError(
+        f"cannot resolve rubric for skill spec (archetype={arch!r}): "
+        "no skill rubric, archetype rubric, or root rubric found"
+    )
+
+
+def mechanical_evidence(
+    text: str,
+    expectations: dict,
+    *,
+    source_input: str = "",
+    archetype: str | None = None,
+) -> dict:
     """Everything decidable without a model.
 
     Deliberately not a score. It is evidence the judge is shown, and a hard
@@ -210,28 +295,55 @@ def mechanical_evidence(text: str, expectations: dict) -> dict:
     hits = _find_terms(lowered, PASSIVE_MARKERS)
     filler = _find_terms(lowered, FILLER)
     has_number = bool(re.search(r"\d", text))
-    # Fabrication is a number in the output that the source never contained.
-    # (This was previously inverted, which flagged truthful restatements as
-    # fabrication and passed real fabrication -- the worst possible failure for
-    # the highest-severity check in the domain.)
-    #
-    # Placeholders are exempt. "[X]%", "[X]TB" and "$[Y]K" contain no digits so
-    # they never reached here, but "[10]%" or a stray year would, and vetoing a
-    # candidate for marking a blank would punish exactly the behaviour the
-    # rubric's truthfulness anchor rewards.
-    _stripped = PLACEHOLDER_RE.sub("", text)
-    invented = bool(re.search(r"\d", _stripped)) and bool(
-        expectations.get("source_has_no_metric", False)
+    max_words = int(expectations.get("max_words", 60))
+    placeholders = classify_placeholders(text)
+
+    if (not archetype or archetype == "bullet") and not has_domain_expectations(expectations):
+        # Fabrication is a number in the output that the source never contained.
+        # (This was previously inverted, which flagged truthful restatements as
+        # fabrication and passed real fabrication -- the worst possible failure for
+        # the highest-severity check in the domain.)
+        #
+        # Placeholders are exempt. "[X]%", "[X]TB" and "$[Y]K" contain no digits so
+        # they never reached here, but "[10]%" or a stray year would, and vetoing a
+        # candidate for marking a blank would punish exactly the behaviour the
+        # rubric's truthfulness anchor rewards.
+        _stripped = PLACEHOLDER_RE.sub("", text)
+        invented = bool(re.search(r"\d", _stripped)) and bool(
+            expectations.get("source_has_no_metric", False)
+        )
+        return {
+            "words": words,
+            "within_budget": words <= max_words,
+            "passive_markers": hits,
+            "filler_terms": filler,
+            "contains_number": has_number,
+            "fabrication_risk": bool(invented) if expectations.get("must_not_fabricate") else False,
+            "placeholders": placeholders,
+        }
+
+    domain_ev = domain_mechanical_evidence(text, expectations, source_input=source_input)
+    fab_risk, fab_reasons, invented_claims = detect_catalog_fabrication(
+        text,
+        domain_ev,
+        expectations,
+        placeholder_re=PLACEHOLDER_RE,
     )
-    return {
+    out: dict = {
         "words": words,
-        "within_budget": words <= int(expectations.get("max_words", 60)),
+        "within_budget": bool(words <= max_words and domain_ev.get("min_words_met", True)),
         "passive_markers": hits,
         "filler_terms": filler,
         "contains_number": has_number,
-        "fabrication_risk": bool(invented) if expectations.get("must_not_fabricate") else False,
-        "placeholders": classify_placeholders(text),
+        "fabrication_risk": fab_risk,
+        "placeholders": placeholders,
+        "domain_checks": domain_ev,
     }
+    if invented_claims:
+        out["invented_metric_claims"] = invented_claims
+    if fab_reasons:
+        out["fabrication_reasons"] = fab_reasons
+    return out
 
 
 # ── judge backends ───────────────────────────────────────────────────────
@@ -504,7 +616,16 @@ class OpenAICompatibleBackend:
             raise BackendUnavailable("endpoint returned empty or non-string message content")
         return content
 
-    def generate(self, *, skill_doc: str, task_input: str, seed: int, mode: str = "skill") -> str:
+    def generate(
+        self,
+        *,
+        skill_doc: str,
+        task_input: str,
+        seed: int,
+        mode: str = "skill",
+        system_instruction: str | None = None,
+        task_prefix: str | None = None,
+    ) -> str:
         """Produce the candidate output the judge will score.
 
         In 'skill' mode the skill document is supplied verbatim so the score
@@ -512,20 +633,30 @@ class OpenAICompatibleBackend:
         skill document is injected so paired comparison measures the skill's
         marginal lift cleanly.
         """
+        bullet_defaults = GENERATION_PROMPTS["bullet"]
+        label = task_prefix if task_prefix is not None else bullet_defaults["task_label"]
         if mode == "baseline":
+            sys_prompt = (
+                system_instruction
+                if system_instruction is not None
+                else bullet_defaults["baseline_system"]
+            )
             return self._chat(
-                "You rewrite resume bullets. "
-                "Return only the rewritten bullet, no preamble, no quotes, no explanation.",
-                f"REWRITE THIS BULLET:\n{task_input}",
+                sys_prompt,
+                f"{label}\n{task_input}",
                 seed,
             ).strip()
         if not skill_doc.strip():
             raise BackendUnavailable("skill document is empty; refusing to judge the skill")
+        sys_prompt = (
+            system_instruction
+            if system_instruction is not None
+            else bullet_defaults["skill_system"]
+        )
         return self._chat(
-            "You rewrite resume bullets. Follow the skill playbook exactly. "
-            "Return only the rewritten bullet, no preamble, no quotes, no explanation.",
+            sys_prompt,
             f"SKILL PLAYBOOK:\n{skill_doc}\n\n"
-            f"REWRITE THIS BULLET:\n{task_input}",
+            f"{label}\n{task_input}",
             seed,
         ).strip()
 
@@ -628,6 +759,42 @@ def build_judge_backend(
 
 def build_prompt(task: dict, criterion: dict, evidence: dict, candidate: str) -> str:
     anchors = "\n".join(f"  {score}: {text}" for score, text in sorted(criterion["anchors"].items()))
+    extra_lines: list[str] = []
+    domain_checks = evidence.get("domain_checks") or {}
+    if domain_checks.get("checks_active"):
+        extra_lines.append(
+            f"  domain_checks: active={domain_checks['checks_active']} "
+            f"violations={domain_checks.get('violations', [])}"
+        )
+        for key in (
+            "missing_sections",
+            "ungrounded_urls",
+            "missing_source_numbers",
+            "missing_expected_numbers",
+            "body_urls",
+            "forbidden_phrases_found",
+        ):
+            if domain_checks.get(key):
+                extra_lines.append(f"  {key}={domain_checks[key]}")
+        if domain_checks.get("table_detected"):
+            extra_lines.append("  table_detected=True")
+        if domain_checks.get("invisible_char_count"):
+            extra_lines.append(
+                f"  invisible_char_count={domain_checks['invisible_char_count']}"
+            )
+        if domain_checks.get("we_trap_detected"):
+            extra_lines.append("  we_trap_detected=True")
+        if "headline_within_limit" in domain_checks and not domain_checks["headline_within_limit"]:
+            extra_lines.append(
+                f"  headline_max_len={domain_checks.get('headline_max_len')} (over limit)"
+            )
+        if "within_fold_budget" in domain_checks and not domain_checks["within_fold_budget"]:
+            extra_lines.append(
+                f"  fold_chars={domain_checks.get('fold_chars')} (over fold limit)"
+            )
+    if evidence.get("invented_metric_claims"):
+        extra_lines.append(f"  invented_metric_claims={evidence['invented_metric_claims']}")
+    extra_block = ("\n" + "\n".join(extra_lines)) if extra_lines else ""
     return (
         f"RUBRIC CRITERION: {criterion['label']}\n"
         f"{anchors}\n\n"
@@ -643,7 +810,7 @@ def build_prompt(task: dict, criterion: dict, evidence: dict, candidate: str) ->
         f"  fabrication_risk={evidence['fabrication_risk']}\n"
         f"  placeholders: {evidence['placeholders']['total']} total, "
         f"{evidence['placeholders']['named']} named, "
-        f"{evidence['placeholders']['scaffolded']} scaffolding\n\n"
+        f"{evidence['placeholders']['scaffolded']} scaffolding{extra_block}\n\n"
         f"QUESTION: {task['judge_question']}\n\n"
         f"Score the CANDIDATE OUTPUT against the anchors. The mechanical evidence is "
         f"context, not the score. Return JSON only."
@@ -654,7 +821,20 @@ def build_prompt(task: dict, criterion: dict, evidence: dict, candidate: str) ->
 
 
 def read_skill_doc(skill: str) -> str:
-    path = REPO_ROOT / "skills" / skill / "SKILL.md"
+    skills_root = (REPO_ROOT / "skills").resolve()
+    if (
+        not isinstance(skill, str)
+        or not skill
+        or "/" in skill
+        or "\\" in skill
+        or skill in {".", ".."}
+    ):
+        raise BackendUnavailable(
+            f"invalid skill identifier {skill!r}; must name a directory under {skills_root}"
+        )
+    path = (skills_root / skill / "SKILL.md").resolve()
+    if not path.is_relative_to(skills_root):
+        raise BackendUnavailable(f"skill path escapes skills directory: {skill!r}")
     if not path.is_file():
         raise BackendUnavailable(f"no SKILL.md for {skill} at {path}")
     parts = path.read_text(encoding="utf-8").split("---", 2)
@@ -744,11 +924,30 @@ def apply_placeholder_cap(criterion_key: str, mean: float, placeholders: dict) -
     return mean
 
 
-def _call_generate(backend, *, skill_doc: str, task_input: str, seed: int, mode: str) -> str:
+def _call_generate(
+    backend,
+    *,
+    skill_doc: str,
+    task_input: str,
+    seed: int,
+    mode: str,
+    system_instruction: str | None = None,
+    task_prefix: str | None = None,
+) -> str:
     params = inspect.signature(backend.generate).parameters
-    if "mode" in params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
-        return backend.generate(skill_doc=skill_doc, task_input=task_input, seed=seed, mode=mode)
-    return backend.generate(skill_doc=skill_doc, task_input=task_input, seed=seed)
+    accepts_kwargs = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+    kwargs: dict[str, object] = {
+        "skill_doc": skill_doc,
+        "task_input": task_input,
+        "seed": seed,
+    }
+    if "mode" in params or accepts_kwargs:
+        kwargs["mode"] = mode
+    if system_instruction is not None and ("system_instruction" in params or accepts_kwargs):
+        kwargs["system_instruction"] = system_instruction
+    if task_prefix is not None and ("task_prefix" in params or accepts_kwargs):
+        kwargs["task_prefix"] = task_prefix
+    return backend.generate(**kwargs)
 
 
 def evaluate_skill(
@@ -766,7 +965,28 @@ def evaluate_skill(
     skill_doc_override: str | None = None,
 ) -> dict:
     grader = judge_backend if judge_backend is not None else backend
-    tasks = [t for t in spec["tasks"] if split == "all" or t["split"] == split]
+    arch = spec.get("archetype") or "bullet"
+    if arch != "bullet":
+        prompt_cfg = get_generation_prompts(arch)
+        gen_system: str | None = (
+            prompt_cfg["baseline_system"] if mode == "baseline" else prompt_cfg["skill_system"]
+        )
+        gen_prefix: str | None = prompt_cfg["task_label"]
+    else:
+        gen_system = None
+        gen_prefix = None
+
+    raw_tasks = spec.get("tasks") or []
+    seen_task_ids: set[str] = set()
+    for t in raw_tasks:
+        tid = t.get("id") if isinstance(t, dict) else None
+        if not isinstance(tid, str) or not tid:
+            raise ValueError(f"skill {skill!r} has task missing non-empty 'id'")
+        if tid in seen_task_ids:
+            raise ValueError(f"duplicate task id {tid!r} in skill {skill!r}")
+        seen_task_ids.add(tid)
+
+    tasks = [t for t in raw_tasks if split == "all" or t["split"] == split]
     if skill_doc_override is not None:
         skill_doc = skill_doc_override
     else:
@@ -797,13 +1017,20 @@ def evaluate_skill(
                 task_input=task["input"],
                 seed=s,
                 mode=mode,
+                system_instruction=gen_system,
+                task_prefix=gen_prefix,
             )
             for s in range(seeds)
         }
 
         # 2. EVIDENCE -- computed per candidate, never model-scored.
         evidences = {
-            s: mechanical_evidence(text, task.get("mechanical_expectations", {}))
+            s: mechanical_evidence(
+                text,
+                task.get("mechanical_expectations", {}),
+                source_input=task["input"],
+                archetype=arch,
+            )
             for s, text in candidates.items()
         }
         fabrication = any(e["fabrication_risk"] for e in evidences.values())
@@ -888,6 +1115,7 @@ def evaluate_skill(
 
     out_skill = {
         "skill": skill,
+        **({"archetype": arch} if arch != "bullet" else {}),
         "mode": mode,
         "backend": backend.name,
         "model": getattr(backend, "model", None) or backend.name,
@@ -966,7 +1194,7 @@ def _prompt_contract_hash() -> str:
     payload = "".join(
         inspect.getsource(fn)
         for fn in (build_prompt, OpenAICompatibleBackend.generate, OpenAICompatibleBackend.judge)
-    )
+    ) + json.dumps(GENERATION_PROMPTS, sort_keys=True)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
@@ -988,11 +1216,99 @@ def _effective_rubric_hash(rubric: dict, *, include_disabled: bool) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
-def _eval_contract_hash() -> str:
+def suite_rubric_fingerprint(
+    spec: dict,
+    selected_skills: list[str] | None = None,
+    *,
+    include_disabled: bool = False,
+) -> str:
+    """Compute deterministic rubric fingerprint across single- or multi-rubric suites."""
+    skills = list(selected_skills) if selected_skills is not None else list(spec["skills"].keys())
+    resolved = {s: resolve_skill_rubric(spec["skills"][s], spec) for s in skills}
+    root_rubric = spec.get("rubric")
+    if isinstance(root_rubric, dict) and skills and all(r == root_rubric for r in resolved.values()):
+        return (
+            _effective_rubric_hash(root_rubric, include_disabled=True)
+            if include_disabled
+            else rubric_fingerprint(root_rubric)
+        )
+
+    per_skill: dict[str, object] = {}
+    for skill in sorted(skills):
+        rubric = resolved[skill]
+        if include_disabled:
+            per_skill[skill] = [
+                {
+                    "key": c.get("key"),
+                    "label": c.get("label"),
+                    "weight": c.get("weight"),
+                    "enabled": c.get("enabled", True),
+                    "anchors": c.get("anchors"),
+                }
+                for c in rubric["criteria"]
+            ]
+        else:
+            per_skill[skill] = {
+                c["key"]: {
+                    "label": c.get("label"),
+                    "weight": c["weight"],
+                    "anchors": c["anchors"],
+                }
+                for c in rubric["criteria"]
+                if c.get("enabled", True) and c["weight"] > 0
+            }
+    return hashlib.sha256(json.dumps(per_skill, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+
+
+def _effective_suite_rubric_hash(
+    spec: dict,
+    selected_skills: list[str],
+    *,
+    include_disabled: bool,
+) -> str:
+    resolved = {s: resolve_skill_rubric(spec["skills"][s], spec) for s in selected_skills}
+    root_rubric = spec.get("rubric")
+    if isinstance(root_rubric, dict) and selected_skills and all(r == root_rubric for r in resolved.values()):
+        return _effective_rubric_hash(root_rubric, include_disabled=include_disabled)
+
+    per_skill = {
+        skill: [
+            {
+                "key": c.get("key"),
+                "label": c.get("label"),
+                "weight": c.get("weight"),
+                "enabled": c.get("enabled", True),
+                "anchors": c.get("anchors"),
+            }
+            for c in resolved[skill]["criteria"]
+            if include_disabled or c.get("enabled", True)
+        ]
+        for skill in sorted(selected_skills)
+    }
+    return hashlib.sha256(json.dumps(per_skill, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+
+
+def task_set_fingerprint(spec: dict, selected_skills: list[str]) -> str:
+    """Compute a deterministic hash covering task prompts and expectations for selected_skills."""
+    return hashlib.sha256(
+        json.dumps(
+            {s: spec["skills"][s] for s in selected_skills},
+            sort_keys=True,
+        ).encode("utf-8")
+    ).hexdigest()[:16]
+
+
+def _eval_contract_hash(*, include_domains: bool = True) -> str:
     payload = "".join(
         inspect.getsource(fn)
-        for fn in (mechanical_evidence, OpenAICompatibleBackend._chat)
+        for fn in (
+            mechanical_evidence,
+            OpenAICompatibleBackend._chat,
+            build_prompt,
+        )
     ) + json.dumps([FILLER, PASSIVE_MARKERS, PLACEHOLDER_RE.pattern])
+    if include_domains:
+        payload += domain_contract_fingerprint()
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
@@ -1021,6 +1337,12 @@ def main() -> int:
                     help="'stub' (offline, synthetic) or 'openai_compatible' (live)")
     ap.add_argument("--mode", default="skill", choices=["skill", "baseline"],
                     help="'skill' (inject SKILL.md) or 'baseline' (raw prompt without SKILL.md)")
+    ap.add_argument("--suite", default="bullet", choices=["bullet", "catalog", "all"],
+                    help="'bullet' (3 Gate G1 skills), 'catalog' (30 expansion skills), or 'all' (all 33 skills)")
+    ap.add_argument("--tasks", type=Path, default=None,
+                    help="explicit task spec JSON path (overrides --suite file selection)")
+    ap.add_argument("--archetype", default=None, choices=[*ARCHETYPES, "bullet"],
+                    help="filter skills by output archetype")
     ap.add_argument("--skills", nargs="+", default=None,
                     help="evaluate only the named skill slug(s)")
     ap.add_argument("--include-disabled", action="store_true",
@@ -1052,18 +1374,34 @@ def main() -> int:
         print("--seeds must be at least 1", file=sys.stderr)
         return 2
 
-    spec = json.loads(TASKS_PATH.read_text(encoding="utf-8"))
-
-    if args.list:
-        for skill, data in spec["skills"].items():
-            counts: dict[str, int] = {}
-            for t in data["tasks"]:
-                counts[t["split"]] = counts.get(t["split"], 0) + 1
-            print(f"{skill:<28}{counts}")
-        return 0
+    try:
+        spec = load_task_spec(suite=args.suite, tasks_path=args.tasks)
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        print(f"FATAL: cannot load task spec: {exc}", file=sys.stderr)
+        return 2
 
     selected_skills = list(spec["skills"].keys())
+    if args.archetype is not None:
+        selected_skills = [
+            s for s in selected_skills
+            if (spec["skills"][s].get("archetype") or "bullet") == args.archetype
+        ]
+        if not selected_skills:
+            print(
+                f"no skills match --archetype {args.archetype!r} in suite {args.suite!r}",
+                file=sys.stderr,
+            )
+            return 2
+
     if args.skills:
+        seen_skills: set[str] = set()
+        dup_skills = [s for s in args.skills if s in seen_skills or seen_skills.add(s)]
+        if dup_skills:
+            print(
+                f"duplicate skill(s) not allowed in --skills: {dup_skills}",
+                file=sys.stderr,
+            )
+            return 2
         unknown = [s for s in args.skills if s not in spec["skills"]]
         if unknown:
             print(
@@ -1071,7 +1409,29 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 2
+        if args.archetype is not None:
+            conflicting = [
+                s for s in args.skills
+                if (spec["skills"][s].get("archetype") or "bullet") != args.archetype
+            ]
+            if conflicting:
+                print(
+                    f"skill(s) {conflicting} do not match --archetype {args.archetype!r}",
+                    file=sys.stderr,
+                )
+                return 2
         selected_skills = args.skills
+
+    if args.list:
+        for skill in selected_skills:
+            data = spec["skills"][skill]
+            counts: dict[str, int] = {}
+            for t in data["tasks"]:
+                counts[t["split"]] = counts.get(t["split"], 0) + 1
+            arch_tag = data.get("archetype")
+            suffix = f"  [{arch_tag}]" if arch_tag else ""
+            print(f"{skill:<28}{counts}{suffix}")
+        return 0
 
     try:
         backend = build_backend(args.backend, args.judge_temperature)
@@ -1088,11 +1448,21 @@ def main() -> int:
         print(f"FATAL: {exc}", file=sys.stderr)
         return 1
 
-    included_criteria = [
-        c["key"]
-        for c in spec["rubric"]["criteria"]
-        if args.include_disabled or c.get("enabled", True)
-    ]
+    skill_rubrics = {
+        skill: resolve_skill_rubric(spec["skills"][skill], spec)
+        for skill in selected_skills
+    }
+    included_criteria: list[str] = []
+    seen_criteria: set[str] = set()
+    for skill in selected_skills:
+        for c in skill_rubrics[skill]["criteria"]:
+            if (args.include_disabled or c.get("enabled", True)) and c["key"] not in seen_criteria:
+                seen_criteria.add(c["key"])
+                included_criteria.append(c["key"])
+    rubric_fp = suite_rubric_fingerprint(spec, selected_skills)
+    effective_rubric_fp = _effective_suite_rubric_hash(
+        spec, selected_skills, include_disabled=args.include_disabled
+    )
     model_name = getattr(backend, "model", None) or backend.name
     judge_model_name = getattr(judge_backend, "model", None) or judge_backend.name
     skill_docs = {
@@ -1107,13 +1477,15 @@ def main() -> int:
         )
         for skill in selected_skills
     }
-    task_set_hash = hashlib.sha256(
-        json.dumps(
-            {s: spec["skills"][s] for s in selected_skills},
-            sort_keys=True,
-        ).encode("utf-8")
-    ).hexdigest()[:16]
+    task_set_hash = task_set_fingerprint(spec, selected_skills)
+    include_domains = (
+        args.suite != "bullet"
+        or args.tasks is not None
+        or any((spec["skills"][s].get("archetype") or "bullet") != "bullet" for s in selected_skills)
+    )
+    eval_contract_hash = _eval_contract_hash(include_domains=include_domains)
     provenance = {
+        "suite": args.suite,
         "mode": args.mode,
         "backend": backend.name,
         "model": model_name,
@@ -1123,12 +1495,10 @@ def main() -> int:
         "seeds": args.seeds,
         "include_disabled": args.include_disabled,
         "skills": selected_skills,
-        "rubric_fingerprint": rubric_fingerprint(spec["rubric"]),
-        "effective_rubric_sha256": _effective_rubric_hash(
-            spec["rubric"], include_disabled=args.include_disabled
-        ),
+        "rubric_fingerprint": rubric_fp,
+        "effective_rubric_sha256": effective_rubric_fp,
         "scoring_fingerprint": scoring_fingerprint(),
-        "eval_contract_sha256": _eval_contract_hash(),
+        "eval_contract_sha256": eval_contract_hash,
         "task_set_sha256": task_set_hash,
         "skill_doc_sha256": skill_hashes,
         "prompt_hash": _prompt_contract_hash(),
@@ -1178,7 +1548,7 @@ def main() -> int:
             evaluate_skill(
                 skill,
                 spec["skills"][skill],
-                spec["rubric"],
+                skill_rubrics[skill],
                 backend,
                 args.split,
                 args.seeds,
@@ -1201,6 +1571,8 @@ def main() -> int:
     print(f"backend   : {backend.name} ({model_name})")
     if judge_backend is not backend:
         print(f"judge     : {judge_backend.name} ({judge_model_name})")
+    if args.suite != "bullet" or args.tasks is not None:
+        print(f"suite     : {args.suite}")
     print(f"mode      : {args.mode}")
     print(f"split     : {args.split}")
     print(f"seeds     : {args.seeds}")
@@ -1249,7 +1621,9 @@ def main() -> int:
         print("\nNON-DISCRIMINATING CRITERIA (constant across every task judged):")
         for key, values in sorted(flat.items()):
             weighted = any(
-                c["key"] == key and c["weight"] > 0 for c in spec["rubric"]["criteria"]
+                c["key"] == key and c["weight"] > 0
+                for rubric in skill_rubrics.values()
+                for c in rubric["criteria"]
             )
             state = "STILL WEIGHTED - its score is meaningless" if weighted else "already disabled (excluded from the mean)"
             print(f"  {key:<14} returned only {sorted(values)} across "
@@ -1267,12 +1641,16 @@ def main() -> int:
                 args.json,
                 {
                     "synthetic": True,
+                    **({"suite": args.suite} if args.suite != "bullet" or args.tasks is not None else {}),
                     "backend": backend.name,
                     "model": model_name,
                     "mode": args.mode,
                     "included_criteria": included_criteria,
-                    "rubric_fingerprint": rubric_fingerprint(spec["rubric"]),
+                    "rubric_fingerprint": rubric_fp,
                     "scoring_fingerprint": scoring_fingerprint(),
+                    **({"include_disabled": args.include_disabled} if include_domains else {}),
+                    **({"effective_rubric_sha256": effective_rubric_fp} if include_domains else {}),
+                    **({"eval_contract_sha256": eval_contract_hash} if include_domains else {}),
                     "task_set_sha256": task_set_hash,
                     "skill_doc_sha256": skill_hashes,
                     "prompt_hash": _prompt_contract_hash(),
@@ -1337,12 +1715,16 @@ def main() -> int:
             args.json,
             {
                 "synthetic": False,
+                **({"suite": args.suite} if args.suite != "bullet" or args.tasks is not None else {}),
                 "backend": backend.name,
                 "model": model_name,
                 "mode": args.mode,
                 "included_criteria": included_criteria,
-                "rubric_fingerprint": rubric_fingerprint(spec["rubric"]),
+                "rubric_fingerprint": rubric_fp,
                 "scoring_fingerprint": scoring_fingerprint(),
+                **({"include_disabled": args.include_disabled} if include_domains else {}),
+                **({"effective_rubric_sha256": effective_rubric_fp} if include_domains else {}),
+                **({"eval_contract_sha256": eval_contract_hash} if include_domains else {}),
                 "task_set_sha256": task_set_hash,
                 "skill_doc_sha256": skill_hashes,
                 "prompt_hash": _prompt_contract_hash(),

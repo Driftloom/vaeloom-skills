@@ -21,10 +21,10 @@ a rubric two judges disagree about is a finding to act on, not a build failure.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import http.client
+import inspect
 import json
-import os
-import re
 import statistics as st
 import sys
 import time
@@ -39,11 +39,16 @@ if str(ROOT / "evals") not in sys.path:
     sys.path.insert(0, str(ROOT / "evals"))
 from evals.env_config import configure_utf8_stdio, resolve_env  # noqa: E402
 from evals.layer3_judge import (  # noqa: E402
+    _effective_rubric_hash,
     _extract_json_dict,
     apply_placeholder_cap,
     build_prompt,
     classify_placeholders,
+    load_task_spec,
     mechanical_evidence,
+    resolve_skill_rubric,
+    suite_rubric_fingerprint,
+    task_set_fingerprint,
 )
 
 DEFAULT_SECOND_BASE_URL = "https://api.groq.com/openai/v1"
@@ -102,8 +107,20 @@ class SecondJudge:
         self.key = api_key
         self.calls = 0
 
-    def score(self, criterion: dict, task: dict, candidate: str) -> int:
-        ev = mechanical_evidence(candidate, task.get("mechanical_expectations", {}))
+    def score(
+        self,
+        criterion: dict,
+        task: dict,
+        candidate: str,
+        *,
+        archetype: str | None = None,
+    ) -> int:
+        ev = mechanical_evidence(
+            candidate,
+            task.get("mechanical_expectations", {}),
+            source_input=task.get("input", ""),
+            archetype=archetype,
+        )
         prompt = build_prompt(task, criterion, ev, candidate)
         body = json.dumps({
             "model": self.model,
@@ -174,7 +191,15 @@ class SecondJudge:
         return max(0, min(10, int(round(float(raw_score)))))
 
 
-def provenance_problem(report: dict, rubric: dict, report_name: str) -> str | None:
+def provenance_problem(
+    report: dict,
+    rubric_or_spec: dict,
+    report_name: str,
+    *,
+    selected_skills: list[str] | None = None,
+    require_task_set_sha256: bool = False,
+    require_eval_contract_sha256: bool = False,
+) -> str | None:
     """Why this report may not be compared against a fresh judgement, or None.
 
     Two independent questions, and they fail independently.
@@ -196,9 +221,54 @@ def provenance_problem(report: dict, rubric: dict, report_name: str) -> str | No
     without credentials and without spending a call, which is the only way to
     test the accept case at all.
     """
-    from evals.layer3_judge import rubric_fingerprint, scoring_fingerprint
+    from evals.layer3_judge import (
+        _effective_suite_rubric_hash,
+        _eval_contract_hash,
+        rubric_fingerprint,
+        scoring_fingerprint,
+    )
 
-    current = rubric_fingerprint(rubric)
+    skills_in_spec: list[str] | None = None
+    if "skills" in rubric_or_spec:
+        if selected_skills is not None:
+            skills = selected_skills
+        else:
+            report_skills = [r["skill"] for r in report.get("results", []) if "skill" in r]
+            skills = report_skills if report_skills else list(rubric_or_spec["skills"].keys())
+        unknown = [s for s in skills if s not in rubric_or_spec["skills"]]
+        if unknown:
+            return (
+                f"{report_name} contains skill(s) {unknown} not present in the loaded task spec; "
+                "pass matching --suite ('bullet', 'catalog', or 'all') or --tasks."
+            )
+        for skill_name in skills:
+            seen_tids: set[str] = set()
+            for task in rubric_or_spec["skills"][skill_name].get("tasks", []):
+                tid = task.get("id") if isinstance(task, dict) else None
+                if not isinstance(tid, str) or not tid:
+                    return f"loaded task spec has task missing non-empty ID in skill {skill_name!r}."
+                if tid in seen_tids:
+                    return f"loaded task spec contains duplicate task ID {tid!r} in skill {skill_name!r}."
+                seen_tids.add(tid)
+        missing_task_ids: list[str] = []
+        for result in report.get("results", []):
+            skill_name = result.get("skill")
+            if skill_name not in rubric_or_spec["skills"]:
+                continue
+            valid_ids = {t["id"] for t in rubric_or_spec["skills"][skill_name].get("tasks", [])}
+            for task_entry in result.get("tasks", []):
+                tid = task_entry.get("id")
+                if tid not in valid_ids:
+                    missing_task_ids.append(f"{skill_name}:{tid}")
+        if missing_task_ids:
+            return (
+                f"{report_name} references unknown task ID(s) {missing_task_ids} missing from the "
+                "loaded task spec; pass matching --suite or --tasks."
+            )
+        skills_in_spec = skills
+        current = suite_rubric_fingerprint(rubric_or_spec, skills)
+    else:
+        current = rubric_fingerprint(rubric_or_spec)
     recorded = report.get("rubric_fingerprint")
     if recorded is None:
         return (f"{report_name} records no rubric_fingerprint, so it "
@@ -229,6 +299,134 @@ def provenance_problem(report: dict, rubric: dict, report_name: str) -> str | No
                 "matches; what moved is the code that caps and classifies. "
                 "Comparing them would measure the policy change, not judge "
                 "agreement. Re-generate the report first.")
+
+    if skills_in_spec is not None:
+        suite_val = report.get("suite")
+        require_task_hash = require_task_set_sha256 or suite_val in {"catalog", "all"}
+        recorded_task_set = report.get("task_set_sha256")
+        if recorded_task_set is None:
+            if require_task_hash:
+                return (
+                    f"{report_name} records no task_set_sha256, so its source prompts and "
+                    "expectations cannot be verified against the loaded task spec."
+                )
+        else:
+            current_task_set = task_set_fingerprint(rubric_or_spec, skills_in_spec)
+            if recorded_task_set != current_task_set:
+                ids_by_skill = {
+                    r["skill"]: {
+                        t.get("id") for t in r.get("tasks", [])
+                    }
+                    for r in report.get("results", [])
+                    if isinstance(r, dict) and "skill" in r
+                }
+                judged_subset = {
+                    s: {
+                        "tasks": [
+                            t for t in rubric_or_spec["skills"][s].get("tasks", [])
+                            if t.get("id") in ids_by_skill.get(s, set())
+                        ]
+                    }
+                    for s in skills_in_spec
+                }
+                judged_subset_hash = hashlib.sha256(
+                    json.dumps(judged_subset, sort_keys=True).encode("utf-8")
+                ).hexdigest()[:16]
+                legacy_g1_ok = (
+                    not require_task_hash
+                    and suite_val in (None, "bullet")
+                    and recorded_task_set == "0b5fbac6e61c3f6c"
+                    and set(skills_in_spec) == {"resume-bullet-writer", "resume-quantifier"}
+                    and judged_subset_hash == "c825fb1d06500edb"
+                )
+                if not legacy_g1_ok:
+                    return (
+                        f"{report_name} was generated against task set {recorded_task_set}, "
+                        f"but the loaded task spec computes {current_task_set}.\n"
+                        "       Comparing against changed task inputs/expectations would measure "
+                        "task drift rather than judge agreement. Re-generate or pass matching --tasks."
+                    )
+
+        has_recorded_eff_rubric = "effective_rubric_sha256" in report
+        enforce_eff_rubric = (
+            require_eval_contract_sha256
+            or suite_val in {"catalog", "all"}
+            or has_recorded_eff_rubric
+        )
+        if enforce_eff_rubric:
+            recorded_eff_rubric = report.get("effective_rubric_sha256")
+            if isinstance(report.get("include_disabled"), bool):
+                include_disabled = report["include_disabled"]
+            else:
+                include_disabled = False
+                for r in report.get("results", []):
+                    if not isinstance(r, dict):
+                        continue
+                    r_skill = r.get("skill")
+                    if r_skill not in rubric_or_spec["skills"]:
+                        continue
+                    skill_disabled_keys = {
+                        c["key"]
+                        for c in resolve_skill_rubric(
+                            rubric_or_spec["skills"][r_skill], rubric_or_spec
+                        )["criteria"]
+                        if not c.get("enabled", True)
+                    }
+                    if not skill_disabled_keys:
+                        continue
+                    skill_recorded_keys = set(r.get("included_criteria", []))
+                    for t in r.get("tasks", []):
+                        if isinstance(t, dict) and isinstance(t.get("criteria"), dict):
+                            skill_recorded_keys.update(t["criteria"].keys())
+                    if skill_recorded_keys & skill_disabled_keys:
+                        include_disabled = True
+                        break
+            current_eff_rubric = _effective_suite_rubric_hash(
+                rubric_or_spec,
+                skills_in_spec,
+                include_disabled=include_disabled,
+            )
+            if recorded_eff_rubric is None:
+                return (
+                    f"{report_name} records no effective_rubric_sha256, so prompt-visible "
+                    "criterion labels and enabled state cannot be verified against the loaded spec."
+                )
+            if recorded_eff_rubric != current_eff_rubric:
+                return (
+                    f"{report_name} records effective rubric {recorded_eff_rubric}, "
+                    f"but the loaded spec computes {current_eff_rubric} (label, weight, enabled, or anchor changed)."
+                )
+
+        has_recorded_eval_contract = "eval_contract_sha256" in report
+        include_domains = (
+            require_eval_contract_sha256
+            or suite_val in {"catalog", "all"}
+            or has_recorded_eval_contract
+            or any(
+                (rubric_or_spec["skills"][s].get("archetype") or "bullet") != "bullet"
+                for s in skills_in_spec
+            )
+        )
+        enforce_eval_contract = (
+            require_eval_contract_sha256
+            or suite_val in {"catalog", "all"}
+            or has_recorded_eval_contract
+        )
+        if enforce_eval_contract:
+            recorded_contract = report.get("eval_contract_sha256")
+            current_contract = _eval_contract_hash(include_domains=include_domains)
+            if recorded_contract is None:
+                return (
+                    f"{report_name} records no eval_contract_sha256, so its domain verifier "
+                    "contract cannot be verified against the current code."
+                )
+            if recorded_contract != current_contract:
+                return (
+                    f"{report_name} was generated under evaluation contract {recorded_contract}, "
+                    f"but the current verifier computes {current_contract}.\n"
+                    "       Comparing against changed domain detectors would measure verifier drift "
+                    "rather than judge agreement. Re-generate the report first."
+                )
     return None
 
 
@@ -236,6 +434,10 @@ def main() -> int:
     configure_utf8_stdio()
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--report", type=Path, default=ROOT / "layer3-live-s3.json")
+    ap.add_argument("--suite", default=None, choices=["bullet", "catalog", "all"],
+                    help="task suite ('bullet', 'catalog', or 'all'); auto-detected from report when omitted")
+    ap.add_argument("--tasks", type=Path, default=None,
+                    help="explicit task spec JSON path (overrides --suite file selection)")
     ap.add_argument("--out", "--json", dest="out", type=Path, default=None,
                     help="write the agreement result as JSON")
     ap.add_argument("--second-base-url", default=None,
@@ -245,13 +447,22 @@ def main() -> int:
     args = ap.parse_args()
 
     report = json.loads(args.report.read_text(encoding="utf-8"))
-    spec = json.loads((ROOT / "evals" / "layer3_tasks.json").read_text(encoding="utf-8"))
-    rubric = spec["rubric"]
-    active = [c for c in rubric["criteria"] if c.get("enabled", True) and c["weight"] > 0]
+    suite = args.suite or report.get("suite", "bullet")
+    try:
+        spec = load_task_spec(suite=suite, tasks_path=args.tasks)
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        print(f"FATAL: cannot load task spec: {exc}", file=sys.stderr)
+        return 2
 
     # Validate report provenance BEFORE resolving credentials so stale reports
     # fail deterministically with exit 2 even on credential-free cold clones.
-    problem = provenance_problem(report, rubric, args.report.name)
+    problem = provenance_problem(
+        report,
+        spec,
+        args.report.name,
+        require_task_set_sha256=(args.tasks is not None or suite in {"catalog", "all"}),
+        require_eval_contract_sha256=(args.tasks is not None or suite in {"catalog", "all"}),
+    )
     if problem is not None:
         print(f"FATAL: {problem}", file=sys.stderr)
         return 2
@@ -261,10 +472,19 @@ def main() -> int:
         second_base_url=args.second_base_url,
     )
     judge = SecondJudge(cfg["model"], cfg["base_url"], cfg["api_key"])
+    score_params = inspect.signature(judge.score).parameters
+    accepts_archetype = "archetype" in score_params or any(
+        p.kind == inspect.Parameter.VAR_KEYWORD for p in score_params.values()
+    )
 
     pairs: list[dict] = []
     for result in report.get("results", []):
-        meta = {t["id"]: t for t in spec["skills"][result["skill"]]["tasks"]}
+        skill_data = spec["skills"][result["skill"]]
+        rubric = resolve_skill_rubric(skill_data, spec)
+        rubric_fp = _effective_rubric_hash(rubric, include_disabled=False)
+        active = [c for c in rubric["criteria"] if c.get("enabled", True) and c["weight"] > 0]
+        arch = skill_data.get("archetype") or result.get("archetype") or "bullet"
+        meta = {t["id"]: t for t in skill_data["tasks"]}
         for t in result.get("tasks", []):
             task = meta[t["id"]]
             candidate = t["candidates"]["0"]
@@ -273,11 +493,17 @@ def main() -> int:
                 if c["key"] not in t.get("criteria", {}):
                     continue
                 primary_raw = t["criteria"][c["key"]]["samples"][0]
-                second_raw = judge.score(c, task, candidate)
+                if accepts_archetype and arch != "bullet":
+                    second_raw = judge.score(c, task, candidate, archetype=arch)
+                else:
+                    second_raw = judge.score(c, task, candidate)
                 primary_capped = apply_placeholder_cap(c["key"], primary_raw, seed0_placeholders)
                 second_capped = apply_placeholder_cap(c["key"], second_raw, seed0_placeholders)
                 pairs.append({
                     "skill": result["skill"],
+                    "archetype": arch,
+                    "rubric": arch,
+                    "rubric_fingerprint": rubric_fp,
                     "task": t["id"],
                     "criterion": c["key"],
                     "primary": primary_raw,
@@ -294,13 +520,24 @@ def main() -> int:
     exact = sum(1 for p in pairs if p["primary"] == p["second"])
     post_cap_deltas = [abs(p["primary_capped"] - p["second_capped"]) for p in pairs]
     post_cap_exact = sum(1 for p in pairs if p["primary_capped"] == p["second_capped"])
+    distinct_fps = {p["rubric_fingerprint"] for p in pairs}
+    multi_rubric = len(distinct_fps) > 1
+    arch_to_fps: dict[str, set[str]] = {}
+    for p in pairs:
+        arch_to_fps.setdefault(p["archetype"], set()).add(p["rubric_fingerprint"])
     per_criterion: dict[str, list[int]] = {}
     post_cap_per_criterion: dict[str, list[float]] = {}
     for p in pairs:
-        per_criterion.setdefault(p["criterion"], []).append(
+        if not multi_rubric:
+            group_key = p["criterion"]
+        elif len(arch_to_fps[p["archetype"]]) > 1:
+            group_key = f"{p['archetype']}[{p['rubric_fingerprint'][:6]}]:{p['criterion']}"
+        else:
+            group_key = f"{p['archetype']}:{p['criterion']}"
+        per_criterion.setdefault(group_key, []).append(
             abs(p["primary"] - p["second"])
         )
-        post_cap_per_criterion.setdefault(p["criterion"], []).append(
+        post_cap_per_criterion.setdefault(group_key, []).append(
             abs(p["primary_capped"] - p["second_capped"])
         )
 

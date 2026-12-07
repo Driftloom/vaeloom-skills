@@ -41,6 +41,10 @@ jobs:
         run: |
           python evals/layer3_judge.py --backend stub --split held_out --seeds 3
 
+      - name: Verify the 30-skill catalog Layer 3 harness executes end to end (synthetic)
+        run: |
+          python evals/layer3_judge.py --suite catalog --backend stub --split held_out --seeds 3
+
       - name: Verify the variance analyser runs against the shipped live reports
         # The live reports are committed, so the signal-vs-noise conclusions in
         # docs/layer3-judging.md must stay reproducible. This asserts the
