@@ -1256,18 +1256,16 @@ def task_set_fingerprint(spec: dict, selected_skills: list[str]) -> str:
     ).hexdigest()[:16]
 
 
-def _eval_contract_hash() -> str:
-    payload = (
-        "".join(
-            inspect.getsource(fn)
-            for fn in (
-                mechanical_evidence,
-                OpenAICompatibleBackend._chat,
-            )
+def _eval_contract_hash(*, include_domains: bool = True) -> str:
+    payload = "".join(
+        inspect.getsource(fn)
+        for fn in (
+            mechanical_evidence,
+            OpenAICompatibleBackend._chat,
         )
-        + domain_contract_fingerprint()
-        + json.dumps([FILLER, PASSIVE_MARKERS, PLACEHOLDER_RE.pattern])
-    )
+    ) + json.dumps([FILLER, PASSIVE_MARKERS, PLACEHOLDER_RE.pattern])
+    if include_domains:
+        payload += domain_contract_fingerprint()
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
@@ -1353,6 +1351,14 @@ def main() -> int:
             return 2
 
     if args.skills:
+        seen_skills: set[str] = set()
+        dup_skills = [s for s in args.skills if s in seen_skills or seen_skills.add(s)]
+        if dup_skills:
+            print(
+                f"duplicate skill(s) not allowed in --skills: {dup_skills}",
+                file=sys.stderr,
+            )
+            return 2
         unknown = [s for s in args.skills if s not in spec["skills"]]
         if unknown:
             print(
@@ -1429,6 +1435,12 @@ def main() -> int:
         for skill in selected_skills
     }
     task_set_hash = task_set_fingerprint(spec, selected_skills)
+    include_domains = (
+        args.suite != "bullet"
+        or args.tasks is not None
+        or any((spec["skills"][s].get("archetype") or "bullet") != "bullet" for s in selected_skills)
+    )
+    eval_contract_hash = _eval_contract_hash(include_domains=include_domains)
     provenance = {
         "suite": args.suite,
         "mode": args.mode,
@@ -1443,7 +1455,7 @@ def main() -> int:
         "rubric_fingerprint": rubric_fp,
         "effective_rubric_sha256": effective_rubric_fp,
         "scoring_fingerprint": scoring_fingerprint(),
-        "eval_contract_sha256": _eval_contract_hash(),
+        "eval_contract_sha256": eval_contract_hash,
         "task_set_sha256": task_set_hash,
         "skill_doc_sha256": skill_hashes,
         "prompt_hash": _prompt_contract_hash(),
@@ -1664,6 +1676,7 @@ def main() -> int:
                 "included_criteria": included_criteria,
                 "rubric_fingerprint": rubric_fp,
                 "scoring_fingerprint": scoring_fingerprint(),
+                **({"eval_contract_sha256": eval_contract_hash} if include_domains else {}),
                 "task_set_sha256": task_set_hash,
                 "skill_doc_sha256": skill_hashes,
                 "prompt_hash": _prompt_contract_hash(),

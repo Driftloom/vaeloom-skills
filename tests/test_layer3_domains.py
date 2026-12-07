@@ -1093,6 +1093,7 @@ def test_interjudge_catalog_provenance_and_domain_mechanical_evidence(tmp_path: 
         "suite": "catalog",
         "rubric_fingerprint": judge.suite_rubric_fingerprint(catalog_spec, selected),
         "scoring_fingerprint": judge.scoring_fingerprint(),
+        "eval_contract_sha256": judge._eval_contract_hash(include_domains=True),
         "task_set_sha256": judge.task_set_fingerprint(catalog_spec, selected),
         "results": [{
             "skill": "cold-email-writer",
@@ -1434,15 +1435,18 @@ def test_bullet_generate_prompts_and_eval_contract_hash_single_source_of_truth(
     assert seen_payloads[1]["messages"][0]["content"] == expected_bullet["baseline_system"]
     assert seen_payloads[1]["messages"][1]["content"] == f"{expected_bullet['task_label']}\nOwned API cache."
 
-    # _eval_contract_hash() must be deterministic when unchanged and move on domain regex updates.
-    before = judge._eval_contract_hash()
-    assert judge._eval_contract_hash() == before
+    # _eval_contract_hash(include_domains=False) isolates bullet checkpoints from catalog changes,
+    # while include_domains=True detects domain regex updates.
+    bullet_before = judge._eval_contract_hash(include_domains=False)
+    before = judge._eval_contract_hash(include_domains=True)
+    assert judge._eval_contract_hash(include_domains=True) == before
     monkeypatch.setattr(
         live_domains,
         "_INVENTED_METRIC_CLAIM_RE",
         re.compile(live_domains._INVENTED_METRIC_CLAIM_RE.pattern + r"|\b0\b"),
     )
-    after = judge._eval_contract_hash()
+    assert judge._eval_contract_hash(include_domains=False) == bullet_before
+    after = judge._eval_contract_hash(include_domains=True)
     assert after != before
 
 
@@ -1463,6 +1467,7 @@ def test_interjudge_validates_task_set_sha256_task_ids_and_separates_rubric_stat
         "suite": "catalog",
         "rubric_fingerprint": judge.suite_rubric_fingerprint(catalog_spec, selected),
         "scoring_fingerprint": judge.scoring_fingerprint(),
+        "eval_contract_sha256": judge._eval_contract_hash(include_domains=True),
         "task_set_sha256": judge.task_set_fingerprint(catalog_spec, selected),
         "results": [
             {
@@ -1502,6 +1507,13 @@ def test_interjudge_validates_task_set_sha256_task_ids_and_separates_rubric_stat
     assert "task set" in ij.provenance_problem(
         dict(multi_report, task_set_sha256="deadbeefdeadbeef"), catalog_spec, "m.json"
     ).lower()
+    assert "evaluation contract" in ij.provenance_problem(
+        dict(multi_report, eval_contract_sha256="deadbeefdeadbeef"), catalog_spec, "m.json"
+    ).lower()
+    no_contract = {k: v for k, v in multi_report.items() if k != "eval_contract_sha256"}
+    assert "eval_contract_sha256" in ij.provenance_problem(
+        no_contract, catalog_spec, "m.json", require_eval_contract_sha256=True
+    )
     no_hash = {k: v for k, v in multi_report.items() if k != "task_set_sha256"}
     assert "task_set_sha256" in ij.provenance_problem(
         no_hash, catalog_spec, "m.json", require_task_set_sha256=True
@@ -1509,6 +1521,13 @@ def test_interjudge_validates_task_set_sha256_task_ids_and_separates_rubric_stat
     bad_task_id_report = copy.deepcopy(multi_report)
     bad_task_id_report["results"][0]["tasks"][0]["id"] = "nonexistent-task-id"
     assert "unknown task id" in ij.provenance_problem(bad_task_id_report, catalog_spec, "m.json").lower()
+
+    # Legacy default bullet report (layer3-live-s3.json) remains valid under default --suite bullet.
+    s3_path = REPO_ROOT / "layer3-live-s3.json"
+    if s3_path.is_file():
+        s3_report = json.loads(s3_path.read_text(encoding="utf-8"))
+        bullet_spec = judge.load_task_spec("bullet")
+        assert ij.provenance_problem(s3_report, bullet_spec, "layer3-live-s3.json") is None
 
     # Multi-archetype stats must group constraint_and_impact by archetype rather than pooling mismatched anchors.
     rpt_path = tmp_path / "multi_ij.json"
@@ -1532,3 +1551,158 @@ def test_interjudge_validates_task_set_sha256_task_ids_and_separates_rubric_stat
     assert per_crit["cover_letter:constraint_and_impact"] == 10.0
     assert per_crit["short_outreach:constraint_and_impact"] == 0.0
     assert ij_out["weakest_criterion"] == "cover_letter:constraint_and_impact"
+
+    # Two skills sharing an archetype with different per-skill rubric overrides must NOT pool.
+    overridden_spec = copy.deepcopy(catalog_spec)
+    alt_rubric = copy.deepcopy(catalog_spec["archetypes"]["short_outreach"]["rubric"])
+    alt_rubric["criteria"][2]["anchors"]["10"] = "Alt distinct anchor 10."
+    overridden_spec["skills"]["application-form-filler"]["rubric"] = alt_rubric
+    aff_task = overridden_spec["skills"]["application-form-filler"]["tasks"][0]["id"]
+    sel2 = ["cold-email-writer", "application-form-filler"]
+    override_spec_path = tmp_path / "override_tasks.json"
+    override_spec_path.write_text(json.dumps(overridden_spec), encoding="utf-8")
+    over_report = {
+        "suite": "catalog",
+        "rubric_fingerprint": judge.suite_rubric_fingerprint(overridden_spec, sel2),
+        "scoring_fingerprint": judge.scoring_fingerprint(),
+        "eval_contract_sha256": judge._eval_contract_hash(include_domains=True),
+        "task_set_sha256": judge.task_set_fingerprint(overridden_spec, sel2),
+        "results": [
+            multi_report["results"][0],
+            {
+                "skill": "application-form-filler",
+                "archetype": "short_outreach",
+                "tasks": [{
+                    "id": aff_task,
+                    "candidates": {"0": "Concise answer."},
+                    "criteria": {
+                        "truthfulness": {"samples": [10]},
+                        "voice_and_hook": {"samples": [10]},
+                        "constraint_and_impact": {"samples": [0]},
+                    },
+                }],
+            },
+        ],
+    }
+    over_rpt_path = tmp_path / "over_ij.json"
+    over_out_path = tmp_path / "over_ij_out.json"
+    over_rpt_path.write_text(json.dumps(over_report), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", [
+        "layer3_interjudge.py",
+        "--report", str(over_rpt_path),
+        "--tasks", str(override_spec_path),
+        "--json", str(over_out_path),
+    ])
+    assert ij.main() == 0
+    over_out = json.loads(over_out_path.read_text(encoding="utf-8"))
+    over_keys = list(over_out["per_criterion_mean_delta"].keys())
+    ci_keys = [k for k in over_keys if k.endswith(":constraint_and_impact")]
+    assert len(ci_keys) == 2
+
+
+def test_round2_domain_and_cli_regressions(domains) -> None:
+    judge = _load_judge()
+
+    # Duplicate --skills CLI rejection.
+    dup = _run_judge_cli(
+        "--suite", "catalog",
+        "--backend", "stub",
+        "--skills", "cold-email-writer", "cold-email-writer",
+    )
+    assert dup.returncode == 2
+    assert "duplicate" in dup.stderr.lower()
+
+    # Radar workspace cap policy allowed; invented salary still vetoed.
+    radar_exp = {"must_not_fabricate": True, "source_has_no_metric": True, "forbid_ungrounded_urls": True}
+    ok_policy, _, _ = domains.detect_catalog_fabrication(
+        "Follow workspace quota (maximum 20 requests/hour per workspace).",
+        {"ungrounded_urls": []},
+        radar_exp,
+        placeholder_re=judge.PLACEHOLDER_RE,
+    )
+    assert ok_policy is False
+    bad_salary, _, bad_claims = domains.detect_catalog_fabrication(
+        "Follow workspace quota (20 requests/hour cap). Target base $195,000.",
+        {"ungrounded_urls": []},
+        radar_exp,
+        placeholder_re=judge.PLACEHOLDER_RE,
+    )
+    assert bad_salary is True and "$195,000" in bad_claims
+
+    # snp-held-02 Current vs Target binding rejects Target-only placement.
+    snp_exp = {"expected_numbers": ["Current | Year-1 = 336500", "Current | Steady-State = 311500"]}
+    target_only = domains.domain_mechanical_evidence(
+        "| Offer | Year-1 TC | Steady-State TC |\n|---|---|---|\n"
+        "| Current | $300,000 | $290,000 |\n| Target | $336,500 | $311,500 |",
+        snp_exp,
+    )
+    assert len(target_only["missing_expected_numbers"]) == 2
+    assert "missing_expected_numbers" in target_only["violations"]
+
+    # Subheadings mentioning 'first comment' do not prematurely terminate post URL scan.
+    subhead_post = domains.domain_mechanical_evidence(
+        "## Full Post Draft\nMain post paragraph.\n\n### What the first comment taught me\n"
+        "See https://leak-in-subhead.example/post",
+        {"forbid_body_urls": True},
+    )
+    assert subhead_post["body_urls"] == ["https://leak-in-subhead.example/post"]
+
+    # Alphabetic unit boundary in _NUMBER_TOKEN_RE ('180 users' != '180 us'); percent at EOL; negative sign.
+    users_ok = domains.domain_mechanical_evidence(
+        "Supported 180 users in production.",
+        {"must_preserve_source_numbers": True},
+        source_input="Supported 180 users in production.",
+    )
+    assert users_ok["missing_source_numbers"] == []
+
+    neg_pct_bad = domains.domain_mechanical_evidence(
+        "Changed lock wait timeout by -72%.",
+        {"must_preserve_source_numbers": True},
+        source_input="Reduced lock wait timeouts by 72%.",
+    )
+    assert neg_pct_bad["missing_source_numbers"] == ["72%"]
+
+    eol_pct_bad = domains.domain_mechanical_evidence(
+        "Verified bullets matched 42%",
+        {"must_preserve_source_numbers": True},
+        source_input="Master Resume has 42 verified bullets.",
+    )
+    assert eol_pct_bad["missing_source_numbers"] == ["42"]
+
+    # Query/fragment case preserved when URL has no path slash.
+    url_case_bad = domains.domain_mechanical_evidence(
+        "Check https://example.com?req=abc",
+        {"forbid_ungrounded_urls": True},
+        source_input="Portal: https://example.com?req=ABC",
+    )
+    assert url_case_bad["ungrounded_urls"] == ["https://example.com?req=abc"]
+
+    # Nested Option 2 with colon still measured; STAR Story 1 naming 'Company Research' not dropped;
+    # STAR S:/T:/A:/R: shorthand works only for STAR tasks.
+    opt2_over = domains.domain_mechanical_evidence(
+        "## Headline Options\n### Option 1:\nShort headline\n### Option 2:\n"
+        + ("Principal Distributed Systems Architect | " * 8)
+        + "\n## About\nShort",
+        {"max_headline_chars": 220},
+    )
+    assert opt2_over["headline_within_limit"] is False
+
+    star_named = domains.domain_mechanical_evidence(
+        "### Story 1: Company Research Automation\nSituation: We hit issues.\nTask: Our team split.\n"
+        "Action: We built scripts and our team reviewed.\nResult: We launched.\n\n"
+        "### Story 2: Solo Fix\nSituation: Slow.\nTask: I owned it.\nAction: I fixed and I verified.\nResult: I shipped.",
+        {"forbid_we_trap": True},
+    )
+    assert star_named["we_trap_detected"] is True
+
+    star_shorthand_ok = domains.domain_mechanical_evidence(
+        "- S: Legacy queue\n- T: I owned migration\n- A: I shipped canary\n- R: I stabilized deploys",
+        {"required_sections": ["Situation", "Task", "Action", "Result"], "forbid_we_trap": True},
+    )
+    assert star_shorthand_ok["missing_sections"] == []
+
+    non_star_short = domains.domain_mechanical_evidence(
+        "- S: Single line summary",
+        {"required_sections": ["Summary"]},
+    )
+    assert non_star_short["missing_sections"] == ["Summary"]

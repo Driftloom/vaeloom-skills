@@ -104,17 +104,23 @@ jobs:
             exit 1
           fi
           ARGS=(--backend openai_compatible --suite "$INPUT_SUITE" --split "$INPUT_SPLIT" --seeds "$INPUT_SEEDS" --json layer3-report.json)
-          if [ -n "$INPUT_SKILLS" ]; then
-            read -r -a SKILL_LIST <<< "$INPUT_SKILLS"
-            if [ "${#SKILL_LIST[@]}" -gt 0 ]; then
-              for slug in "${SKILL_LIST[@]}"; do
-                if [[ ! "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
-                  echo "::error::Invalid skill slug '$slug'. Must match ^[a-z0-9][a-z0-9-]*$"
-                  exit 1
-                fi
-              done
-              ARGS+=(--skills "${SKILL_LIST[@]}")
-            fi
+          INPUT_SKILLS_CLEAN="${INPUT_SKILLS//$'\r'/ }"
+          INPUT_SKILLS_CLEAN="${INPUT_SKILLS_CLEAN//$'\n'/ }"
+          if [[ -n "${INPUT_SKILLS_CLEAN// /}" ]]; then
+            read -r -a SKILL_LIST <<< "$INPUT_SKILLS_CLEAN"
+            declare -A SEEN_SKILLS=()
+            for slug in "${SKILL_LIST[@]}"; do
+              if [[ ! "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+                echo "::error::Invalid skill slug '$slug'. Must match ^[a-z0-9][a-z0-9-]*$"
+                exit 1
+              fi
+              if [[ -n "${SEEN_SKILLS[$slug]+_}" ]]; then
+                echo "::error::Duplicate skill slug '$slug'."
+                exit 1
+              fi
+              SEEN_SKILLS[$slug]=1
+            done
+            ARGS+=(--skills "${SKILL_LIST[@]}")
           fi
           if [ -n "$INPUT_MIN_SCORE" ]; then
             if [[ ! "$INPUT_MIN_SCORE" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then

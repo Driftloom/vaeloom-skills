@@ -91,4 +91,6 @@ def test_live_workflow_exposes_suite_and_skills_inputs() -> None:
     )
     run_script = live_step["run"]
     assert "^[a-z0-9][a-z0-9-]*$" in run_script
+    assert "INPUT_SKILLS_CLEAN" in run_script
+    assert "SEEN_SKILLS" in run_script
     assert "syn is False" in run_script

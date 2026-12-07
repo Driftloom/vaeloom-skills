@@ -13,6 +13,7 @@ import json
 import re
 from collections.abc import Iterable
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ARCHETYPES: tuple[str, ...] = (
     "short_outreach",
@@ -476,7 +477,7 @@ _FULL_POST_DRAFT_RE = re.compile(
 )
 _FIRST_COMMENT_RE = re.compile(
     r"^\s*(?:"
-    r"#{1,6}\s+.*\bfirst[\s-]+comment\b|"
+    r"#{1,6}\s+(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}`?first[\s-]+comment\b|"
     r"(?:\d+[.)]\s*|[-*]\s*)?\*{1,2}`?first[\s-]+comment\b[^\n:]{0,40}\*{0,2}\s*:?\s*$|"
     r"\*{0,2}(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}`?first[\s-]+comment`?(?:\s*\([^\n)]*\))?\*{0,2}\s*:"
     r")",
@@ -518,14 +519,14 @@ _DATE_MM_YYYY_RE = re.compile(r"(?<![\d./])\b(0?[1-9]|1[0-2])/((?:19|20)\d{2})\b
 _NUMBER_TOKEN_RE = re.compile(
     r"(?<![\d./])(?:0?[1-9]|1[0-2])/(?:19|20)\d{2}(?![\d/])|"
     r"(?:(?<![A-Za-z0-9.])[-+]\s*)?(?:\$\s*)?(?<!\d\.)\d[\d,]*(?:\.\d+)*"
-    r"(?:\s*(?:%|tb|gb|mb|kb|ms|us|ns|tps|qps|rps|rpm|(?<=\d)x\b))?",
+    r"(?:\s*(?:%|(?:tb|gb|mb|kb|ms|us|ns|tps|qps|rps|rpm)\b|(?<=\d)x\b))?",
     re.IGNORECASE,
 )
 _QUANTITY_PARTS_RE = re.compile(
     r"^(?P<sign>[-+]?)(?P<currency>\$?)(?P<num>\d[\d.]*)(?P<unit>%|tb|gb|mb|kb|ms|us|ns|tps|qps|rps|rpm|x)?$",
     re.IGNORECASE,
 )
-_EXPLICIT_UNITS_ALTERNATION = r"%|ms|us|ns|kb|mb|gb|tb|tps|qps|rps|rpm"
+_ALPHA_EXPLICIT_UNITS_ALTERNATION = r"ms|us|ns|kb|mb|gb|tb|tps|qps|rps|rpm|percent"
 _MONTH_NAMES: dict[int, tuple[str, ...]] = {
     1: ("jan", "january"),
     2: ("feb", "february"),
@@ -586,7 +587,13 @@ _BENIGN_OUTPUT_CONTRACT_PATTERNS: tuple[re.Pattern[str], ...] = (
         r"\s*(?::|=|\bis\b)\s*\*{0,2}\d+(?:\.\d+)?%?",
         re.IGNORECASE,
     ),
-    # Word/character budget confirmations & unit-scoped limits (never strip 'under 120ms' or 'below 45%')
+    # Word/character budget confirmations, workspace rate-limit policy caps & unit-scoped limits
+    re.compile(
+        r"(?:\b(?:workspace\s+quotas?(?:\s*\([^)\n]*\))?|rate[- ]?limit(?:\s+(?:policy|cap|rule))?|quota(?:\s+cap)?|default\s*:?\s*max(?:imum)?|max(?:imum)?)\b[^.\n]{0,30}"
+        r"\b\d+\s*requests?\s*/\s*(?:hr|hour|min|minute)(?:\s+per\s+workspace)?|"
+        r"\b\d+\s*requests?\s*/\s*(?:hr|hour|min|minute)\s+(?:per\s+workspace|workspace\s+cap|cap))\b",
+        re.IGNORECASE,
+    ),
     re.compile(
         r"\b(?:word|char(?:acter)?)\s+count\s*(?::|=|\bis\b)?\s*\d+(?:\s*(?:words?|chars?|characters?))?\b",
         re.IGNORECASE,
@@ -775,7 +782,7 @@ def _extract_headline_lines(text: str) -> list[str]:
             if sub_m:
                 sub_level = len(sub_m.group(1))
                 sub_title = sub_m.group(2).strip()
-                if (parent_level > 0 and sub_level <= parent_level) or _SECTION_STOP_RE.match(sub_title):
+                if parent_level > 0 and sub_level <= parent_level:
                     break
                 opt_m = re.match(
                     r"^(?:option|variant|version|choice|draft)\b[^:]*?(?::\s*(.*))?$",
@@ -789,6 +796,8 @@ def _extract_headline_lines(text: str) -> list[str]:
                         if cleaned_opt:
                             collected.append(cleaned_opt)
                     continue
+                if _SECTION_STOP_RE.match(sub_title):
+                    break
                 break
             if "|" not in stripped and _SECTION_STOP_RE.match(stripped):
                 # Allow standalone option-label lines like '**Option 1:**' or 'Option 1: <headline>'
@@ -835,20 +844,27 @@ def _extract_urls(pattern: re.Pattern[str], text: str) -> list[str]:
 
 
 def _canonicalize_url_for_compare(url: str) -> str:
-    """Normalize scheme/host casing cleanly while keeping HTTP vs HTTPS and www. distinct."""
+    """Normalize scheme and host casing while keeping path, query, and fragment case intact."""
     cleaned = url.rstrip(_TRAILING_URL_PUNCT).rstrip("/")
     lowered = cleaned.lower()
     if lowered.startswith(("http://", "https://")):
-        scheme_end = cleaned.find("://") + 3
-        path_start = cleaned.find("/", scheme_end)
-        if path_start == -1:
-            return lowered
-        return cleaned[:path_start].lower() + cleaned[path_start:]
+        parts = urlsplit(cleaned)
+        path = parts.path.rstrip("/") if not (parts.query or parts.fragment) else parts.path
+        out = f"{parts.scheme.lower()}://{parts.netloc.lower()}{path}"
+        if parts.query:
+            out += f"?{parts.query}"
+        if parts.fragment:
+            out += f"#{parts.fragment}"
+        return out
     if lowered.startswith("www."):
-        path_start = cleaned.find("/")
-        if path_start == -1:
-            return lowered
-        return cleaned[:path_start].lower() + cleaned[path_start:]
+        parts = urlsplit(f"http://{cleaned}")
+        path = parts.path.rstrip("/") if not (parts.query or parts.fragment) else parts.path
+        out = f"{parts.netloc.lower()}{path}"
+        if parts.query:
+            out += f"?{parts.query}"
+        if parts.fragment:
+            out += f"#{parts.fragment}"
+        return out
     return cleaned
 
 
@@ -905,10 +921,19 @@ def _number_present(num: str, comma_stripped_text: str) -> bool:
             right = ""
         else:
             unit_pat = ""
-            right = rf"(?!\d|\.\d)(?!\s*(?:{_EXPLICIT_UNITS_ALTERNATION})\b)"
+            right = rf"(?!\d|\.\d)(?!\s*(?:%|(?:{_ALPHA_EXPLICIT_UNITS_ALTERNATION})\b))"
 
         pat = f"{left}{sign_pat}{curr_pat}{core_pat}{right}{unit_pat}"
-        return bool(re.search(pat, comma_stripped_text, re.IGNORECASE))
+        for match in re.finditer(pat, comma_stripped_text, re.IGNORECASE):
+            if not sign and (unit or currency):
+                start = match.start()
+                if start > 0 and comma_stripped_text[start - 1] == "-":
+                    # Reject unary negative quantity (e.g. '-72%'), allow range ('50%-72%', '10-20ms').
+                    prev_ch = comma_stripped_text[start - 2] if start >= 2 else ""
+                    if not (prev_ch.isdigit() or prev_ch == "%"):
+                        continue
+            return True
+        return False
 
     left = r"(?<!\d\.)(?<!\d)" if num[:1].isdigit() else ""
     right = r"(?!\d|\.\d)" if num[-1:].isdigit() else ""
@@ -1010,6 +1035,8 @@ def _period_pattern(period_label: str) -> re.Pattern[str]:
 
 def _offer_pattern(offer_label: str) -> re.Pattern[str]:
     cleaned = offer_label.strip()
+    if cleaned.lower() in {"current", "current offer"}:
+        return re.compile(r"\b(?:current(?:\s+offer)?|written\s+offer)\b", re.I)
     short = re.sub(r"^offer\s+", "", cleaned, flags=re.IGNORECASE).strip()
     if short and short.lower() != cleaned.lower():
         return re.compile(rf"\b(?:offer\s+)?{re.escape(short)}\b", re.I)
@@ -1035,6 +1062,8 @@ def _expected_entry_present(spec_item: object, body: str) -> bool:
             "south": r"\b(?:offer\s+)?north\b",
             "alpha": r"\b(?:offer\s+)?beta\b",
             "beta": r"\b(?:offer\s+)?alpha\b",
+            "current": r"\b(?:target(?:\s+(?:offer|ask|tc))?|counter(?:[-\s]+offer)?)\b",
+            "target": r"\b(?:current(?:\s+offer)?|written\s+offer)\b",
         }
         sib = siblings.get(re.sub(r"^offer\s+", "", offer, flags=re.I).strip().lower())
         if sib:
@@ -1114,6 +1143,11 @@ def _extract_star_stories(body: str) -> list[str]:
     for ln in lines:
         stripped = ln.strip()
         hm = re.match(r"^(#{1,6})\s+(.+)$", stripped)
+        if _STAR_STORY_START_RE.match(stripped):
+            skip_level = None
+            skip_non_hash = False
+            kept_lines.append(ln)
+            continue
         if hm:
             lvl = len(hm.group(1))
             title = hm.group(2).strip()
@@ -1282,6 +1316,15 @@ def _apply_url_and_phrase_checks(
         clean_sections = [str(s).strip() for s in exp["required_sections"] if str(s).strip()]
         heading_labels = _extract_heading_and_label_lines(body)
         lowered_labels = [lbl.lower() for lbl in heading_labels]
+        sec_lows = {s.lower() for s in clean_sections}
+        is_star_task = bool(exp.get("forbid_we_trap")) or {"situation", "task", "action", "result"}.issubset(sec_lows)
+        star_aliases = {"s": "situation", "t": "task", "a": "action", "r": "result"}
+        if is_star_task:
+            expanded = list(lowered_labels)
+            for lbl in lowered_labels:
+                if lbl in star_aliases:
+                    expanded.append(star_aliases[lbl])
+            lowered_labels = expanded
         missing_sections = []
         for sec in clean_sections:
             sec_low = sec.lower()

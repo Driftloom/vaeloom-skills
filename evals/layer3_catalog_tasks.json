@@ -2298,8 +2298,8 @@
             "max_words": 900,
             "must_preserve_source_numbers": true,
             "expected_numbers": [
-              "Year-1 = 336500",
-              "Steady-State = 311500"
+              "Current | Year-1 = 336500",
+              "Current | Steady-State = 311500"
             ],
             "required_sections": [
               "TC",
