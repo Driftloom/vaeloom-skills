@@ -25,7 +25,11 @@ def test_build_steps_includes_all_ci_gates_and_optional_catalog() -> None:
     labels = [label for label, _ in offline]
     assert "Pytest Suite" in labels
     assert "Two-Tier Catalog Fidelity" in labels
+    assert "Layer 3 Catalog Stub Plumbing (30 skills)" in labels
     assert "Layer 3 Doc Figure Guard" in labels
+
+    cat_cmd = next(cmd for label, cmd in offline if label == "Layer 3 Catalog Stub Plumbing (30 skills)")
+    assert "--suite" in cat_cmd and "catalog" in cat_cmd
 
     fidelity_cmd = next(cmd for label, cmd in offline if label == "Two-Tier Catalog Fidelity")
     assert "--require-catalog" not in fidelity_cmd
@@ -69,3 +73,16 @@ def test_ci_workflow_runs_full_pytest_directory_and_catalog_check() -> None:
     )
     assert "pytest tests/ -v" in commands
     assert "scripts/check_catalog_fidelity.py" in commands
+    assert "evals/layer3_judge.py --suite catalog --backend stub --split held_out --seeds 3" in commands
+
+
+def test_live_workflow_exposes_suite_and_skills_inputs() -> None:
+    live = yaml.safe_load(
+        (REPO_ROOT / ".github" / "workflows" / "skills-layer3-live.yml").read_text(encoding="utf-8")
+    )
+    # PyYAML parses bare `on:` as boolean True unless quoted.
+    trigger = live.get("on") or live.get(True)
+    inputs = trigger["workflow_dispatch"]["inputs"]
+    assert inputs["suite"]["options"] == ["bullet", "catalog", "all"]
+    assert inputs["suite"]["default"] == "bullet"
+    assert "skills" in inputs

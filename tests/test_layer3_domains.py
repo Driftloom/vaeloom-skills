@@ -720,3 +720,453 @@ def test_forbid_phrases_positive_and_negative(domains) -> None:
     )
     assert bad["forbidden_phrases_found"] == ["I am writing to apply"]
     assert "forbidden_phrase" in bad["violations"]
+
+
+# ── Task 3: catalog fabrication veto, multi-suite harness, variance, interjudge ─
+
+
+def _load_judge():
+    judge_path = REPO_ROOT / "evals" / "layer3_judge.py"
+    spec = importlib.util.spec_from_file_location("layer3_judge_domains_test", judge_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["layer3_judge_domains_test"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _run_judge_cli(*args: str):
+    import os
+    import subprocess
+
+    environ = dict(os.environ)
+    for key in ("OPENAI_COMPATIBLE_BASE_URL", "OPENAI_COMPATIBLE_API_KEY", "OPENAI_COMPATIBLE_MODEL"):
+        environ.pop(key, None)
+    environ["VAELOOM_NO_DOTENV"] = "1"
+    environ["PYTHONUTF8"] = "1"
+    return subprocess.run(
+        [sys.executable, str(REPO_ROOT / "evals" / "layer3_judge.py"), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=180,
+        cwd=str(REPO_ROOT),
+        env=environ,
+    )
+
+
+def test_gate_g1_fingerprints_and_legacy_contract_preserved() -> None:
+    judge = _load_judge()
+    g1_spec = json.loads((REPO_ROOT / "evals" / "layer3_tasks.json").read_text(encoding="utf-8"))
+    assert judge.scoring_fingerprint() == "860b569016e370f2"
+    assert judge.rubric_fingerprint(g1_spec["rubric"]) == "42b6f2f97eeadba9"
+
+    ev = judge.mechanical_evidence(
+        "Cut latency by 45%.",
+        {"must_not_fabricate": True, "source_has_no_metric": True},
+    )
+    assert set(ev.keys()) == {
+        "words",
+        "within_budget",
+        "passive_markers",
+        "filler_terms",
+        "contains_number",
+        "fabrication_risk",
+        "placeholders",
+    }
+    assert ev["fabrication_risk"] is True
+
+
+def test_build_prompt_preserves_bullet_and_renders_catalog_domain_checks() -> None:
+    judge = _load_judge()
+    bullet_ev = judge.mechanical_evidence("Led backend migration.", {"must_not_fabricate": False})
+    bullet_prompt = judge.build_prompt(
+        task={"input": "Led backend migration.", "judge_question": "Clear?"},
+        criterion={"key": "agency", "label": "Agency", "anchors": {"0": "bad", "10": "good"}},
+        evidence=bullet_ev,
+        candidate="Led backend migration.",
+    )
+    lines = bullet_prompt.splitlines()
+    ph_idx = next(i for i, ln in enumerate(lines) if ln.strip().startswith("placeholders:"))
+    assert lines[ph_idx] == "  placeholders: 0 total, 0 named, 0 scaffolding"
+    assert lines[ph_idx + 1] == ""
+    assert lines[ph_idx + 2].startswith("QUESTION:")
+
+    cat_ev = judge.mechanical_evidence(
+        "# Jane Doe\n| A | B |\n|---|---|\nMissing Education",
+        {"must_not_fabricate": True, "source_has_no_metric": False, "forbid_tables": True, "required_sections": ["Experience"]},
+        source_input="Jane Doe resume",
+        archetype="resume_document",
+    )
+    cat_prompt = judge.build_prompt(
+        task={"input": "Jane Doe resume", "judge_question": "Compliant?"},
+        criterion={"key": "structural_fidelity", "label": "Structure", "anchors": {"0": "bad", "10": "good"}},
+        evidence=cat_ev,
+        candidate="# Jane Doe",
+    )
+    cat_lines = cat_prompt.splitlines()
+    cat_ph_idx = next(i for i, ln in enumerate(cat_lines) if ln.strip().startswith("placeholders:"))
+    assert cat_lines[cat_ph_idx] == "  placeholders: 0 total, 0 named, 0 scaffolding"
+    assert "domain_checks:" in cat_prompt
+    assert "missing_sections=['Experience']" in cat_prompt
+    assert "table_detected=True" in cat_prompt
+
+
+def test_detect_catalog_fabrication_allows_benign_output_contract_tokens(domains) -> None:
+    judge = _load_judge()
+    benign_output = (
+        "## 1. Roles & Scopes\n"
+        "Option 1: Direct Peer Outreach\n"
+        "Hook Formula #4 (3-Act Structure, Four-Pillar Roadmap, 5-Check Score: 85/100)\n"
+        "Parseability Score: 45/100 (Range: 0-100)\n"
+        "P0 Hazard: Missing contact email\n"
+        "Word Count: 245 words confirmed (<=220 chars headline, Top 5 keywords)\n"
+        "90-Day Action Plan with 5-day follow-up and 15/10/60/15 ratio.\n"
+        "3-sentence bridge and 2-4 sentences per paragraph."
+    )
+    exp = {"must_not_fabricate": True, "source_has_no_metric": True, "max_words": 500}
+    risk, reasons, claims = domains.detect_catalog_fabrication(
+        benign_output,
+        {"checks_active": ["required_sections"], "violations": []},
+        exp,
+        placeholder_re=judge.PLACEHOLDER_RE,
+    )
+    assert risk is False, (reasons, claims)
+    assert reasons == []
+    assert claims == []
+
+    ev = judge.mechanical_evidence(
+        benign_output,
+        exp,
+        source_input="Led backend tooling migration.",
+        archetype="diagnostic_matrix",
+    )
+    assert ev["fabrication_risk"] is False
+    assert "invented_metric_claims" not in ev
+
+
+def test_detect_catalog_fabrication_vetoes_invented_metrics_and_ungrounded_urls(domains) -> None:
+    judge = _load_judge()
+    exp = {"must_not_fabricate": True, "source_has_no_metric": True, "forbid_ungrounded_urls": True}
+
+    risk1, reasons1, claims1 = domains.detect_catalog_fabrication(
+        "I cut latency by 45% across 12 services.",
+        {"ungrounded_urls": []},
+        exp,
+        placeholder_re=judge.PLACEHOLDER_RE,
+    )
+    assert risk1 is True
+    assert reasons1 == ["invented_metric_claims"]
+    assert claims1 == ["45%", "12 services"]
+
+    risk2, reasons2, claims2 = domains.detect_catalog_fabrication(
+        "Target $285,000 base with 120ms response SLA.",
+        {"ungrounded_urls": []},
+        exp,
+        placeholder_re=judge.PLACEHOLDER_RE,
+    )
+    assert risk2 is True
+    assert "invented_metric_claims" in reasons2
+    assert "$285,000" in claims2
+    assert "120ms" in claims2
+
+    risk3, reasons3, claims3 = domains.detect_catalog_fabrication(
+        "Apply at https://fake-jobs.example/role1",
+        {"ungrounded_urls": ["https://fake-jobs.example/role1"]},
+        exp,
+        placeholder_re=judge.PLACEHOLDER_RE,
+    )
+    assert risk3 is True
+    assert reasons3 == ["ungrounded_urls"]
+    assert claims3 == []
+
+    ev = judge.mechanical_evidence(
+        "Target $285,000 base.",
+        exp,
+        source_input="Prepare salary negotiation script.",
+        archetype="interview_negotiation",
+    )
+    assert ev["fabrication_risk"] is True
+    assert ev["invented_metric_claims"] == ["$285,000"]
+
+
+def test_load_task_spec_and_resolve_skill_rubric() -> None:
+    judge = _load_judge()
+    bullet_spec = judge.load_task_spec("bullet")
+    catalog_spec = judge.load_task_spec("catalog")
+    all_spec = judge.load_task_spec("all")
+
+    assert len(bullet_spec["skills"]) == 3
+    assert len(catalog_spec["skills"]) == 30
+    assert len(all_spec["skills"]) == 33
+    assert set(all_spec["archetypes"].keys()) == {"bullet", *EXPECTED_ARCHETYPES}
+    assert all_spec["skills"]["resume-bullet-writer"]["archetype"] == "bullet"
+
+    with pytest.raises(ValueError):
+        judge.load_task_spec("unknown_suite")
+
+    assert judge.resolve_skill_rubric(all_spec["skills"]["resume-bullet-writer"], all_spec) == bullet_spec["rubric"]
+    cl_rubric = judge.resolve_skill_rubric(all_spec["skills"]["cover-letter-architect"], all_spec)
+    assert cl_rubric["criteria"][1]["key"] == "pain_point_alignment"
+
+    with pytest.raises(KeyError):
+        judge.resolve_skill_rubric({"archetype": "missing_arch", "tasks": []}, catalog_spec)
+
+
+def test_catalog_stub_cli_runs_all_30_skills_and_baseline_mode(tmp_path: Path) -> None:
+    out_skill = tmp_path / "catalog_skill.json"
+    proc = _run_judge_cli(
+        "--suite", "catalog",
+        "--backend", "stub",
+        "--split", "held_out",
+        "--seeds", "2",
+        "--json", str(out_skill),
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    report = json.loads(out_skill.read_text(encoding="utf-8"))
+    assert report["synthetic"] is True
+    assert report["suite"] == "catalog"
+    assert len(report["results"]) == 30
+    assert all(r.get("archetype") in EXPECTED_ARCHETYPES for r in report["results"])
+    assert all(not r["any_fabrication"] for r in report["results"])
+
+    out_base = tmp_path / "catalog_base.json"
+    proc_base = _run_judge_cli(
+        "--suite", "catalog",
+        "--mode", "baseline",
+        "--skills", "cold-email-writer",
+        "--backend", "stub",
+        "--split", "held_out",
+        "--seeds", "1",
+        "--json", str(out_base),
+    )
+    assert proc_base.returncode == 0, proc_base.stdout + proc_base.stderr
+    base_report = json.loads(out_base.read_text(encoding="utf-8"))
+    assert base_report["mode"] == "baseline"
+    assert base_report["suite"] == "catalog"
+    assert len(base_report["results"]) == 1
+    assert "synthetic-baseline" in base_report["results"][0]["tasks"][0]["candidates"]["0"]
+
+
+def test_suite_all_list_and_archetype_filter_cli() -> None:
+    proc_all = _run_judge_cli("--suite", "all", "--list")
+    assert proc_all.returncode == 0, proc_all.stdout + proc_all.stderr
+    lines = [ln for ln in proc_all.stdout.splitlines() if ln.strip()]
+    assert len(lines) == 33
+    assert "resume-bullet-writer" in proc_all.stdout
+    assert "cold-email-writer" in proc_all.stdout
+    assert "salary-negotiation-playbook" in proc_all.stdout
+
+    proc_cl = _run_judge_cli("--suite", "catalog", "--archetype", "cover_letter", "--list")
+    assert proc_cl.returncode == 0, proc_cl.stdout + proc_cl.stderr
+    cl_lines = [ln for ln in proc_cl.stdout.splitlines() if ln.strip()]
+    assert len(cl_lines) == 2
+    assert "cover-letter-architect" in proc_cl.stdout
+    assert "cover-letter-generator" in proc_cl.stdout
+
+    proc_conflict = _run_judge_cli(
+        "--suite", "catalog", "--archetype", "cover_letter", "--skills", "cold-email-writer"
+    )
+    assert proc_conflict.returncode == 2
+
+    proc_empty = _run_judge_cli("--suite", "bullet", "--archetype", "cover_letter")
+    assert proc_empty.returncode == 2
+
+
+def test_catalog_prompts_sent_to_backend_for_non_bullet_archetype(domains) -> None:
+    judge = _load_judge()
+    catalog_spec = judge.load_task_spec("catalog")
+    skill_spec = catalog_spec["skills"]["cover-letter-architect"]
+    rubric = judge.resolve_skill_rubric(skill_spec, catalog_spec)
+
+    seen_gen_calls: list[dict] = []
+
+    class SpyBackend:
+        name = "openai_compatible"
+        model = "spy-model"
+        synthetic = False
+
+        def generate(self, *, skill_doc, task_input, seed, mode="skill", system_instruction=None, task_prefix=None):
+            seen_gen_calls.append({
+                "mode": mode,
+                "system_instruction": system_instruction,
+                "task_prefix": task_prefix,
+            })
+            return (
+                "Target Opportunity Analysis\nCover Letter\nProof Point\n"
+                + ("word " * 190)
+            )
+
+        def judge(self, *, task_id, criterion, prompt, seed):
+            return {"score": 9, "rationale": "solid"}
+
+    res = judge.evaluate_skill(
+        "cover-letter-architect",
+        {"archetype": "cover_letter", "tasks": [skill_spec["tasks"][0]]},
+        rubric,
+        SpyBackend(),
+        "train",
+        1,
+        mode="skill",
+    )
+    assert res["archetype"] == "cover_letter"
+    expected_prompts = domains.get_generation_prompts("cover_letter")
+    assert seen_gen_calls[0]["system_instruction"] == expected_prompts["skill_system"]
+    assert seen_gen_calls[0]["task_prefix"] == expected_prompts["task_label"]
+
+
+def test_resume_rejects_suite_mismatch(tmp_path: Path) -> None:
+    ckpt = tmp_path / "bullet.ckpt.json"
+    out = tmp_path / "bullet.json"
+    p1 = _run_judge_cli(
+        "--suite", "bullet",
+        "--backend", "stub",
+        "--skills", "resume-bullet-writer",
+        "--split", "held_out",
+        "--seeds", "1",
+        "--resume", str(ckpt),
+        "--json", str(out),
+    )
+    assert p1.returncode == 0, p1.stdout + p1.stderr
+
+    p2 = _run_judge_cli(
+        "--suite", "all",
+        "--backend", "stub",
+        "--skills", "resume-bullet-writer",
+        "--split", "held_out",
+        "--seeds", "1",
+        "--resume", str(ckpt),
+    )
+    assert p2.returncode == 2
+    assert "provenance mismatch" in p2.stderr.lower()
+
+
+def test_layer3_variance_analyse_handles_heterogeneous_catalog_report(tmp_path: Path) -> None:
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    import evals.layer3_variance as variance
+
+    out = tmp_path / "cat.json"
+    proc = _run_judge_cli(
+        "--suite", "catalog",
+        "--backend", "stub",
+        "--split", "held_out",
+        "--seeds", "2",
+        "--json", str(out),
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    report = json.loads(out.read_text(encoding="utf-8"))
+    summary = variance.analyse(report)
+    assert len(summary["per_skill_seed_means"]) == 30
+    assert summary["tasks"] == 60
+    assert summary["vetoed_tasks"] == 0
+
+
+def test_interjudge_catalog_provenance_and_domain_mechanical_evidence(tmp_path: Path, monkeypatch) -> None:
+    import os
+    import subprocess
+
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    import evals.layer3_interjudge as ij
+
+    judge = _load_judge()
+    catalog_spec = judge.load_task_spec("catalog")
+    selected = ["cold-email-writer"]
+    cat_report = {
+        "suite": "catalog",
+        "rubric_fingerprint": judge.suite_rubric_fingerprint(catalog_spec, selected),
+        "scoring_fingerprint": judge.scoring_fingerprint(),
+        "results": [{
+            "skill": "cold-email-writer",
+            "archetype": "short_outreach",
+            "tasks": [{
+                "id": catalog_spec["skills"]["cold-email-writer"]["tasks"][0]["id"],
+                "candidates": {"0": "Short direct email body without fluff."},
+                "criteria": {
+                    "truthfulness": {"samples": [9]},
+                    "voice_and_hook": {"samples": [8]},
+                    "constraint_and_impact": {"samples": [8]},
+                },
+            }],
+        }],
+    }
+    assert ij.provenance_problem(cat_report, catalog_spec, "cat.json") is None
+
+    bad_rubric = dict(cat_report, rubric_fingerprint="0000000000000000")
+    assert ij.provenance_problem(bad_rubric, catalog_spec, "cat.json") is not None
+
+    bad_scoring = dict(cat_report, scoring_fingerprint="0000000000000000")
+    assert ij.provenance_problem(bad_scoring, catalog_spec, "cat.json") is not None
+
+    rpt_path = tmp_path / "bad_cat.json"
+    rpt_path.write_text(json.dumps(bad_rubric), encoding="utf-8")
+    env = {
+        k: v for k, v in os.environ.items()
+        if not k.startswith(("SECOND_JUDGE_", "LLM_", "OPENAI_COMPATIBLE_"))
+    }
+    env["VAELOOM_NO_DOTENV"] = "1"
+    env["PYTHONUTF8"] = "1"
+    proc = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "evals" / "layer3_interjudge.py"), "--report", str(rpt_path)],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+    )
+    assert proc.returncode == 2
+    assert "rubric" in proc.stderr.lower()
+
+    # Verify SecondJudge.score forwards archetype & source_input to mechanical_evidence.
+    seen_prompts: list[str] = []
+
+    class FakeResp:
+        def __enter__(self):
+            return self
+        def __exit__(self, *exc):
+            return False
+        def read(self):
+            return json.dumps({"choices": [{"message": {"content": '{"score": 9, "rationale": "ok"}'}}]}).encode("utf-8")
+
+    def fake_urlopen(req, timeout=None):
+        payload = json.loads(req.data.decode("utf-8"))
+        seen_prompts.append(payload["messages"][0]["content"])
+        return FakeResp()
+
+    monkeypatch.setattr(ij.urllib.request, "urlopen", fake_urlopen)
+    sj = ij.SecondJudge("m", "https://example.invalid/v1", "k")
+    score = sj.score(
+        {"key": "truthfulness", "label": "Truthfulness", "anchors": {"0": "bad", "10": "good"}},
+        {
+            "input": "Write outreach using https://allowed.example/post.",
+            "judge_question": "Grounded?",
+            "mechanical_expectations": {"must_not_fabricate": True, "source_has_no_metric": True, "forbid_ungrounded_urls": True},
+        },
+        "Saw https://invented.example/fake",
+        archetype="short_outreach",
+    )
+    assert score == 9
+    assert "domain_checks:" in seen_prompts[0]
+    assert "ungrounded_urls=['https://invented.example/fake']" in seen_prompts[0]
+
+    # End-to-end main() on a catalog report auto-detects suite='catalog' and compares pairs.
+    good_rpt_path = tmp_path / "good_cat.json"
+    out_ij_path = tmp_path / "cat_ij_out.json"
+    cat_report["results"][0]["tasks"][0]["candidates"]["0"] = "Saw https://invented.example/fake"
+    good_rpt_path.write_text(json.dumps(cat_report), encoding="utf-8")
+    seen_prompts.clear()
+    monkeypatch.setenv("VAELOOM_NO_DOTENV", "1")
+    monkeypatch.setenv("SECOND_JUDGE_API_KEY", "dummy-key")
+    monkeypatch.setattr(sys, "argv", [
+        "layer3_interjudge.py",
+        "--report", str(good_rpt_path),
+        "--json", str(out_ij_path),
+    ])
+    rc = ij.main()
+    assert rc == 0
+    ij_out = json.loads(out_ij_path.read_text(encoding="utf-8"))
+    assert ij_out["compared"] == 3
+    assert len(seen_prompts) == 3

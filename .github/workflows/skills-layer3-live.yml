@@ -25,6 +25,18 @@ on:
           - openai_compatible
           - stub
         default: openai_compatible
+      suite:
+        description: Evaluation suite
+        type: choice
+        options:
+          - bullet
+          - catalog
+          - all
+        default: bullet
+      skills:
+        description: "Optional space-separated skill slugs (blank = all in suite)"
+        type: string
+        default: ""
       split:
         description: Task split
         type: choice
@@ -68,8 +80,10 @@ jobs:
 
       - name: Harness self-check (synthetic, free)
         # Proves the harness works before spending anything.
+        env:
+          INPUT_SUITE: ${{ inputs.suite }}
         run: |
-          python evals/layer3_judge.py --backend stub --split held_out --seeds 1
+          python evals/layer3_judge.py --backend stub --suite "$INPUT_SUITE" --split held_out --seeds 1
 
       - name: Live judging
         if: ${{ inputs.backend == 'openai_compatible' }}
@@ -77,6 +91,8 @@ jobs:
           OPENAI_COMPATIBLE_BASE_URL: ${{ secrets.OPENAI_COMPATIBLE_BASE_URL }}
           OPENAI_COMPATIBLE_API_KEY: ${{ secrets.OPENAI_COMPATIBLE_API_KEY }}
           OPENAI_COMPATIBLE_MODEL: ${{ secrets.OPENAI_COMPATIBLE_MODEL }}
+          INPUT_SUITE: ${{ inputs.suite }}
+          INPUT_SKILLS: ${{ inputs.skills }}
         run: |
           if [ -z "$OPENAI_COMPATIBLE_API_KEY" ]; then
             echo "::error::OPENAI_COMPATIBLE_API_KEY secret is not set."
@@ -84,7 +100,10 @@ jobs:
             echo "a degraded backend produces a fabricated quality score."
             exit 1
           fi
-          ARGS="--backend openai_compatible --split ${{ inputs.split }} --seeds ${{ inputs.seeds }} --json layer3-report.json"
+          ARGS="--backend openai_compatible --suite $INPUT_SUITE --split ${{ inputs.split }} --seeds ${{ inputs.seeds }} --json layer3-report.json"
+          if [ -n "$INPUT_SKILLS" ]; then
+            ARGS="$ARGS --skills $INPUT_SKILLS"
+          fi
           if [ -n "${{ inputs.min_score }}" ]; then
             ARGS="$ARGS --min-score ${{ inputs.min_score }}"
           fi

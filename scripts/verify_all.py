@@ -54,6 +54,7 @@ def build_steps(catalog: Path | None = None, min_score: float = 45.0) -> list[tu
         ("Layer 1 Skill Scorecard", [sys.executable, "scripts/score_skills.py", "--min-score", str(min_score), "--quiet"]),
         ("Two-Tier Catalog Fidelity", fidelity_cmd),
         ("Layer 3 Stub Plumbing", [sys.executable, "evals/layer3_judge.py", "--backend", "stub", "--split", "held_out", "--seeds", "3"]),
+        ("Layer 3 Catalog Stub Plumbing (30 skills)", [sys.executable, "evals/layer3_judge.py", "--suite", "catalog", "--backend", "stub", "--split", "held_out", "--seeds", "3"]),
         ("Layer 3 Committed Variance", [sys.executable, "evals/layer3_variance.py", "layer3-live-s3.json", "--compare", "layer3-live-report.json"]),
         ("Layer 3 Doc Figure Guard", [sys.executable, "scripts/check_doc_figures.py"]),
     ]

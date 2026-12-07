@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import http.client
+import inspect
 import json
 import os
 import re
@@ -43,7 +44,10 @@ from evals.layer3_judge import (  # noqa: E402
     apply_placeholder_cap,
     build_prompt,
     classify_placeholders,
+    load_task_spec,
     mechanical_evidence,
+    resolve_skill_rubric,
+    suite_rubric_fingerprint,
 )
 
 DEFAULT_SECOND_BASE_URL = "https://api.groq.com/openai/v1"
@@ -102,8 +106,20 @@ class SecondJudge:
         self.key = api_key
         self.calls = 0
 
-    def score(self, criterion: dict, task: dict, candidate: str) -> int:
-        ev = mechanical_evidence(candidate, task.get("mechanical_expectations", {}))
+    def score(
+        self,
+        criterion: dict,
+        task: dict,
+        candidate: str,
+        *,
+        archetype: str | None = None,
+    ) -> int:
+        ev = mechanical_evidence(
+            candidate,
+            task.get("mechanical_expectations", {}),
+            source_input=task.get("input", ""),
+            archetype=archetype,
+        )
         prompt = build_prompt(task, criterion, ev, candidate)
         body = json.dumps({
             "model": self.model,
@@ -174,7 +190,13 @@ class SecondJudge:
         return max(0, min(10, int(round(float(raw_score)))))
 
 
-def provenance_problem(report: dict, rubric: dict, report_name: str) -> str | None:
+def provenance_problem(
+    report: dict,
+    rubric_or_spec: dict,
+    report_name: str,
+    *,
+    selected_skills: list[str] | None = None,
+) -> str | None:
     """Why this report may not be compared against a fresh judgement, or None.
 
     Two independent questions, and they fail independently.
@@ -198,7 +220,21 @@ def provenance_problem(report: dict, rubric: dict, report_name: str) -> str | No
     """
     from evals.layer3_judge import rubric_fingerprint, scoring_fingerprint
 
-    current = rubric_fingerprint(rubric)
+    if "skills" in rubric_or_spec:
+        if selected_skills is not None:
+            skills = selected_skills
+        else:
+            report_skills = [r["skill"] for r in report.get("results", []) if "skill" in r]
+            skills = report_skills if report_skills else list(rubric_or_spec["skills"].keys())
+        unknown = [s for s in skills if s not in rubric_or_spec["skills"]]
+        if unknown:
+            return (
+                f"{report_name} contains skill(s) {unknown} not present in the loaded task spec; "
+                "pass matching --suite ('bullet', 'catalog', or 'all') or --tasks."
+            )
+        current = suite_rubric_fingerprint(rubric_or_spec, skills)
+    else:
+        current = rubric_fingerprint(rubric_or_spec)
     recorded = report.get("rubric_fingerprint")
     if recorded is None:
         return (f"{report_name} records no rubric_fingerprint, so it "
@@ -236,6 +272,10 @@ def main() -> int:
     configure_utf8_stdio()
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--report", type=Path, default=ROOT / "layer3-live-s3.json")
+    ap.add_argument("--suite", default=None, choices=["bullet", "catalog", "all"],
+                    help="task suite ('bullet', 'catalog', or 'all'); auto-detected from report when omitted")
+    ap.add_argument("--tasks", type=Path, default=None,
+                    help="explicit task spec JSON path (overrides --suite file selection)")
     ap.add_argument("--out", "--json", dest="out", type=Path, default=None,
                     help="write the agreement result as JSON")
     ap.add_argument("--second-base-url", default=None,
@@ -245,13 +285,16 @@ def main() -> int:
     args = ap.parse_args()
 
     report = json.loads(args.report.read_text(encoding="utf-8"))
-    spec = json.loads((ROOT / "evals" / "layer3_tasks.json").read_text(encoding="utf-8"))
-    rubric = spec["rubric"]
-    active = [c for c in rubric["criteria"] if c.get("enabled", True) and c["weight"] > 0]
+    suite = args.suite or report.get("suite", "bullet")
+    try:
+        spec = load_task_spec(suite=suite, tasks_path=args.tasks)
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        print(f"FATAL: cannot load task spec: {exc}", file=sys.stderr)
+        return 2
 
     # Validate report provenance BEFORE resolving credentials so stale reports
     # fail deterministically with exit 2 even on credential-free cold clones.
-    problem = provenance_problem(report, rubric, args.report.name)
+    problem = provenance_problem(report, spec, args.report.name)
     if problem is not None:
         print(f"FATAL: {problem}", file=sys.stderr)
         return 2
@@ -261,10 +304,18 @@ def main() -> int:
         second_base_url=args.second_base_url,
     )
     judge = SecondJudge(cfg["model"], cfg["base_url"], cfg["api_key"])
+    score_params = inspect.signature(judge.score).parameters
+    accepts_archetype = "archetype" in score_params or any(
+        p.kind == inspect.Parameter.VAR_KEYWORD for p in score_params.values()
+    )
 
     pairs: list[dict] = []
     for result in report.get("results", []):
-        meta = {t["id"]: t for t in spec["skills"][result["skill"]]["tasks"]}
+        skill_data = spec["skills"][result["skill"]]
+        rubric = resolve_skill_rubric(skill_data, spec)
+        active = [c for c in rubric["criteria"] if c.get("enabled", True) and c["weight"] > 0]
+        arch = skill_data.get("archetype") or result.get("archetype") or "bullet"
+        meta = {t["id"]: t for t in skill_data["tasks"]}
         for t in result.get("tasks", []):
             task = meta[t["id"]]
             candidate = t["candidates"]["0"]
@@ -273,7 +324,10 @@ def main() -> int:
                 if c["key"] not in t.get("criteria", {}):
                     continue
                 primary_raw = t["criteria"][c["key"]]["samples"][0]
-                second_raw = judge.score(c, task, candidate)
+                if accepts_archetype and arch != "bullet":
+                    second_raw = judge.score(c, task, candidate, archetype=arch)
+                else:
+                    second_raw = judge.score(c, task, candidate)
                 primary_capped = apply_placeholder_cap(c["key"], primary_raw, seed0_placeholders)
                 second_capped = apply_placeholder_cap(c["key"], second_raw, seed0_placeholders)
                 pairs.append({

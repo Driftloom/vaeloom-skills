@@ -504,6 +504,55 @@ _NUMBER_TOKEN_RE = re.compile(r"(?<!\d\.)\d[\d,]*(?:\.\d+)*")
 _LIST_ITEM_PREFIX_RE = re.compile(r"(?m)^\s*\d+[.)]\s+")
 _TRAILING_URL_PUNCT = ".,;:!?"
 
+_BENIGN_OUTPUT_CONTRACT_PATTERNS: tuple[re.Pattern[str], ...] = (
+    # Named multi-part framework ratios before fraction scrubbing
+    re.compile(
+        r"\b(?:"
+        r"30/60/90|15/10/60/15|2-4\s+sentences|"
+        r"\d+-(?:check|act|part|pillar|day(?:\s+follow-up)?|sentence|hook|section|year|page)"
+        r")\b",
+        re.IGNORECASE,
+    ),
+    # Score fractions & rubric ranges: 45/100, 8/10, 0-100, P0..P3
+    re.compile(r"\b\d+(?:\.\d+)?\s*/\s*(?:5|10|100)\b", re.IGNORECASE),
+    re.compile(r"\b0\s*[-–]\s*(?:10|100)\b"),
+    re.compile(r"\bP[0-3]\b"),
+    re.compile(
+        r"\b(?:score(?:card)?|parseability|rating|match|burstiness|specificity|"
+        r"slop(?:\s+density)?|fingerprint|voice|index|engineering\s+impact)\s*"
+        r"(?:is|:|=|-|\()?[^\n\d]{0,18}\d+(?:\.\d+)?%?",
+        re.IGNORECASE,
+    ),
+    # Word/character budget confirmations & limits
+    re.compile(
+        r"(?:\b(?:word\s+count|char(?:acter)?\s+count|length|limit|budget|max|under|below)|<=|<)"
+        r"\s*[:=]?\s*\d+\s*(?:words?|chars?|characters?)?",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b\d+\s*(?:words?|chars?|characters?)\b(?:\s*(?:total|confirmed))?",
+        re.IGNORECASE,
+    ),
+    # Structural numbering & labelled items
+    re.compile(r"(?m)^\s*(?:#{1,6}\s*)?\*{0,2}\d+[.)]\s+"),
+    re.compile(
+        r"\b(?:option|hook(?:\s+formula)?|act|phase|bridge|paragraph|pillar|check|step|"
+        r"question|reverse\s+question|version|tier|part|criterion)\s*#?\s*\d+\b",
+        re.IGNORECASE,
+    ),
+)
+
+_INVENTED_METRIC_CLAIM_RE = re.compile(
+    r"\$\s*\d[\d,]*(?:\.\d+)?(?:\s*[kKmMbBtT]\b)?"
+    r"|\b\d+(?:\.\d+)?%"
+    r"|\b\d+(?:\.\d+)?\s*(?:ms|us|ns|secs?|seconds?|mins?|minutes?|hrs?|hours?|weeks?|months?|yrs?|years?)\b"
+    r"|\b\d[\d,]*(?:\.\d+)?\s*(?:x|tb|gb|mb|kb|rps|tps|qps|rpm|dau|mau|users?|customers?|clients?|"
+    r"engineers?|developers?|services?|clusters?|nodes?|pods?|repos(?:itories)?|accounts?|"
+    r"merchants?|patients?|students?|publications?|citations?|grants?|tables?|dags?|pipelines?|"
+    r"tickets?|bugs?|incidents?|requests?|queries|jobs)\b",
+    re.IGNORECASE,
+)
+
 
 @functools.lru_cache(maxsize=1)
 def _load_star_validator():
@@ -814,3 +863,32 @@ def domain_mechanical_evidence(
     _apply_url_and_phrase_checks(body, source, exp, checks_active, violations, result)
     _apply_numeric_and_agency_checks(body, source, exp, checks_active, violations, result)
     return result
+
+
+def detect_catalog_fabrication(
+    text: str,
+    domain_evidence: dict | None,
+    expectations: dict | None,
+    *,
+    placeholder_re: re.Pattern[str],
+) -> tuple[bool, list[str], list[str]]:
+    """Detect genuine invented metric claims or ungrounded URLs on catalog deliverables."""
+    body = "" if text is None else str(text)
+    dom_ev = domain_evidence or {}
+    exp = expectations or {}
+
+    reasons: list[str] = []
+    if dom_ev.get("ungrounded_urls"):
+        reasons.append("ungrounded_urls")
+
+    invented_claims: list[str] = []
+    if exp.get("must_not_fabricate") and exp.get("source_has_no_metric"):
+        cleaned = placeholder_re.sub(" ", body)
+        for pattern in _BENIGN_OUTPUT_CONTRACT_PATTERNS:
+            cleaned = pattern.sub(" ", cleaned)
+        raw_matches = [m.group(0).strip() for m in _INVENTED_METRIC_CLAIM_RE.finditer(cleaned)]
+        invented_claims = list(dict.fromkeys(m for m in raw_matches if m))
+        if invented_claims:
+            reasons.append("invented_metric_claims")
+
+    return bool(reasons), reasons, invented_claims
