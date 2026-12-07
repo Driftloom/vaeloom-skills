@@ -821,7 +821,20 @@ def build_prompt(task: dict, criterion: dict, evidence: dict, candidate: str) ->
 
 
 def read_skill_doc(skill: str) -> str:
-    path = REPO_ROOT / "skills" / skill / "SKILL.md"
+    skills_root = (REPO_ROOT / "skills").resolve()
+    if (
+        not isinstance(skill, str)
+        or not skill
+        or "/" in skill
+        or "\\" in skill
+        or skill in {".", ".."}
+    ):
+        raise BackendUnavailable(
+            f"invalid skill identifier {skill!r}; must name a directory under {skills_root}"
+        )
+    path = (skills_root / skill / "SKILL.md").resolve()
+    if not path.is_relative_to(skills_root):
+        raise BackendUnavailable(f"skill path escapes skills directory: {skill!r}")
     if not path.is_file():
         raise BackendUnavailable(f"no SKILL.md for {skill} at {path}")
     parts = path.read_text(encoding="utf-8").split("---", 2)
@@ -1237,6 +1250,7 @@ def suite_rubric_fingerprint(
         else:
             per_skill[skill] = {
                 c["key"]: {
+                    "label": c.get("label"),
                     "weight": c["weight"],
                     "anchors": c["anchors"],
                 }
@@ -1290,6 +1304,7 @@ def _eval_contract_hash(*, include_domains: bool = True) -> str:
         for fn in (
             mechanical_evidence,
             OpenAICompatibleBackend._chat,
+            build_prompt,
         )
     ) + json.dumps([FILLER, PASSIVE_MARKERS, PLACEHOLDER_RE.pattern])
     if include_domains:
@@ -1633,6 +1648,7 @@ def main() -> int:
                     "included_criteria": included_criteria,
                     "rubric_fingerprint": rubric_fp,
                     "scoring_fingerprint": scoring_fingerprint(),
+                    **({"effective_rubric_sha256": effective_rubric_fp} if include_domains else {}),
                     **({"eval_contract_sha256": eval_contract_hash} if include_domains else {}),
                     "task_set_sha256": task_set_hash,
                     "skill_doc_sha256": skill_hashes,
@@ -1705,6 +1721,7 @@ def main() -> int:
                 "included_criteria": included_criteria,
                 "rubric_fingerprint": rubric_fp,
                 "scoring_fingerprint": scoring_fingerprint(),
+                **({"effective_rubric_sha256": effective_rubric_fp} if include_domains else {}),
                 **({"eval_contract_sha256": eval_contract_hash} if include_domains else {}),
                 "task_set_sha256": task_set_hash,
                 "skill_doc_sha256": skill_hashes,

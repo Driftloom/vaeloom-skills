@@ -221,7 +221,12 @@ def provenance_problem(
     without credentials and without spending a call, which is the only way to
     test the accept case at all.
     """
-    from evals.layer3_judge import _eval_contract_hash, rubric_fingerprint, scoring_fingerprint
+    from evals.layer3_judge import (
+        _effective_suite_rubric_hash,
+        _eval_contract_hash,
+        rubric_fingerprint,
+        scoring_fingerprint,
+    )
 
     skills_in_spec: list[str] | None = None
     if "skills" in rubric_or_spec:
@@ -308,24 +313,31 @@ def provenance_problem(
         else:
             current_task_set = task_set_fingerprint(rubric_or_spec, skills_in_spec)
             if recorded_task_set != current_task_set:
-                held_out_subset = {
+                ids_by_skill = {
+                    r["skill"]: {
+                        t.get("id") for t in r.get("tasks", [])
+                    }
+                    for r in report.get("results", [])
+                    if isinstance(r, dict) and "skill" in r
+                }
+                judged_subset = {
                     s: {
                         "tasks": [
                             t for t in rubric_or_spec["skills"][s].get("tasks", [])
-                            if t.get("split") == "held_out"
+                            if t.get("id") in ids_by_skill.get(s, set())
                         ]
                     }
                     for s in skills_in_spec
                 }
-                held_out_hash = hashlib.sha256(
-                    json.dumps(held_out_subset, sort_keys=True).encode("utf-8")
+                judged_subset_hash = hashlib.sha256(
+                    json.dumps(judged_subset, sort_keys=True).encode("utf-8")
                 ).hexdigest()[:16]
                 legacy_g1_ok = (
                     not require_task_hash
                     and suite_val in (None, "bullet")
                     and recorded_task_set == "0b5fbac6e61c3f6c"
                     and set(skills_in_spec) == {"resume-bullet-writer", "resume-quantifier"}
-                    and held_out_hash == "b59b0de59b915f0c"
+                    and judged_subset_hash == "c825fb1d06500edb"
                 )
                 if not legacy_g1_ok:
                     return (
@@ -334,6 +346,37 @@ def provenance_problem(
                         "       Comparing against changed task inputs/expectations would measure "
                         "task drift rather than judge agreement. Re-generate or pass matching --tasks."
                     )
+
+        has_recorded_eff_rubric = "effective_rubric_sha256" in report
+        enforce_eff_rubric = (
+            require_eval_contract_sha256
+            or suite_val in {"catalog", "all"}
+            or has_recorded_eff_rubric
+        )
+        if enforce_eff_rubric:
+            recorded_eff_rubric = report.get("effective_rubric_sha256")
+            disabled_keys = {
+                c["key"]
+                for s in skills_in_spec
+                for c in resolve_skill_rubric(rubric_or_spec["skills"][s], rubric_or_spec)["criteria"]
+                if not c.get("enabled", True)
+            }
+            include_disabled = bool(set(report.get("included_criteria", [])) & disabled_keys)
+            current_eff_rubric = _effective_suite_rubric_hash(
+                rubric_or_spec,
+                skills_in_spec,
+                include_disabled=include_disabled,
+            )
+            if recorded_eff_rubric is None:
+                return (
+                    f"{report_name} records no effective_rubric_sha256, so prompt-visible "
+                    "criterion labels and enabled state cannot be verified against the loaded spec."
+                )
+            if recorded_eff_rubric != current_eff_rubric:
+                return (
+                    f"{report_name} records effective rubric {recorded_eff_rubric}, "
+                    f"but the loaded spec computes {current_eff_rubric} (label, weight, enabled, or anchor changed)."
+                )
 
         has_recorded_eval_contract = "eval_contract_sha256" in report
         include_domains = (

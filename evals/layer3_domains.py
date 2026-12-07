@@ -1047,12 +1047,35 @@ def _period_pattern(period_label: str) -> re.Pattern[str]:
     return re.compile(re.escape(period_label.strip()), re.I)
 
 
+_TARGET_OFFER_SCOPE_RE = re.compile(
+    r"(?:"
+    r"^\s*(?:#{1,6}\s*|[-*+]\s*)?\*{0,2}target(?:\s*\*{1,2})?(?:\s*\([^)\n]*\))?\s*(?:$|:)"
+    r"|^\s*(?:#{1,6}\s*|[-*+]\s*)?\*{0,2}counter(?:\s+offer)?(?:\s*\*{1,2})?(?:\s*\([^)\n]*\))?\s*(?:$|:)"
+    r"|\btarget\s+(?:offer|ask|package|tc|comp(?:ensation)?|counter(?:[-\s]+offer)?|scenario|year[\s-]*1|steady[\s-]*state)\b"
+    r"|\btarget\s*(?:[:=]|[-\u2013\u2014]\s+)|\(\s*target\s*\)|\bcounter[-\s]+offer\b"
+    r")",
+    re.IGNORECASE,
+)
+_CURRENT_OFFER_SCOPE_RE = re.compile(
+    r"(?:"
+    r"^\s*(?:#{1,6}\s*|[-*+]\s*)?\*{0,2}current(?:\s*\*{1,2})?(?:\s*\([^)\n]*\))?\s*(?:$|:)"
+    r"|\b(?:written|current)\s+offer\b"
+    r"|\bcurrent\s+(?:ask|package|tc|comp(?:ensation)?|scenario|year[\s-]*1|steady[\s-]*state)\b"
+    r"|\bcurrent\s*(?:[:=]|[-\u2013\u2014]\s+)|\(\s*current\s*\)"
+    r")",
+    re.IGNORECASE,
+)
+
+
 def _offer_pattern(offer_label: str) -> re.Pattern[str]:
     cleaned = offer_label.strip()
-    if cleaned.lower() in {"current", "current offer"}:
+    low = cleaned.lower()
+    if low in {"current", "current offer"}:
         return re.compile(r"\b(?:current(?:\s+offer)?|written\s+offer)\b", re.I)
+    if low in {"target", "target offer"}:
+        return _TARGET_OFFER_SCOPE_RE
     short = re.sub(r"^offer\s+", "", cleaned, flags=re.IGNORECASE).strip()
-    if short and short.lower() != cleaned.lower():
+    if short and short.lower() != low:
         return re.compile(rf"\b(?:offer\s+)?{re.escape(short)}\b", re.I)
     return re.compile(rf"\b{re.escape(cleaned)}\b", re.I)
 
@@ -1071,27 +1094,21 @@ def _expected_entry_present(spec_item: object, body: str) -> bool:
     period_re = _period_pattern(period)
     other_offer_re = None
     if offer:
-        siblings = {
-            "north": r"\b(?:offer\s+)?south\b",
-            "south": r"\b(?:offer\s+)?north\b",
-            "alpha": r"\b(?:offer\s+)?beta\b",
-            "beta": r"\b(?:offer\s+)?alpha\b",
-            "current": (
-                r"(?:^\s*(?:#{1,6}\s*|[-*+]\s*)?\*{0,2}target(?:\s*\*{1,2})?(?:\s*\([^)\n]*\))?\s*(?:$|:)"
-                r"|^\s*(?:#{1,6}\s*|[-*+]\s*)?\*{0,2}counter(?:\s+offer)?(?:\s*\*{1,2})?(?:\s*\([^)\n]*\))?\s*(?:$|:)"
-                r"|\btarget\s+(?:offer|ask|package|tc|comp(?:ensation)?|counter(?:[-\s]+offer)?|scenario|year[\s-]*1|steady[\s-]*state)\b"
-                r"|\btarget\s*(?:[:=]|[-\u2013\u2014]\s+)|\(\s*target\s*\)|\bcounter[-\s]+offer\b)"
-            ),
-            "target": (
-                r"(?:^\s*(?:#{1,6}\s*|[-*+]\s*)?\*{0,2}current(?:\s*\*{1,2})?(?:\s*\([^)\n]*\))?\s*(?:$|:)"
-                r"|\b(?:written|current)\s+offer\b"
-                r"|\bcurrent\s+(?:ask|package|tc|comp(?:ensation)?|scenario|year[\s-]*1|steady[\s-]*state)\b"
-                r"|\bcurrent\s*(?:[:=]|[-\u2013\u2014]\s+)|\(\s*current\s*\))"
-            ),
-        }
-        sib = siblings.get(re.sub(r"^offer\s+", "", offer, flags=re.I).strip().lower())
-        if sib:
-            other_offer_re = re.compile(sib, re.I)
+        canonical_offer = re.sub(r"^offer\s+", "", offer, flags=re.I).strip().lower()
+        if canonical_offer in {"current", "current offer"}:
+            other_offer_re = _TARGET_OFFER_SCOPE_RE
+        elif canonical_offer in {"target", "target offer"}:
+            other_offer_re = _CURRENT_OFFER_SCOPE_RE
+        else:
+            siblings = {
+                "north": r"\b(?:offer\s+)?south\b",
+                "south": r"\b(?:offer\s+)?north\b",
+                "alpha": r"\b(?:offer\s+)?beta\b",
+                "beta": r"\b(?:offer\s+)?alpha\b",
+            }
+            sib = siblings.get(canonical_offer)
+            if sib:
+                other_offer_re = re.compile(sib, re.I)
 
     lines = body.splitlines()
     for header, rows in _parse_markdown_tables(lines):
@@ -1099,7 +1116,9 @@ def _expected_entry_present(spec_item: object, body: str) -> bool:
         period_cols = [c_idx for c_idx, h in enumerate(header) if period_re.search(h)]
         for row in rows:
             row_joined = " ".join(row)
-            row_matches_offer = offer_re is None or bool(offer_re.search(row_joined))
+            row_matches_offer = offer_re is None or bool(
+                offer_re.search(row_joined) or any(offer_re.search(cell.strip()) for cell in row)
+            )
             if row_matches_offer and period_cols:
                 for c_idx in period_cols:
                     if c_idx < len(row) and _number_present(amount, row[c_idx].replace(",", "")):
