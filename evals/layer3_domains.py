@@ -9,6 +9,7 @@ import copy
 import functools
 import importlib.util
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 ARCHETYPES: tuple[str, ...] = (
@@ -467,20 +468,35 @@ _STAR_VALIDATOR_PATH = (
 _INVISIBLE_CHARS_RE = re.compile(r"[\u200b\u200c\u200d\ufeff\u2060\U000e0000-\U000e007f]")
 _HTML_TABLE_RE = re.compile(r"<table\b", re.IGNORECASE)
 _FULL_POST_DRAFT_RE = re.compile(
-    r"^\s*(?:#{1,6}\s*)?(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}`?full\s+post\s+draft`?\*{0,2}\s*:?\*{0,2}\s*(.*)$",
+    r"^\s*(?:#{1,6}\s*)?\*{0,2}(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}`?full\s+post\s+draft`?"
+    r"(?:\s*\([^\n)]*\))?\*{0,2}\s*:?\*{0,2}\s*(.*)$",
     re.IGNORECASE,
 )
 _FIRST_COMMENT_RE = re.compile(
-    r"^\s*(?:#{1,6}\s*)?(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}`?first[\s-]+comment\b",
+    r"^\s*(?:#{1,6}\s*)?\*{0,2}(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}`?first[\s-]+comment\b",
     re.IGNORECASE,
 )
 _HEADLINE_HEADER_RE = re.compile(
-    r"^\s*(?:#{1,6}\s+[^\n:]*\bheadline\b[^\n:]*:?\s*(.*)|"
-    r"(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}(?:\d+\s+)?headline(?:\s+options?)?\*{0,2}\s*:?\*{0,2}\s*(.*))$",
+    r"^\s*(?:"
+    r"#{1,6}\s+.*?\bheadlines?(?:\s+(?:options?|suggestions?|copy|rewrites?|section))?"
+    r"(?:\s*\([^\n)]*\))?\s*(?:[:\-–—]\s*(.*)|(?=\|)(.*)|\s+(.*)|\s*$)|"
+    r"\*{0,2}(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}(?:\d+\s+)?headlines?"
+    r"(?:\s+(?:options?|suggestions?|copy|rewrites?|section))?"
+    r"(?:\s*\([^\n)]*\))?\*{0,2}\s*(?:[:\-–—]\*{0,2}\s*(.*)|\s*$)"
+    r")",
     re.IGNORECASE,
 )
 _SECTION_STOP_RE = re.compile(
-    r"^(?:\*{2}[^*|]+\*{2}\s*:?|[A-Za-z][A-Za-z\s/-]{1,40}:)\s*$"
+    r"^(?:"
+    r"\*{0,2}(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}[A-Za-z][^*\n:]{0,60}:\*{0,2}\s*$|"
+    r"\*{0,2}(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}(?:about|summary|profile\s+summary|experience|work\s+experience|"
+    r"professional\s+experience|skills|technical\s+skills|featured|education|certifications|projects|"
+    r"notes|rationale|why\s+(?:it|this)\s+works)(?:\s+section)?\b[^*\n]*:\*{0,2}|"
+    r"\*{0,2}(?:\d+[.)]\s*|[-*]\s*)\*{0,2}[A-Za-z0-9\s-]{0,50}"
+    r"\b(?:about|summary|experience|skills|featured|education)(?:\s+section)?\*{0,2}\s*$|"
+    r"\*{2}(?:about|summary|experience|skills|featured|education)(?:\s+section)?\*{2}\s*$"
+    r")",
+    re.IGNORECASE,
 )
 _BODY_URL_RE = re.compile(r'(?:https?://|www\.)[^\s<>"\'\])},]+', re.IGNORECASE)
 _HTTP_URL_RE = re.compile(r'https?://[^\s<>"\'\])},]+', re.IGNORECASE)
@@ -567,7 +583,7 @@ def _extract_headline_lines(text: str) -> list[str]:
         if not match:
             continue
         collected: list[str] = []
-        inline = (match.group(1) or match.group(2) or "").strip()
+        inline = next((grp.strip() for grp in match.groups() if grp and grp.strip()), "")
         if inline:
             cleaned_inline = _clean_headline_option(inline)
             if cleaned_inline:
@@ -603,34 +619,40 @@ def _extract_headline_lines(text: str) -> list[str]:
     return []
 
 
+def _extract_urls(pattern: re.Pattern[str], text: str) -> list[str]:
+    """Extract deduplicated URLs stripped of trailing sentence punctuation."""
+    cleaned = (u.rstrip(_TRAILING_URL_PUNCT) for u in pattern.findall(text))
+    return list(dict.fromkeys(u for u in cleaned if u))
+
+
 def _number_present(num: str, comma_stripped_text: str) -> bool:
     left = r"(?<!\d\.)(?<!\d)" if num[:1].isdigit() else ""
     right = r"(?!\d|\.\d)" if num[-1:].isdigit() else ""
     return bool(re.search(f"{left}{re.escape(num)}{right}", comma_stripped_text))
 
 
-def domain_mechanical_evidence(
-    text: str,
-    expectations: dict | None,
-    *,
-    source_input: str = "",
-) -> dict:
-    """Compute active deterministic domain checks and violation codes for candidate text."""
-    body = "" if text is None else str(text)
-    source = "" if source_input is None else str(source_input)
-    exp = expectations or {}
+def _find_missing_numbers(tokens: Iterable[object], comma_stripped_body: str) -> list[str]:
+    """Normalize comma-formatted tokens and return those absent from comma-stripped text."""
+    normalized = list(
+        dict.fromkeys(
+            stripped
+            for tok in tokens
+            if (stripped := str(tok).strip().replace(",", ""))
+        )
+    )
+    return [num for num in normalized if not _number_present(num, comma_stripped_body)]
 
-    checks_active: list[str] = []
-    violations: list[str] = []
-    result: dict = {
-        "checks_active": checks_active,
-        "violations": violations,
-    }
 
+def _apply_budget_and_layout_checks(
+    body: str,
+    exp: dict,
+    checks_active: list[str],
+    violations: list[str],
+    result: dict,
+) -> None:
     if exp.get("min_words"):
         checks_active.append("min_words")
-        min_words = int(exp["min_words"])
-        met = len(body.split()) >= min_words
+        met = len(body.split()) >= int(exp["min_words"])
         result["min_words_met"] = met
         if not met:
             violations.append("below_min_words")
@@ -642,12 +664,10 @@ def domain_mechanical_evidence(
         within_char = True
         if has_min_chars:
             checks_active.append("min_chars")
-            if char_count < int(exp["min_chars"]):
-                within_char = False
+            within_char = within_char and char_count >= int(exp["min_chars"])
         if has_max_chars:
             checks_active.append("max_chars")
-            if char_count > int(exp["max_chars"]):
-                within_char = False
+            within_char = within_char and char_count <= int(exp["max_chars"])
         result["char_count"] = char_count
         result["within_char_budget"] = within_char
         if not within_char:
@@ -677,34 +697,38 @@ def domain_mechanical_evidence(
         if table_detected:
             violations.append("table_layout_detected")
 
+    if exp.get("max_headline_chars"):
+        checks_active.append("max_headline_chars")
+        headline_lines = _extract_headline_lines(body)
+        headline_max_len = max((len(ln) for ln in headline_lines), default=0)
+        headline_within_limit = headline_max_len <= int(exp["max_headline_chars"])
+        result["headline_max_len"] = headline_max_len
+        result["headline_within_limit"] = headline_within_limit
+        if not headline_within_limit:
+            violations.append("headline_over_limit")
+
+
+def _apply_url_and_phrase_checks(
+    body: str,
+    source: str,
+    exp: dict,
+    checks_active: list[str],
+    violations: list[str],
+    result: dict,
+) -> None:
     if exp.get("forbid_body_urls"):
         checks_active.append("forbid_body_urls")
-        main_body = _strip_first_comment_section(body)
-        raw_body_urls = [
-            u.rstrip(_TRAILING_URL_PUNCT)
-            for u in _BODY_URL_RE.findall(main_body)
-            if u.rstrip(_TRAILING_URL_PUNCT)
-        ]
-        body_urls = list(dict.fromkeys(raw_body_urls))
+        body_urls = _extract_urls(_BODY_URL_RE, _strip_first_comment_section(body))
         result["body_urls"] = body_urls
         if body_urls:
             violations.append("url_in_post_body")
 
     if exp.get("forbid_ungrounded_urls"):
         checks_active.append("forbid_ungrounded_urls")
-        source_urls = {
-            u.rstrip(_TRAILING_URL_PUNCT).rstrip("/")
-            for u in _HTTP_URL_RE.findall(source)
-            if u.rstrip(_TRAILING_URL_PUNCT)
-        }
-        candidate_urls = [
-            u.rstrip(_TRAILING_URL_PUNCT)
-            for u in _HTTP_URL_RE.findall(body)
-            if u.rstrip(_TRAILING_URL_PUNCT)
+        source_urls = {u.rstrip("/") for u in _extract_urls(_HTTP_URL_RE, source)}
+        ungrounded = [
+            u for u in _extract_urls(_HTTP_URL_RE, body) if u.rstrip("/") not in source_urls
         ]
-        ungrounded = list(
-            dict.fromkeys(u for u in candidate_urls if u.rstrip("/") not in source_urls)
-        )
         result["ungrounded_urls"] = ungrounded
         if ungrounded:
             violations.append("ungrounded_urls")
@@ -727,35 +751,28 @@ def domain_mechanical_evidence(
         if missing_sections:
             violations.append("missing_required_sections")
 
-    comma_stripped_body: str | None = None
+
+def _apply_numeric_and_agency_checks(
+    body: str,
+    source: str,
+    exp: dict,
+    checks_active: list[str],
+    violations: list[str],
+    result: dict,
+) -> None:
+    needs_numbers = bool(exp.get("must_preserve_source_numbers")) or bool(exp.get("expected_numbers"))
+    comma_stripped_body = body.replace(",", "") if needs_numbers else ""
+
     if exp.get("must_preserve_source_numbers"):
         checks_active.append("must_preserve_source_numbers")
-        comma_stripped_body = body.replace(",", "")
-        raw_tokens = _NUMBER_TOKEN_RE.findall(source)
-        source_nums = list(
-            dict.fromkeys(tok.replace(",", "") for tok in raw_tokens if tok.replace(",", ""))
-        )
-        missing_source = [
-            num for num in source_nums if not _number_present(num, comma_stripped_body)
-        ]
+        missing_source = _find_missing_numbers(_NUMBER_TOKEN_RE.findall(source), comma_stripped_body)
         result["missing_source_numbers"] = missing_source
         if missing_source:
             violations.append("dropped_source_numbers")
 
     if exp.get("expected_numbers"):
         checks_active.append("expected_numbers")
-        if comma_stripped_body is None:
-            comma_stripped_body = body.replace(",", "")
-        expected_nums = list(
-            dict.fromkeys(
-                str(val).strip().replace(",", "")
-                for val in exp["expected_numbers"]
-                if str(val).strip().replace(",", "")
-            )
-        )
-        missing_expected = [
-            num for num in expected_nums if not _number_present(num, comma_stripped_body)
-        ]
+        missing_expected = _find_missing_numbers(exp["expected_numbers"], comma_stripped_body)
         result["missing_expected_numbers"] = missing_expected
         if missing_expected:
             violations.append("missing_expected_numbers")
@@ -770,14 +787,26 @@ def domain_mechanical_evidence(
         if we_trap_detected:
             violations.append("we_trap_detected")
 
-    if exp.get("max_headline_chars"):
-        checks_active.append("max_headline_chars")
-        headline_lines = _extract_headline_lines(body)
-        headline_max_len = max((len(ln) for ln in headline_lines), default=0)
-        headline_within_limit = headline_max_len <= int(exp["max_headline_chars"])
-        result["headline_max_len"] = headline_max_len
-        result["headline_within_limit"] = headline_within_limit
-        if not headline_within_limit:
-            violations.append("headline_over_limit")
 
+def domain_mechanical_evidence(
+    text: str,
+    expectations: dict | None,
+    *,
+    source_input: str = "",
+) -> dict:
+    """Compute active deterministic domain checks and violation codes for candidate text."""
+    body = "" if text is None else str(text)
+    source = "" if source_input is None else str(source_input)
+    exp = expectations or {}
+
+    checks_active: list[str] = []
+    violations: list[str] = []
+    result: dict = {
+        "checks_active": checks_active,
+        "violations": violations,
+    }
+
+    _apply_budget_and_layout_checks(body, exp, checks_active, violations, result)
+    _apply_url_and_phrase_checks(body, source, exp, checks_active, violations, result)
+    _apply_numeric_and_agency_checks(body, source, exp, checks_active, violations, result)
     return result

@@ -10,7 +10,6 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOMAINS_PATH = REPO_ROOT / "evals" / "layer3_domains.py"
-JUDGE_PATH = REPO_ROOT / "evals" / "layer3_judge.py"
 SKILLS_DIR = REPO_ROOT / "skills"
 
 G1_SKILLS = frozenset({
@@ -370,6 +369,26 @@ def test_max_fold_chars_plain_and_full_post_draft_heading(domains) -> None:
     assert inline_bad["within_fold_budget"] is False
     assert "fold_exceeded" in inline_bad["violations"]
 
+    # Bold wrapping list number (**2. Full Post Draft:**) and parenthetical header qualifiers
+    # must still skip prior hook rationale and exclude the header qualifier from fold chars.
+    bold_numbered_and_qualified = domains.domain_mechanical_evidence(
+        "**1. Selected Hook Formula:**\n"
+        + ("Long rationale about formula selection that would blow fold if counted. " * 4)
+        + "\n\n**2. Full Post Draft:**\n"
+        + "Line 1 hook.\nLine 2 hook.\n",
+        {"max_fold_chars": 80},
+    )
+    assert bold_numbered_and_qualified["within_fold_budget"] is True
+    assert bold_numbered_and_qualified["fold_chars"] == len("Line 1 hook.\nLine 2 hook.")
+
+    parenthetical_header = domains.domain_mechanical_evidence(
+        "### Full Post Draft (900-1,300 chars)\n"
+        "Short hook line one.\nShort hook line two.\n",
+        {"max_fold_chars": 45},
+    )
+    assert parenthetical_header["within_fold_budget"] is True
+    assert parenthetical_header["fold_chars"] == len("Short hook line one.\nShort hook line two.")
+
 
 # ── forbid_invisible_chars ───────────────────────────────────────────────
 
@@ -609,6 +628,55 @@ def test_max_headline_chars_heading_pipe_and_fallback(domains) -> None:
     )
     assert ok_fallback["headline_within_limit"] is True
     assert ok_fallback["headline_max_len"] == len("Staff Backend Engineer specializing in Python")
+
+    # Bold pipe-less headline without a colon must still be measured (not treated as section stop).
+    long_bold_pipeless = (
+        "### Headline\n"
+        "**Senior Backend Engineer specializing in distributed payment infrastructure "
+        "and fault-tolerant streaming APIs across multi-region cloud clusters with "
+        "proven reliability and low-latency data pipelines for enterprise fintech teams**"
+    )
+    bad_bold_pipeless = domains.domain_mechanical_evidence(
+        long_bold_pipeless,
+        {"max_headline_chars": 220},
+    )
+    assert bad_bold_pipeless["headline_within_limit"] is False
+    assert bad_bold_pipeless["headline_max_len"] > 220
+    assert "headline_over_limit" in bad_bold_pipeless["violations"]
+
+    # Inline '|' headline after '## Headline - ...' (no colon) must not be swallowed.
+    inline_dash_over = domains.domain_mechanical_evidence(
+        "## Headline - Staff Systems Engineer | " + ("Kubernetes & Distributed Tracing | " * 7),
+        {"max_headline_chars": 220},
+    )
+    assert inline_dash_over["headline_within_limit"] is False
+    assert inline_dash_over["headline_max_len"] > 220
+    assert "headline_over_limit" in inline_dash_over["violations"]
+
+    inline_dash_ok = domains.domain_mechanical_evidence(
+        "## Headline - Staff Systems Engineer | Go & Kubernetes | 99.99% Uptime",
+        {"max_headline_chars": 220},
+    )
+    assert inline_dash_ok["headline_within_limit"] is True
+    assert inline_dash_ok["headline_max_len"] == len(
+        "Staff Systems Engineer | Go & Kubernetes | 99.99% Uptime"
+    )
+
+    # Numbered subsequent profile sections without '#' or ':' must stop headline scanning,
+    # while ordinary prose mentioning 'experience' inside a headline must not.
+    numbered_sections = domains.domain_mechanical_evidence(
+        "1. Headline Options\n"
+        "Senior Engineer with 10 years experience building distributed APIs\n\n"
+        "2. Complete 3-Part About Section\n"
+        + ("Long About narrative that far exceeds 220 characters and belongs to About. " * 5)
+        + "\n\n3. Experience Section\n"
+        + ("Long Experience entry that far exceeds 220 characters. " * 6),
+        {"max_headline_chars": 220},
+    )
+    assert numbered_sections["headline_within_limit"] is True
+    assert numbered_sections["headline_max_len"] == len(
+        "Senior Engineer with 10 years experience building distributed APIs"
+    )
 
 
 # ── required_sections & forbid_phrases ───────────────────────────────────
