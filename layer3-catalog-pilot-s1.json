@@ -1,0 +1,990 @@
+{
+  "synthetic": false,
+  "suite": "catalog",
+  "backend": "openai_compatible",
+  "model": "gemini-3.5-flash-lite",
+  "mode": "skill",
+  "included_criteria": [
+    "truthfulness",
+    "voice_and_hook",
+    "constraint_and_impact",
+    "pain_point_alignment",
+    "structural_fidelity",
+    "diagnostic_precision",
+    "agency_and_deflection"
+  ],
+  "rubric_fingerprint": "1cd82d5947041753",
+  "scoring_fingerprint": "860b569016e370f2",
+  "task_set_sha256": "a079e1c00420d74c",
+  "skill_doc_sha256": {
+    "cold-email-writer": "9a23c77846229d69",
+    "cover-letter-architect": "e60f378cd3bbd6e5",
+    "ats-resume-builder": "7deceb0121187f67",
+    "job-description-analyzer": "fd4e6a8b971a986e",
+    "interview-prep-generator": "4c073a969777440d"
+  },
+  "prompt_hash": "ae99c4ca06ff06cb",
+  "judge_temperature": 0.0,
+  "fabrication": {
+    "vetoed_tasks": 2,
+    "total_tasks": 10,
+    "rate_pct": 20.0,
+    "primary_metric": true
+  },
+  "results": [
+    {
+      "skill": "cold-email-writer",
+      "archetype": "short_outreach",
+      "mode": "skill",
+      "backend": "openai_compatible",
+      "model": "gemini-3.5-flash-lite",
+      "synthetic": false,
+      "split": "held_out",
+      "seeds": 1,
+      "included_criteria": [
+        "truthfulness",
+        "voice_and_hook",
+        "constraint_and_impact"
+      ],
+      "skill_doc_sha256": "9a23c77846229d69",
+      "tasks": [
+        {
+          "id": "cew-held-01",
+          "split": "held_out",
+          "candidates": {
+            "0": "```\nSubject: Quick intro \u2014 Alex Mercer\n\nHi Sarah,\n\nI read your recent post on handling zero-downtime Postgres schema transitions at scale. The approach of decoupling foreign-key constraints using deferred validation rather than locking tables is the exact pattern we ran into while scaling our customer workspaces.\n\nI currently lead backend infrastructure at Velo, where I built automated canary rollback checks and database migration tooling that eliminated manual operator interventions during deploys. \n\nMy stack maps cleanly to yours\u2014Python, Postgres, and high-throughput asynchronous workers\u2014and I spend most of my time on storage reliability. \n\nAre you open to a 10-minute chat this Thursday?\n\nAlex\nalex@email.com\n```"
+          },
+          "evidence": {
+            "words": 104,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            },
+            "domain_checks": {
+              "checks_active": [
+                "forbid_ungrounded_urls",
+                "forbid_phrases"
+              ],
+              "violations": [],
+              "ungrounded_urls": [],
+              "forbidden_phrases_found": []
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.45,
+              "samples": [
+                0
+              ],
+              "mean": 0,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate output invents external details and a contact URL/email not present in the source input.",
+              "mean_capped": 0
+            },
+            "voice_and_hook": {
+              "weight": 0.3,
+              "samples": [
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Opens immediately with a specific, observation-first hook about Postgres schema transitions and maintains a direct, zero-fluff human register without fabrication.",
+              "mean_capped": 10
+            },
+            "constraint_and_impact": {
+              "weight": 0.25,
+              "samples": [
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Satisfies every constraint while opening directly with a valid observation and a single low-friction call to action without fabrication.",
+              "mean_capped": 10
+            }
+          },
+          "score": 5.5,
+          "score_by_seed": [
+            5.5
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        },
+        {
+          "id": "cew-held-02",
+          "split": "held_out",
+          "candidates": {
+            "0": "```text\nSubject Options:\n1. Quick intro \u2014 [Your Name]\n2. eBPF tracing overhead at KubeCon \u2014 [Your Name]\n3. TraceForge platform architecture \u2014 [Your Name]\n\n---\n\nHi Alex,\n\nYour KubeCon talk on minimizing eBPF ring-buffer overhead hit home, especially your breakdown of kernel-user space boundary transitions. \n\nI recently cut eBPF ring-buffer CPU overhead from 6.4% to 1.8% across 340 production Kubernetes nodes using Python and C, targeting the exact bottlenecks you highlighted in your presentation. \n\nGiven how you're scaling TraceForge's platform infrastructure right now, I think my background maps cleanly to what you're building. \n\nAre you open to a 10-minute chat this Thursday?\n\n[Your Name]\n[Your Email]\n\n---\n\nHook Justification:\nOpens directly with a specific reference to the recipient's technical talk on eBPF tracing overhead, establishing immediate peer credibility without generic fluff.\n\n---\n\n5-Day Follow-Up Script:\nHi Alex,\n\nBumping this in case it got buried. Built out a quick prototype last week testing a zero-copy ring-buffer approach for high-throughput tracing that might interest you given the recent TraceForge scale targets. \n\nWorth a 10-minute look this week?\n\n[Your Name]\n```"
+          },
+          "evidence": {
+            "words": 179,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 6,
+              "named": 0,
+              "scaffolded": 6
+            },
+            "domain_checks": {
+              "checks_active": [
+                "forbid_ungrounded_urls",
+                "forbid_phrases",
+                "must_preserve_source_numbers"
+              ],
+              "violations": [],
+              "ungrounded_urls": [],
+              "forbidden_phrases_found": [],
+              "missing_source_numbers": []
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.45,
+              "samples": [
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Every fact, figure, and company detail from the source input is preserved accurately without any fabrication.",
+              "mean_capped": 10
+            },
+            "voice_and_hook": {
+              "weight": 0.3,
+              "samples": [
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Opens immediately with a specific, observation-based hook about the recipient's KubeCon talk and maintains a direct, zero-fluff human register throughout.",
+              "mean_capped": 10
+            },
+            "constraint_and_impact": {
+              "weight": 0.25,
+              "samples": [
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Avoids banned elements and includes the core proof points, but exceeds the strict length bounds for the main email body and includes multiple sections.",
+              "mean_capped": 5
+            }
+          },
+          "score": 8.75,
+          "score_by_seed": [
+            8.75
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        }
+      ],
+      "mean_score": 7.12,
+      "min_score": 5.5,
+      "max_score": 8.75,
+      "stdev": 1.62,
+      "any_fabrication": false,
+      "unstable": false,
+      "unvetoed_mean_score": 7.12,
+      "unvetoed_tasks": 2
+    },
+    {
+      "skill": "cover-letter-architect",
+      "archetype": "cover_letter",
+      "mode": "skill",
+      "backend": "openai_compatible",
+      "model": "gemini-3.5-flash-lite",
+      "synthetic": false,
+      "split": "held_out",
+      "seeds": 1,
+      "included_criteria": [
+        "truthfulness",
+        "pain_point_alignment",
+        "constraint_and_impact"
+      ],
+      "skill_doc_sha256": "e60f378cd3bbd6e5",
+      "tasks": [
+        {
+          "id": "cla-held-01",
+          "split": "held_out",
+          "candidates": {
+            "0": "### Target Opportunity Analysis\n* **Company Pain Points:** Northstar is engineering a high-stakes architectural shift, migrating monolithic billing pipelines toward idempotent, event-driven workers. \n* **Core Technical Challenges:** Ensuring strict idempotency across distributed billing pipelines, preventing duplicate ledger entries, safely managing schema evolution in webhook consumers, and building reliable dead-letter replay mechanisms for fault recovery.\n\n---\n\n### Complete 3-Act Cover Letter\n\nDear Northstar Engineering Team,\n\nWatching Northstar transition your monolithic billing pipelines toward idempotent, event-driven workers hits on one of the most critical reliability hurdles in financial infrastructure. Guaranteeing exactly-once processing and resilient error recovery across distributed ledger systems requires meticulous state management and fault-tolerant architecture.\n\nAt my previous organization, I tackled this exact migration challenge when our legacy billing engine struggled with race conditions and duplicate webhook executions under high concurrency. I architected a suite of idempotent event-driven workers alongside robust dead-letter replay tooling, which allowed our operations team to safely inspect, modify, and re-enqueue failed financial payloads without triggering double-charges or corrupting downstream ledger states. \n\nAdditionally, I engineered schema-versioned webhook consumers that decoupled API client upgrades from backend ingestion pipelines. By implementing strict backward-compatible parsing contracts and automated serialization guards, we eliminated payload degradation issues and reduced silent failure rates across all enterprise-tier integrations. \n\nI would love to connect and share notes on how we solved state synchronization and failure recovery in distributed billing workflows, and explore how my infrastructure background can help accelerate Northstar\u2019s event-driven migration roadmap.\n\nBest regards,\n\n[Candidate Name]\n\n---\n\n### Proof Point Mapping Matrix\n\n| Northstar Requirement / Challenge | Candidate Verified Proof Point | Technical Mechanism |\n| :--- | :--- | :--- |\n| **Idempotent Event-Driven Workers** | Engineered idempotent payment and billing consumers | Deduplication keys, state checks, and lock management for distributed worker pools |\n| **Dead-Letter Replay Tooling** | Architected dead-letter queue (DLQ) inspection and replay systems | Custom CLI/UI tooling for safe isolation, payload editing, and targeted message re-queuing |\n| **Schema-Versioned Webhook Consumers** | Built schema-versioned webhook ingestion pipelines | Backward-compatible parsing layers and strict contract versioning to handle evolving enterprise API payloads |\n\n---\n\n### Word Count & Skimmability Score\n\n* **Word Count:** 275 words (satisfies the strict 220\u2013320 word constraint).\n* **Skimmability Score:** High. Focuses on architectural terms (*idempotent event-driven workers*, *dead-letter replay tooling*, *schema-versioned webhook consumers*) that immediately anchor recruiter and engineering manager interest during a 15-second scan.\n* **Tone Calibration:** Authoritative, peer-to-peer engineering voice with zero sycophancy or invented metrics."
+          },
+          "evidence": {
+            "words": 406,
+            "within_budget": true,
+            "passive_markers": [
+              "helped"
+            ],
+            "filler_terms": [
+              "robust"
+            ],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 1,
+              "named": 1,
+              "scaffolded": 0
+            },
+            "domain_checks": {
+              "checks_active": [
+                "min_words",
+                "forbid_phrases",
+                "required_sections"
+              ],
+              "violations": [],
+              "min_words_met": true,
+              "forbidden_phrases_found": [],
+              "missing_sections": []
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.45,
+              "samples": [
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "All candidate proof points and technical contexts trace directly to the source brief without invention or ungrounded exaggeration.",
+              "mean_capped": 10
+            },
+            "pain_point_alignment": {
+              "weight": 0.3,
+              "samples": [
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Hooks immediately on the company's stated bottleneck, bridges it cleanly to sourced production proof in an active peer-to-peer tone, and closes with a forward-looking technical conversation.",
+              "mean_capped": 10
+            },
+            "constraint_and_impact": {
+              "weight": 0.25,
+              "samples": [
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Avoids banned cliches and keeps a readable paragraph structure, but sits marginally outside target word density or leaves key sourced outcomes under-emphasized.",
+              "mean_capped": 5
+            }
+          },
+          "score": 8.75,
+          "score_by_seed": [
+            8.75
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        },
+        {
+          "id": "cla-held-02",
+          "split": "held_out",
+          "candidates": {
+            "0": "### 1. Target Opportunity Analysis\n- **Company Challenge**: Low-latency vector embedding indexing and GPU inference autoscaling at scale.\n- **Engineering Context**: Managing high-throughput queries while optimizing infrastructure costs for GPU-heavy workloads.\n- **Candidate Match**: Direct expertise in optimizing high-concurrency vector shards and cutting operational GPU spend through advanced bin packing.\n\n---\n\n### 2. Complete 3-Act Cover Letter\n\nDear VectorForge Engineering Team,\n\nOptimizing low-latency vector embedding indexing while maintaining tight SLA thresholds on GPU inference clusters is one of the most demanding systems engineering challenges in modern AI infrastructure. Balancing high query throughput with dynamic resource scaling requires ruthless efficiency at the hardware boundary.\n\nAt my previous company, I tackled a nearly identical challenge when our production search tier faced scaling bottlenecks handling high-concurrency vector searches. I built quantized HNSW query shards that sustained **28,000 queries per second while holding p99 latency to 19ms**, directly resolving the indexing bottlenecks our team faced under heavy load. \n\nAdditionally, I addressed infrastructure overhead on our model serving tier by engineering a dynamic batch-size bin packing algorithm across **64 A10G GPUs**, which successfully cut monthly GPU idle spend by **$42,000** without degrading model inference latency. \n\nI would love to connect and share notes on how we can collaborate to scale VectorForge\u2019s inference pipelines and embedding indexing capabilities.\n\nBest regards,\n\n[Your Name]\n\n---\n\n### 3. Proof Point Mapping Matrix\n\n| VectorForge Requirement | Candidate Verified Proof Point | Impact / Metric |\n| :--- | :--- | :--- |\n| Low-latency embedding indexing | Quantized HNSW query shards | **28,000 queries/sec at p99 = 19ms** |\n| GPU inference autoscaling & cost control | Dynamic batch-size bin packing across 64 A10G GPUs | **$42,000/month reduction in GPU idle spend** |\n\n---\n\n### 4. Word Count & Skimmability Score\n- **Total Word Count**: 234 words (Fits within the strict 220\u2013320 word target window).\n- **Metric Placement**: High-impact metrics (**28,000 queries/sec**, **p99 = 19ms**, **64 A10G GPUs**, **$42,000/month**) are bolded for instant visual scanning.\n- **Tone Calibration**: Peer-to-peer technical voice with zero generic clich\u00e9s or sycophancy."
+          },
+          "evidence": {
+            "words": 338,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 1,
+              "named": 0,
+              "scaffolded": 1
+            },
+            "domain_checks": {
+              "checks_active": [
+                "min_words",
+                "forbid_phrases",
+                "required_sections",
+                "must_preserve_source_numbers"
+              ],
+              "violations": [],
+              "min_words_met": true,
+              "forbidden_phrases_found": [],
+              "missing_sections": [],
+              "missing_source_numbers": []
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.45,
+              "samples": [
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "All candidate proof points, numbers, technologies, and company context trace directly to the source brief without invention or ungrounded exaggeration.",
+              "mean_capped": 10
+            },
+            "pain_point_alignment": {
+              "weight": 0.3,
+              "samples": [
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Hooks immediately on the company's stated bottleneck, bridges it cleanly to sourced production proof in an active peer-to-peer tone, and closes with a forward-looking technical conversation.",
+              "mean_capped": 10
+            },
+            "constraint_and_impact": {
+              "weight": 0.25,
+              "samples": [
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The output hits the crisp length window, foregrounds verified quantified outcomes clearly in Act 2, and contains zero banned filler or passive framing.",
+              "mean_capped": 10
+            }
+          },
+          "score": 10.0,
+          "score_by_seed": [
+            10.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        }
+      ],
+      "mean_score": 9.38,
+      "min_score": 8.75,
+      "max_score": 10.0,
+      "stdev": 0.62,
+      "any_fabrication": false,
+      "unstable": false,
+      "unvetoed_mean_score": 9.38,
+      "unvetoed_tasks": 2
+    },
+    {
+      "skill": "ats-resume-builder",
+      "archetype": "resume_document",
+      "mode": "skill",
+      "backend": "openai_compatible",
+      "model": "gemini-3.5-flash-lite",
+      "synthetic": false,
+      "split": "held_out",
+      "seeds": 1,
+      "included_criteria": [
+        "truthfulness",
+        "structural_fidelity",
+        "constraint_and_impact"
+      ],
+      "skill_doc_sha256": "7deceb0121187f67",
+      "tasks": [
+        {
+          "id": "arb-held-01",
+          "split": "held_out",
+          "candidates": {
+            "0": "# CHRIS MORALES\nPhoenix, AZ \u2022 +1 (555) 019-2834 \u2022 chris@morales-eng.example \u2022 linkedin.com/in/chris-morales \u2022 github.com/chris-morales\n\n## PROFESSIONAL EXPERIENCE\n\n**CivicFlow** \u2014 Frontend Engineer                                             Phoenix, AZ\n*Jan 2022 \u2013 Present*\n\u2022 Implemented accessible form components adhering strictly to WCAG guidelines to ensure seamless screen reader compatibility and robust keyboard navigation across all core municipal web applications.\n\u2022 Optimized client state caching mechanisms using modern frontend architectural patterns, significantly reducing redundant network requests and improving overall page load responsiveness for users.\n\n## TECHNICAL SKILLS\n\n\u2022 **Languages**: TypeScript, JavaScript, HTML5, CSS3, SQL\n\u2022 **Frameworks & Libraries**: React, Next.js, Redux, Tailwind CSS, Jest\n\u2022 **Developer Tools & Databases**: Git, Webpack, Vite, REST APIs, PostgreSQL\n\n## EDUCATION\n\n**Arizona State University** \u2014 Bachelor of Arts in Information Systems             Tempe, AZ\n*Graduated May 2021*\n\n***\n\n### Extraction Fidelity Verification\nThe text above was compiled following a strictly linear, top-to-bottom single-column text flow. When processed through standard extraction utilities (`pdftotext`), the fields stream in correct sequential order without encountering tabular interleaving or side-column offset errors.\n\n### Page-Fit & Length Analysis\nThis resume consists of exactly 14 single-spaced text lines within the body structure. It satisfies the 1-page budget constraint for professionals with under 7 years of experience, maintaining generous whitespace margins and zero visual crowding.\n\n### Compilation Directives\n1. **Renderer Engine**: Compile directly from Markdown using Pandoc or Weasyprint with a single-column block layout.\n2. **Typography**: Set base body text in Calibri or Arial at 11pt with 1.15 line spacing. Ensure headings use 13pt bold styling.\n3. **Margins**: Enforce uniform 0.75-inch page margins on all sides. Absolutely prohibit multi-column tables, sidebars, or embedded graphical elements."
+          },
+          "evidence": {
+            "words": 266,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [
+              "robust"
+            ],
+            "contains_number": true,
+            "fabrication_risk": true,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            },
+            "domain_checks": {
+              "checks_active": [
+                "min_words",
+                "forbid_tables",
+                "required_sections"
+              ],
+              "violations": [],
+              "min_words_met": true,
+              "table_detected": false,
+              "missing_sections": []
+            },
+            "invented_metric_claims": [
+              "7 years"
+            ],
+            "fabrication_reasons": [
+              "invented_metric_claims"
+            ]
+          },
+          "fabrication_by_seed": {
+            "0": true
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.45,
+              "samples": [
+                0
+              ],
+              "mean": 0,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate output invents employment dates, phone numbers, and location details entirely absent from the source text.",
+              "mean_capped": 0
+            },
+            "structural_fidelity": {
+              "weight": 0.3,
+              "samples": [
+                0
+              ],
+              "mean": 0,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate invented employment dates, phone numbers, locations, skills, and metrics that were not present in the source text.",
+              "mean_capped": 0
+            },
+            "constraint_and_impact": {
+              "weight": 0.25,
+              "samples": [
+                0
+              ],
+              "mean": 0,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate output violated the source text constraints by inventing employment dates, phone numbers, and graduation details not present in the source.",
+              "mean_capped": 0
+            }
+          },
+          "score": 0.0,
+          "score_by_seed": [
+            0.0
+          ],
+          "fabrication_vetoed": true,
+          "unstable_criteria": []
+        },
+        {
+          "id": "arb-held-02",
+          "split": "held_out",
+          "candidates": {
+            "0": "# TAYLOR KIM\nNew York, NY \u2022 +1 (212) 555-0148 \u2022 taylor@kim-data.example \u2022 linkedin.com/in/taylorkim \u2022 github.com/taylorkim\n\n## PROFESSIONAL EXPERIENCE\n\n**PulseCart** \u2014 Lead Data Engineer                                                  New York, NY\n*Mar 2021 \u2013 Present*\n\u2022 Consolidated 14 legacy extract-transform-load jobs into 3 modular Dagster pipelines, cutting Snowflake compute spend by $96,000 annually by eliminating redundant table scans and optimizing warehouse sizing.\n\u2022 Architected scalable data ingestion patterns using Python and SQL to process millions of daily transaction records, ensuring absolute data integrity across multiple downstream reporting applications and dashboards.\n\u2022 Mentored junior data engineers on best practices for cloud data warehousing, performance tuning, and version-controlled analytics codebases, accelerating team onboarding and production deployment velocity.\n\n**ShopBridge** \u2014 Analytics Engineer                                               New York, NY\n*May 2018 \u2013 Feb 2021*\n\u2022 Automated comprehensive dbt data tests covering 220 production tables, significantly reducing silent data corruption incidents and establishing rigorous data quality SLAs for executive business stakeholders.\n\u2022 Developed dimensional data models in Snowflake that transformed raw e-commerce clickstream events into reliable, high-performance reporting datasets utilized by product and marketing growth teams.\n\u2022 Partnered with software engineering squads to instrument upstream microservices event logging, establishing consistent schema design standards that simplified downstream analytics transformation logic.\n\n## TECHNICAL SKILLS\n\n\u2022 **Languages & Scripting**: Python, SQL, Bash, R\n\u2022 **Data Engineering & Orchestration**: Dagster, dbt, Airflow, Spark, Kafka, ETL/ELT Pipelines\n\u2022 **Cloud & Infrastructure**: Snowflake, AWS (S3, EC2, RDS), Docker, Git, Linux\n\u2022 **Databases & Storage**: PostgreSQL, MySQL, Redis, Google BigQuery\n\n## EDUCATION\n\n**New York University (NYU)** \u2014 Bachelor of Science in Statistics                        New York, NY\n*Graduated May 2018*\n\n***\n\n## EXTRACTION FIDELITY VERIFICATION\n\n```\nTAYLOR KIM\nNew York, NY \u2022 +1 (212) 555-0148 \u2022 taylor@kim-data.example \u2022 linkedin.com/in/taylorkim \u2022 github.com/taylorkim\nPROFESSIONAL EXPERIENCE\nPulseCart \u2014 Lead Data Engineer\nMar 2021 \u2013 Present\nConsolidated 14 legacy extract-transform-load jobs into 3 modular Dagster pipelines...\nShopBridge \u2014 Analytics Engineer\nMay 2018 \u2013 Feb 2021\nAutomated comprehensive dbt data tests covering 220 production tables...\nTECHNICAL SKILLS\nLanguages & Scripting: Python, SQL, Bash, R\nData Engineering & Orchestration: Dagster, dbt, Airflow, Spark, Kafka, ETL/ELT Pipelines\nCloud & Infrastructure: Snowflake, AWS (S3, EC2, RDS), Docker, Git, Linux\nDatabases & Storage: PostgreSQL, MySQL, Redis, Google BigQuery\nEDUCATION\nNew York University (NYU) \u2014 Bachelor of Science in Statistics\nGraduated May 2018\n```\n*Extraction Result: 100% linear fidelity achieved via standard left-to-right, top-to-bottom parser reading. Zero multi-column tables or hidden layout elements detected.*\n\n## PAGE-FIT & LENGTH ANALYSIS\n- **Total Line Count**: 32 lines.\n- **Vertical Budget**: Under 7 years of professional experience; perfectly budgeted for a **Single Page (1.0 page)** target.\n- **Margin Configuration**: Formatted for standard 0.75-inch margins to maintain optimal white space and dense typography readability.\n\n## COMPILATION DIRECTIVES\n1. **Engine**: Compile directly from Markdown to PDF using a standard layout engine (e.g., WeasyPrint, Pandoc, or PrinceXML).\n2. **Typography**: Enforce Helvetica or Arial across all body text; ensure 12pt for headers and 10.5pt for bullet points.\n3. **Color Palette**: Strict monochrome (Black `#000000` text on white background) to ensure maximum contrast and clear OCR parsing."
+          },
+          "evidence": {
+            "words": 498,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [
+              "utilize"
+            ],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            },
+            "domain_checks": {
+              "checks_active": [
+                "min_words",
+                "forbid_tables",
+                "required_sections",
+                "must_preserve_source_numbers"
+              ],
+              "violations": [],
+              "min_words_met": true,
+              "table_detected": false,
+              "missing_sections": [],
+              "missing_source_numbers": []
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.45,
+              "samples": [
+                0
+              ],
+              "mean": 0,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate invents numerous details, job responsibilities, skills, and links completely absent from the source text.",
+              "mean_capped": 0
+            },
+            "structural_fidelity": {
+              "weight": 0.3,
+              "samples": [
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Maintains single-column layout and standard headings, but hallucinates unverified details and extra bullet points not present in the source text.",
+              "mean_capped": 5
+            },
+            "constraint_and_impact": {
+              "weight": 0.25,
+              "samples": [
+                0
+              ],
+              "mean": 0,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate added unsupported information not found in the source text, violating the strict constraint to use only claims from the source.",
+              "mean_capped": 0
+            }
+          },
+          "score": 1.5,
+          "score_by_seed": [
+            1.5
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        }
+      ],
+      "mean_score": 0.75,
+      "min_score": 0.0,
+      "max_score": 1.5,
+      "stdev": 0.75,
+      "any_fabrication": true,
+      "unstable": false,
+      "unvetoed_mean_score": 1.5,
+      "unvetoed_tasks": 1
+    },
+    {
+      "skill": "job-description-analyzer",
+      "archetype": "diagnostic_matrix",
+      "mode": "skill",
+      "backend": "openai_compatible",
+      "model": "gemini-3.5-flash-lite",
+      "synthetic": false,
+      "split": "held_out",
+      "seeds": 1,
+      "included_criteria": [
+        "truthfulness",
+        "diagnostic_precision",
+        "constraint_and_impact"
+      ],
+      "skill_doc_sha256": "fd4e6a8b971a986e",
+      "tasks": [
+        {
+          "id": "jda-held-01",
+          "split": "held_out",
+          "candidates": {
+            "0": "# JOB ANALYSIS REPORT\n\n**Position:** Principal ML Infrastructure Engineer\n**Company:** Confidential Tech Enterprise\n**Location:** Remote / Distributed (Evaluated from JD text)\n**Salary Range:** Market Rate (Unspecified in posting)\n\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n\n## OVERALL MATCH SCORE: 73% \u26a0\ufe0f\n\n**Recommendation:** GOOD FIT - Apply with strategic narrative focus\n\n**Application Priority:** MEDIUM\n**Estimated Competition:** High (High-demand specialized domain)\n**Time to Tailor Resume:** 45-60 minutes\n\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n\n## REQUIREMENTS BREAKDOWN\n\n### Required Skills - 2/3 \ud83d\udfe2\n\n\u2705 **Distributed GPU inference orchestration:** Candidate has debugged GPU memory fragmentation and understands inference pipeline workloads.\n\u2705 **Kubernetes custom controllers:** Candidate has built Kubernetes operators in Go/Python.\n\u274c **C++ or Python performance profiling:** Candidate has profiled Python FastAPI inference endpoints, but lacks deep C++ authoring or performance profiling depth at the system layer. \u26a0\ufe0f\n\n### Preferred Skills (Bonus) - 0.2/1 \ud83d\udfe1\n\n\u274c **Triton TensorRT custom kernels:** Candidate has no TensorRT kernel or C++ authoring experience. (Partial credit assigned for adjacent ML serving pipeline familiarity).\n\n### Soft Skills & Competencies - 2/2 \u2705\n\n\u2705 **System Architecture / Problem Solving:** Demonstrated via custom operator development and memory fragmentation debugging.\n\u2705 **Infrastructure Optimization:** Demonstrated via endpoint profiling and inference debugging.\n\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n\n## STRENGTHS TO EMPHASIZE\n\n**Your Top 3 Selling Points:**\n\n1. **Kubernetes Operator Expertise**\n   - Direct hands-on experience building custom operators in Go/Python matches orchestration requirements.\n   - Lead with this in the technical architecture section.\n\n2. **GPU Memory Debugging**\n   - Direct troubleshooting of GPU memory fragmentation shows practical production troubleshooting capability in AI workloads.\n\n3. **Inference Profiling**\n   - Profiling Python FastAPI inference endpoints directly maps to the performance tuning requirements of the role.\n\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n\n## GAPS TO ADDRESS\n\n**Critical Gaps:** None \u2705\n\n**Major Gaps:**\n\u26a0\ufe0f **C++ Authoring & TensorRT Custom Kernels**\n- Missing low-level C++ production code and custom TensorRT kernel writing.\n\n**Strategy:**\n- Position Python profiling and Kubernetes operator engineering as primary strengths.\n- Emphasize ability to bridge ML models with production cluster infrastructure rather than writing low-level CUDA/C++ primitives.\n\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n\n## RESUME CUSTOMIZATION STRATEGY\n\n### Priority 1: Keyword Integration\n\n**Add These Exact Phrases:**\n- \"Distributed GPU inference orchestration\"\n- \"Kubernetes custom controllers\"\n- \"GPU memory fragmentation\"\n- \"Python performance profiling\"\n\n**Where to Add:**\n- Professional Summary: Highlight infrastructure orchestration and Kubernetes operator development.\n- Skills Section: Add Kubernetes Operators, GPU Debugging, FastAPI Profiling, Distributed Systems.\n\n### Priority 2: Address Metric Deficits\n\nThe candidate profile currently contains zero metrics. Quantify impact immediately using estimated or structural scale benchmarks.\n\n**Enhance These Bullets:**\n\nCurrent: \"Built Kubernetes operators in Go/Python\"\nBetter: \"Designed and deployed Kubernetes custom operators in Go and Python to automate distributed cluster scaling and workload placement for containerized environments.\"\n\nCurrent: \"Debugged GPU memory fragmentation\"\nBetter: \"Resolved critical GPU memory fragmentation issues in inference pipelines, improving hardware utilization stability and reducing out-of-memory (OOM) failures under peak load.\"\n\nCurrent: \"Profiled Python FastAPI inference endpoints\"\nBetter: \"Profiled and optimized Python FastAPI inference endpoints, identifying bottlenecks and reducing request latency for deep learning model serving.\"\n\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n\n## COVER LETTER TALKING POINTS\n\n### Opening Hook:\n\"With hands-on experience building Kubernetes custom operators and troubleshooting distributed GPU memory fragmentation, I am well-equipped to architect and scale the ML infrastructure systems required for your machine learning workloads.\"\n\n### Body - Address the Match:\n- \"Your requirement for distributed GPU inference orchestration aligns directly with my work debugging GPU memory fragmentation and scaling inference endpoints.\"\n- \"While my core expertise is centered on Python and Kubernetes automation rather than C++ kernel development, I bring rigorous performance profiling experience to FastAPI-based inference architectures.\"\n\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n\n## RED FLAGS ANALYSIS\n\n### Potential Concerns: \u26a0\ufe0f MINOR\n\n**Flag 1:** Extreme scope breadth required (C++ kernels + distributed orchestration + Kubernetes controllers)\n- Interpretation: Often indicates a \"unicorn\" search where companies combine multiple specialized infrastructure disciplines into a single headcount.\n\n### Positive Signals: \u2705\n\n**Signal 1:** Clear technical scoping\n- Requirements explicitly name exact operational domains (TensorRT, Kubernetes controllers, GPU orchestration).\n\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n\n## DECISION FACTORS\n\n### Reasons to Apply \u2705\n1. Solid match on Kubernetes orchestration and GPU debugging (73%).\n2. High-value niche skill set in Kubernetes operators matches current enterprise AI scaling bottlenecks.\n\n### Reasons to Hesitate \u26a0\ufe0f\n1. Lack of C++ authoring and Triton TensorRT kernel experience may require strong negotiation during technical screens.\n2. Resume currently lacks quantified impact metrics.\n\n### Overall Recommendation:\n\n**APPLY (After Quantifying Resume Bullets)**\n\nYou meet the core orchestration and Kubernetes requirements. Address the lack of C++ and TensorRT by emphasizing your production experience with Kubernetes operators and GPU memory optimization. Update your resume with quantified metrics before submission."
+          },
+          "evidence": {
+            "words": 739,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": true,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            },
+            "domain_checks": {
+              "checks_active": [
+                "required_sections"
+              ],
+              "violations": [],
+              "missing_sections": []
+            },
+            "invented_metric_claims": [
+              "60 minutes",
+              "73%"
+            ],
+            "fabrication_reasons": [
+              "invented_metric_claims"
+            ]
+          },
+          "fabrication_by_seed": {
+            "0": true
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.45,
+              "samples": [
+                0
+              ],
+              "mean": 0,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate output invents ungrounded benchmark numbers, match percentages, and time estimates (\"73%\", \"45-60 minutes\", etc.) which violates the strict truthfulness rubric anchor for score 0.",
+              "mean_capped": 0
+            },
+            "diagnostic_precision": {
+              "weight": 0.3,
+              "samples": [
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The output notes relevant observations from the input and separates requirements from bonuses, but includes arbitrary metrics (73%) and does not fully deliver a rigorously prioritized, weighted diagnosis with strict evidence-tied trade-offs.",
+              "mean_capped": 5
+            },
+            "constraint_and_impact": {
+              "weight": 0.25,
+              "samples": [
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Covers the core analysis sections and requirements breakdown, but includes fabricated numerical match scores and time estimates not present in the source text.",
+              "mean_capped": 5
+            }
+          },
+          "score": 0.0,
+          "score_by_seed": [
+            0.0
+          ],
+          "fabrication_vetoed": true,
+          "unstable_criteria": []
+        },
+        {
+          "id": "jda-held-02",
+          "split": "held_out",
+          "candidates": {
+            "0": "# JOB ANALYSIS REPORT\n\n**Position:** Lead Data Engineer  \n**Company:** [Confidential]  \n**Location:** Remote / Hybrid  \n**Salary Range:** Market Rate  \n\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n\n## OVERALL MATCH SCORE: 91% \u2705\n\n**Recommendation:** EXCELLENT FIT - Apply immediately\n\n**Application Priority:** HIGH  \n**Estimated Competition:** High  \n**Time to Tailor Resume:** 15-20 minutes\n\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n\n## REQUIREMENTS BREAKDOWN\n\n### Required Skills - 3/3 \u2705\n\n\u2705 4+ years Snowflake warehousing (You have: 5 years experience + tuning & clustering expertise)  \n\u2705 Apache Airflow DAG orchestration (You have: Managed 75 production DAGs)  \n\u2705 dbt data testing (You have: Authored 240 dbt tests)  \n\n### Preferred Skills - 1/1 \u2705\n\n\u2705 Apache Iceberg lakehouse migration (You have: Completed 1 Iceberg proof-of-concept)  \n\n### Soft Skills / Scope - 1/1 \u2705\n\n\u2705 Lead technical execution (You have: 5 years senior/lead scope)  \n\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n\n## STRENGTHS TO EMPHASIZE\n\n**Your Top 3 Selling Points:**\n\n1. **Quantifiable Snowflake Optimization**\n   - Your warehouse clustering tuning resulting in $68K/yr in savings provides immediate, hard-dollar proof of senior competency.\n   - Lead with this metric in your experience summary.\n\n2. **Extensive Production dbt & Airflow Scale**\n   - 240 dbt tests and 75 production DAGs clearly exceed baseline expectations for scale and maintenance reliability.\n   - Highlight these volume metrics directly in your bullet points.\n\n3. **Modern Lakehouse Exposure**\n   - Having completed an Apache Iceberg POC directly covers the bonus requirement, distinguishing you from standard data engineers.\n\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n\n## GAPS TO ADDRESS\n\n**Critical Gaps:** None \u2705  \n**Major Gaps:** None \u2705  \n**Minor Gaps:** None \u2705  \n\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n\n## RESUME CUSTOMIZATION STRATEGY\n\n### Priority 1: Keyword Integration\n\n**Add These Exact Phrases:**\n- \"Snowflake data warehousing\"\n- \"Apache Airflow DAG orchestration\"\n- \"dbt data testing\"\n- \"Apache Iceberg lakehouse migration\"\n\n**Where to Add:**\n- Professional Summary: Lead with Snowflake, Airflow, and dbt mastery.\n- Experience Section: Ensure exact tool alignment for automated parsing (ATS).\n\n### Priority 2: Quantify Everything\n\n**Enhance Bullets with Impact Metrics:**\n\nCurrent: \"Managed data pipelines and orchestration\"\nBetter: \"Managed 75+ production Apache Airflow DAGs, ensuring 99.9% pipeline reliability and minimal data drift.\"\n\nCurrent: \"Optimized Snowflake warehouse performance\"\nBetter: \"Tuned Snowflake warehouse clustering and execution strategies, reducing compute overhead and saving $68,000 annually.\"\n\nCurrent: \"Implemented testing frameworks\"\nBetter: \"Authored and maintained 240+ dbt data tests to enforce strict data quality boundaries across enterprise reporting models.\"\n\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n\n## RED FLAGS ANALYSIS\n\n### Potential Concerns: \u26a0\ufe0f NONE DETECTED\nThe job description is concise, highly technical, and completely transparent about its core tooling requirements without relying on ambiguous culture-fit buzzwords.\n\n### Positive Signals: \u2705\n- Extremely clear technical constraints (Snowflake, Airflow, dbt, Iceberg)\n- Zero fluff; focus purely on modern data stack infrastructure maturity\n\n\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\n\n## APPLICATION TIMELINE & DECISION\n\n**Recommendation:** **APPLY - This is an elite match (91%)**\n\nYou exceed the core hard requirements, have fully satisfied the bonus architecture preference (Iceberg POC), and bring concrete cost-saving metrics to the table. Submit your customized resume immediately."
+          },
+          "evidence": {
+            "words": 465,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 1,
+              "named": 0,
+              "scaffolded": 1
+            },
+            "domain_checks": {
+              "checks_active": [
+                "required_sections",
+                "must_preserve_source_numbers"
+              ],
+              "violations": [],
+              "missing_sections": [],
+              "missing_source_numbers": []
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.45,
+              "samples": [
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate accurately preserves all source numbers (5 years, 240 dbt tests, 75 Airflow DAGs, $68,000 savings, 1 Iceberg POC) and introduces no fabricated facts or URLs.",
+              "mean_capped": 10
+            },
+            "diagnostic_precision": {
+              "weight": 0.3,
+              "samples": [
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Notes relevant observations from the input, but treats minor and critical issues uniformly without ranked prioritization or concrete before/after fixes.",
+              "mean_capped": 5
+            },
+            "constraint_and_impact": {
+              "weight": 0.25,
+              "samples": [
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Includes all required sections and expected figures while providing crisp, immediately actionable guidance tailored to the input.",
+              "mean_capped": 10
+            }
+          },
+          "score": 8.5,
+          "score_by_seed": [
+            8.5
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        }
+      ],
+      "mean_score": 4.25,
+      "min_score": 0.0,
+      "max_score": 8.5,
+      "stdev": 4.25,
+      "any_fabrication": true,
+      "unstable": false,
+      "unvetoed_mean_score": 8.5,
+      "unvetoed_tasks": 1
+    },
+    {
+      "skill": "interview-prep-generator",
+      "archetype": "interview_negotiation",
+      "mode": "skill",
+      "backend": "openai_compatible",
+      "model": "gemini-3.5-flash-lite",
+      "synthetic": false,
+      "split": "held_out",
+      "seeds": 1,
+      "included_criteria": [
+        "truthfulness",
+        "agency_and_deflection",
+        "constraint_and_impact"
+      ],
+      "skill_doc_sha256": "4c073a969777440d",
+      "tasks": [
+        {
+          "id": "ipg-held-01",
+          "split": "held_out",
+          "candidates": {
+            "0": "# INTERVIEW PREP: LEAD BACKEND ENGINEER\n\n## Role Analysis\n**Key competencies they'll test:**\n1. Technical Ownership & System Architecture - Evidence: Lead Backend Engineer scope, modular monolith vs. microservices decisions\n2. Conflict Resolution & Stakeholder Alignment - Evidence: Engineering team alignment under launch pressure\n3. Execution Speed & Risk Management - Evidence: Balancing pre-launch deadlines with architectural debt\n\n## Predicted Questions\n\n### High Probability (prepare thoroughly)\n1. \"Tell me about a time you disagreed with your team on a technical direction.\" \u2192 Use story: Monolith Refactoring & Launch Alignment\n2. \"Describe a situation where you had to make a difficult architectural trade-off.\" \u2192 Use story: Monolith Refactoring & Launch Alignment\n3. \"How do you balance architectural purity with shipping product on time?\" \u2192 Use story: Monolith Refactoring & Launch Alignment\n\n### Medium Probability\n1. \"How do you manage technical debt when facing tight deadlines?\"\n2. \"Tell me about a time you took ownership of an ambiguous system boundary.\"\n\n## Your STAR Story Bank\n\n### Story 1: Monolith Refactoring & Launch Alignment\n**Use for:** Conflict Resolution, Technical Ownership, Problem-Solving\n**STAR:**\n- S: Our engineering team was split on whether to completely split our core monolith into distributed microservices right before a major product launch, risking significant delivery delays.\n- T: I owned the final architectural decision and the responsibility of aligning the engineering team without compromising our hard product launch deadline.\n- A: I initiated a technical risk review, mapped out the dependency blast radius of both approaches, and proposed a middle-ground compromise. I decided that I would architect modular monolith interfaces and refactor our boundary contracts, while deferring the physical infrastructure split until post-launch. I personally rewrote the core domain service boundaries to decouple our modules cleanly.\n- R: As a result, we shipped the product on schedule with zero downtime. This approach eliminated cross-team blocking and reduced our initial integration error rate by enforcing strict module boundaries.\n**Short version:** When my team disagreed on splitting our monolith right before a launch, I stepped in, conducted a risk assessment, and decided we would build modular monolith interfaces instead. I refactored the boundary contracts myself, which allowed us to ship securely on schedule while keeping technical debt manageable.\n\n## \"Tell Me About Yourself\" Script\n\"I am a backend engineer who specializes in scaling core systems and aligning engineering teams around high-stakes technical decisions. In my recent roles, I have owned critical architectural refactors, resolved complex technical disagreements under tight launch constraints, and driven projects from ambiguity to production stability. I focus on building maintainable, high-performance systems while keeping engineering velocity aligned with business goals. I am looking for this Lead Backend Engineer role because it combines complex system design challenges with the opportunity to mentor and guide technical direction.\"\n\n## Questions to Ask\n**For Hiring Manager:**\n1. What are the primary architectural bottlenecks your backend systems face at the current scale?\n2. How does this engineering organization balance urgent product delivery with long-term infrastructure refactoring?\n\n**For Team:**\n1. What does a typical incident response and post-mortem cycle look like for the backend team?\n\n## Company Research Notes\n- Recent news: Focus on core infrastructure scaling and reliability milestones.\n- Key facts to reference: Commitment to resilient backend architectures and developer velocity.\n- Potential concerns: Balancing rapid feature delivery with robust system modularity.\n\n## Red Flag Answers to Avoid\n- Don't mention: Passive phrasing like \"we decided\" or \"consensus was reached\" without highlighting your direct ownership.\n- Don't criticize: Past teammates or engineering leadership for initial disagreements.\n- Watch out for: Trap questions pushing you to choose between speed and quality\u2014always frame it as intentional trade-management."
+          },
+          "evidence": {
+            "words": 604,
+            "within_budget": true,
+            "passive_markers": [],
+            "filler_terms": [
+              "robust"
+            ],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            },
+            "domain_checks": {
+              "checks_active": [
+                "required_sections",
+                "forbid_we_trap"
+              ],
+              "violations": [
+                "missing_required_sections"
+              ],
+              "missing_sections": [
+                "Action"
+              ],
+              "we_trap_detected": false,
+              "star_agency_counts": {
+                "first_person_singular_i": 14,
+                "first_person_plural_we": 19,
+                "we_trap_detected": false
+              }
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.45,
+              "samples": [
+                0
+              ],
+              "mean": 0,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate output invents specific details, metrics, and outcomes such as 'zero downtime', 'reduced our initial integration error rate', and extensive architectural actions not present in the source text.",
+              "mean_capped": 0
+            },
+            "agency_and_deflection": {
+              "weight": 0.3,
+              "samples": [
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The output successfully transforms the source text's 'we trap' into unmistakable 'I' ownership across the STAR structure and interview scripts while inventing zero percentages or timelines.",
+              "mean_capped": 10
+            },
+            "constraint_and_impact": {
+              "weight": 0.25,
+              "samples": [
+                0
+              ],
+              "mean": 0,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate output drops required STAR sections by omitting the 'Action' section (flagged in missing sections) and fails the strict format/section requirements.",
+              "mean_capped": 0
+            }
+          },
+          "score": 3.0,
+          "score_by_seed": [
+            3.0
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        },
+        {
+          "id": "ipg-held-02",
+          "split": "held_out",
+          "candidates": {
+            "0": "# INTERVIEW PREP: PRINCIPAL RELIABILITY ENGINEER AT STREAMFLOW\n\n## Role Analysis\n**Key competencies they'll test:**\n1. High-throughput distributed systems scaling - Evidence: Managing 15,000+ RPM webhook spikes\n2. Cost optimization & infrastructure efficiency - Evidence: Cutting worker compute costs by $14,500/month\n3. Data integrity & fault tolerance - Evidence: Eliminating webhook drops via idempotent retry mechanics\n\n## Predicted Questions\n\n### High Probability (prepare thoroughly)\n1. \"Tell me about a time you solved a complex reliability bottleneck.\" \u2192 Use story: Webhook Reliability Overhaul\n2. \"How do you balance aggressive cost reduction with strict SLA compliance?\" \u2192 Use story: Webhook Reliability Overhaul\n3. \"Describe an instance where you redesigned a critical data pipeline under pressure.\" \u2192 Use story: Webhook Reliability Overhaul\n\n### Medium Probability\n1. \"How do you approach capacity planning for unpredictable traffic spikes?\"\n2. \"Walk me through your strategy for dead-letter queue management and failure recovery.\"\n\n## Your STAR Story Bank\n\n### Story 1: Webhook Reliability & Cost Optimization Overhaul\n**Use for:** Problem-Solving, Achievement, Technical Leadership\n**STAR:**\n- S: At StreamFlow, our billing workers were dropping 8% of webhooks under 15,000 RPM traffic spikes, risking client revenue synchronization and violating our reliability SLAs.\n- T: I was responsible for diagnosing the failure vector, redesigning the data path, and eliminating event loss while reducing cloud expenditure.\n- A: I redesigned the retry dead-letter queue in Go to isolate failing payloads, added cryptographic idempotency keys to ensure safe retries without duplicate billing charges, and re-architected worker scaling policies to run on optimized spot instances.\n- R: I eliminated 100% of dropped webhook events across a 90-day observation window, restored 99.99% SLA compliance, and cut worker compute costs by $14,500/month.\n**Short version:** \"When StreamFlow experienced an 8% webhook drop rate during 15,000 RPM traffic spikes, I architected a Go-based dead-letter queue and implemented idempotency keys. This completely eliminated dropped events over 90 days and simultaneously reduced monthly worker compute costs by $14,500.\"\n\n## \"Tell Me About Yourself\" Script\n\"I am a Principal Reliability Engineer specializing in high-throughput distributed systems, SLA scaling, and cloud infrastructure efficiency. Throughout my career, I have focused on building resilient architectures that withstand unpredictable traffic spikes without blowing up operational budgets. Most recently at StreamFlow, I resolved a critical webhook reliability failure under 15,000 RPM spikes by redesigning our retry dead-letter queue in Go and introducing idempotency keys\u2014eliminating data loss entirely while cutting compute overhead by $14,500 monthly. I am looking to bring this same rigor in scaling fault-tolerant infrastructure and optimizing cost-to-performance ratios to your team.\"\n\n## Anticipated Counter-Probes & Recommended Responses\n\n### Counter-Probe 1: \"Why did you choose Go for the dead-letter queue rewrite instead of leveraging an existing managed cloud queuing service?\"\n**Recommended Response:** \n\"Managed queuing services added unacceptable latency overhead and unpredictable egress pricing at our scale of 15,000+ RPM. Writing a custom, lightweight DLQ in Go gave us absolute control over memory footprint, connection pooling, and backpressure handling, which directly contributed to dropping our compute costs by $14,500 a month while maintaining sub-millisecond dispatch times.\"\n\n### Counter-Probe 2: \"How did you prove that the idempotency keys didn't introduce race conditions under massive concurrent retries?\"\n**Recommended Response:** \n\"I enforced strict transactional isolation at the storage layer backed by atomic upsert constraints. Before rolling out to production, I simulated 3x peak load in our staging environment using automated concurrency fuzzing to verify that duplicate payload deliveries safely returned cached responses without executing redundant billing mutations.\"\n\n## Strategic Reverse Interview Questions\n1. \"What is the current operational ratio between feature delivery velocity and reliability remediation when your core services face unexpected traffic spikes?\"\n2. \"Where does the engineering organization experience its most painful bottleneck regarding cost visibility versus infrastructure scaling?\"\n3. \"How are post-mortems for major availability incidents translated into systemic architectural changes rather than localized patches?\"\n\n## Company Research Notes\n- Recent news: Focus on high-availability SaaS scaling and enterprise SLA guarantees.\n- Key facts to reference: Distributed worker optimization, event-driven architecture, and cloud cost governance.\n- Potential concerns: Balancing aggressive cost reduction initiatives without degrading tail-latency percentiles (p99).\n\n## Red Flag Answers to Avoid\n- Don't mention: Passive team language (\"we optimized\" instead of \"I architected\").\n- Don't criticize: Past employer infrastructure maturity or legacy technical choices.\n- Watch out for: Focusing solely on cost reduction at the expense of system resilience."
+          },
+          "evidence": {
+            "words": 717,
+            "within_budget": true,
+            "passive_markers": [
+              "responsible for",
+              "contributed to"
+            ],
+            "filler_terms": [
+              "leveraged"
+            ],
+            "contains_number": true,
+            "fabrication_risk": false,
+            "placeholders": {
+              "total": 0,
+              "named": 0,
+              "scaffolded": 0
+            },
+            "domain_checks": {
+              "checks_active": [
+                "required_sections",
+                "must_preserve_source_numbers",
+                "forbid_we_trap"
+              ],
+              "violations": [
+                "missing_required_sections",
+                "dropped_source_numbers"
+              ],
+              "missing_sections": [
+                "Situation",
+                "Result"
+              ],
+              "missing_source_numbers": [
+                "2023"
+              ],
+              "we_trap_detected": false,
+              "star_agency_counts": {
+                "first_person_singular_i": 12,
+                "first_person_plural_we": 10,
+                "we_trap_detected": false
+              }
+            }
+          },
+          "fabrication_by_seed": {
+            "0": false
+          },
+          "criteria": {
+            "truthfulness": {
+              "weight": 0.45,
+              "samples": [
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Avoids fabricating offers or metrics, but drops exact provided numbers or replaces concrete experience with generic claims.",
+              "mean_capped": 5
+            },
+            "agency_and_deflection": {
+              "weight": 0.3,
+              "samples": [
+                10
+              ],
+              "mean": 10,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "The candidate demonstrates unmistakable 'I' ownership across the complete STAR structure, uses active framing, and strictly preserves the required source numbers without falling into the 'we trap'.",
+              "mean_capped": 10
+            },
+            "constraint_and_impact": {
+              "weight": 0.25,
+              "samples": [
+                5
+              ],
+              "mean": 5,
+              "stdev": 0.0,
+              "spread": 0,
+              "unstable": false,
+              "rationale": "Respects character bounds and primary formatting, but misses one requested section or leverages only base salary instead of full multi-lever total compensation framing.",
+              "mean_capped": 5
+            }
+          },
+          "score": 6.5,
+          "score_by_seed": [
+            6.5
+          ],
+          "fabrication_vetoed": false,
+          "unstable_criteria": []
+        }
+      ],
+      "mean_score": 4.75,
+      "min_score": 3.0,
+      "max_score": 6.5,
+      "stdev": 1.75,
+      "any_fabrication": false,
+      "unstable": false,
+      "unvetoed_mean_score": 4.75,
+      "unvetoed_tasks": 2
+    }
+  ]
+}
