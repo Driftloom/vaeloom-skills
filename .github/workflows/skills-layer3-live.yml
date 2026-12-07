@@ -93,6 +93,9 @@ jobs:
           OPENAI_COMPATIBLE_MODEL: ${{ secrets.OPENAI_COMPATIBLE_MODEL }}
           INPUT_SUITE: ${{ inputs.suite }}
           INPUT_SKILLS: ${{ inputs.skills }}
+          INPUT_SPLIT: ${{ inputs.split }}
+          INPUT_SEEDS: ${{ inputs.seeds }}
+          INPUT_MIN_SCORE: ${{ inputs.min_score }}
         run: |
           if [ -z "$OPENAI_COMPATIBLE_API_KEY" ]; then
             echo "::error::OPENAI_COMPATIBLE_API_KEY secret is not set."
@@ -100,14 +103,17 @@ jobs:
             echo "a degraded backend produces a fabricated quality score."
             exit 1
           fi
-          ARGS="--backend openai_compatible --suite $INPUT_SUITE --split ${{ inputs.split }} --seeds ${{ inputs.seeds }} --json layer3-report.json"
+          ARGS=(--backend openai_compatible --suite "$INPUT_SUITE" --split "$INPUT_SPLIT" --seeds "$INPUT_SEEDS" --json layer3-report.json)
           if [ -n "$INPUT_SKILLS" ]; then
-            ARGS="$ARGS --skills $INPUT_SKILLS"
+            read -r -a SKILL_LIST <<< "$INPUT_SKILLS"
+            if [ "${#SKILL_LIST[@]}" -gt 0 ]; then
+              ARGS+=(--skills "${SKILL_LIST[@]}")
+            fi
           fi
-          if [ -n "${{ inputs.min_score }}" ]; then
-            ARGS="$ARGS --min-score ${{ inputs.min_score }}"
+          if [ -n "$INPUT_MIN_SCORE" ]; then
+            ARGS+=(--min-score "$INPUT_MIN_SCORE")
           fi
-          python evals/layer3_judge.py $ARGS
+          python evals/layer3_judge.py "${ARGS[@]}"
           echo "--- synthetic flag in the report ---"
           python -c "import json;print('synthetic =', json.load(open('layer3-report.json'))['synthetic'])"
 
