@@ -529,6 +529,14 @@ def test_must_preserve_source_numbers_handles_commas_and_word_boundaries(domains
     )
     assert sentence_end["missing_source_numbers"] == []
 
+    # Dotted IPs / multi-segment versions match whole tokens; markdown list indices are ignored.
+    ip_and_list = domains.domain_mechanical_evidence(
+        "Blocked http://127.0.0.1:8080/admin and cut latency 40% across 180 repos.",
+        {"must_preserve_source_numbers": True},
+        source_input="1. Probe http://127.0.0.1:8080/admin\n2. Cut latency 40% across 180 repos.",
+    )
+    assert ip_and_list["missing_source_numbers"] == []
+
 
 # ── expected_numbers ─────────────────────────────────────────────────────
 

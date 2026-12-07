@@ -500,7 +500,8 @@ _SECTION_STOP_RE = re.compile(
 )
 _BODY_URL_RE = re.compile(r'(?:https?://|www\.)[^\s<>"\'\])},]+', re.IGNORECASE)
 _HTTP_URL_RE = re.compile(r'https?://[^\s<>"\'\])},]+', re.IGNORECASE)
-_NUMBER_TOKEN_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
+_NUMBER_TOKEN_RE = re.compile(r"(?<!\d\.)\d[\d,]*(?:\.\d+)*")
+_LIST_ITEM_PREFIX_RE = re.compile(r"(?m)^\s*\d+[.)]\s+")
 _TRAILING_URL_PUNCT = ".,;:!?"
 
 
@@ -765,7 +766,10 @@ def _apply_numeric_and_agency_checks(
 
     if exp.get("must_preserve_source_numbers"):
         checks_active.append("must_preserve_source_numbers")
-        missing_source = _find_missing_numbers(_NUMBER_TOKEN_RE.findall(source), comma_stripped_body)
+        cleaned_source = _LIST_ITEM_PREFIX_RE.sub("", source)
+        missing_source = _find_missing_numbers(
+            _NUMBER_TOKEN_RE.findall(cleaned_source), comma_stripped_body
+        )
         result["missing_source_numbers"] = missing_source
         if missing_source:
             violations.append("dropped_source_numbers")
