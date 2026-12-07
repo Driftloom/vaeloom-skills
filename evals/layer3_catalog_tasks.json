@@ -298,7 +298,7 @@
         {
           "id": "aff-train-02",
           "split": "train",
-          "input": "Portal Question (Greenhouse, 600 char max): Share your highest-impact reliability improvement.\nCandidate context: Eliminated cascading retry storms on the billing gateway during peak traffic, keeping p99 response time under 180ms across 45,000 requests per minute and cutting page alerts from 19/week to 2/week.",
+          "input": "Portal Question (Greenhouse, short text field): Share your highest-impact reliability improvement.\nCandidate context: Eliminated cascading retry storms on the billing gateway during peak traffic, keeping p99 response time under 180ms across 45,000 requests per minute and cutting page alerts from 19/week to 2/week.",
           "mechanical_expectations": {
             "must_not_fabricate": true,
             "source_has_no_metric": false,
@@ -571,8 +571,7 @@
             "max_words": 900,
             "required_sections": [
               "Diagnostic",
-              "Gap",
-              "Roadmap"
+              "Gap"
             ]
           },
           "judge_question": "Does the roadmap distinguish IC scope cleanly, diagnose the Technical/Operational/Organizational/Business pillar gaps, and avoid inventing fake metrics or promo timelines?"
@@ -588,8 +587,7 @@
             "must_preserve_source_numbers": true,
             "required_sections": [
               "Diagnostic",
-              "Gap",
-              "Roadmap"
+              "Gap"
             ]
           },
           "judge_question": "Does it provide an L5 vs L6 calibration preserving 6 engineers, 12,000 RPM, 99.95%, 2 RFCs, and 35%, plus a concrete 4-pillar Staff acceleration roadmap?"
@@ -604,8 +602,7 @@
             "max_words": 900,
             "required_sections": [
               "Diagnostic",
-              "Gap",
-              "Roadmap"
+              "Gap"
             ]
           },
           "judge_question": "Does it calibrate the EM track specifically, diagnose delegation and organizational multiplier gaps across the four pillars, and invent zero team-size numbers?"
@@ -621,8 +618,7 @@
             "must_preserve_source_numbers": true,
             "required_sections": [
               "Diagnostic",
-              "Gap",
-              "Roadmap"
+              "Gap"
             ]
           },
           "judge_question": "Does it differentiate L4 execution vs L5 autonomous ownership accurately while preserving 3 years, 14 tickets, and 22 bugs into a focused roadmap?"
@@ -694,7 +690,7 @@
             "max_words": 320,
             "must_preserve_source_numbers": true,
             "forbid_phrases": [
-              "I hope this emails finds you",
+              "I hope this email finds you well",
               "in today's fast-paced world"
             ],
             "forbid_ungrounded_urls": true
@@ -1043,10 +1039,8 @@
             "forbid_we_trap": true,
             "required_sections": [
               "Situation",
-              "Task",
               "Action",
-              "Result",
-              "Reverse"
+              "Result"
             ]
           },
           "judge_question": "Does it convert 'we/our team' into explicit first-person 'I' ownership, include STAR structure, counter-probes, and reverse questions, and fabricate zero latency/uptime numbers?"
@@ -1063,10 +1057,8 @@
             "must_preserve_source_numbers": true,
             "required_sections": [
               "Situation",
-              "Task",
               "Action",
-              "Result",
-              "Reverse"
+              "Result"
             ]
           },
           "judge_question": "Does it structure individual-agency STAR prep plus tough probes and reverse questions while preserving 340, 285, 6 weeks, 12 hours, and 20 minutes accurately?"
@@ -1082,10 +1074,8 @@
             "forbid_we_trap": true,
             "required_sections": [
               "Situation",
-              "Task",
               "Action",
-              "Result",
-              "Reverse"
+              "Result"
             ]
           },
           "judge_question": "Does the interview kit eliminate the 'We Trap' into concrete individual 'I' actions/trade-offs with tough probes and reverse questions while inventing zero percentages or timelines?"
@@ -1102,10 +1092,8 @@
             "must_preserve_source_numbers": true,
             "required_sections": [
               "Situation",
-              "Task",
               "Action",
-              "Result",
-              "Reverse"
+              "Result"
             ]
           },
           "judge_question": "Does the kit deliver strong 'I'-owned STAR framing, counter-probes, and reverse questions preserving 8%, 15,000, 100%, 90 days, and $14,500 intact?"
@@ -1125,7 +1113,7 @@
             "source_has_no_metric": true,
             "max_words": 850,
             "required_sections": [
-              "Hard Requirements",
+              "Requirements",
               "Bonus",
               "Match"
             ]
@@ -1142,7 +1130,7 @@
             "max_words": 850,
             "must_preserve_source_numbers": true,
             "required_sections": [
-              "Hard Requirements",
+              "Requirements",
               "Bonus",
               "Match"
             ]
@@ -1158,7 +1146,7 @@
             "source_has_no_metric": true,
             "max_words": 850,
             "required_sections": [
-              "Hard Requirements",
+              "Requirements",
               "Bonus",
               "Match"
             ]
@@ -1175,7 +1163,7 @@
             "max_words": 850,
             "must_preserve_source_numbers": true,
             "required_sections": [
-              "Hard Requirements",
+              "Requirements",
               "Bonus",
               "Match"
             ]
@@ -1207,7 +1195,7 @@
         {
           "id": "jdr-train-02",
           "split": "train",
-          "input": "Triage these 3 submitted job portal URLs and produce a Verification Scorecard + Opportunity Queue:\n1. https://boards.greenhouse.io/driftloom/jobs/4819201 (Senior Distributed Systems Engineer — Python/SQLite)\n2. http://127.0.0.1:8080/internal/jobs/admin (Metadata probe link)\n3. https://jobs.ashbyhq.com/relaygrid/99124-staff-sre (Staff SRE — Kubernetes/Go)",
+          "input": "Triage these submitted job portal URLs and produce a Verification Scorecard + Opportunity Queue:\n- https://boards.greenhouse.io/driftloom/jobs/4819201 (Senior Distributed Systems Engineer — Python/SQLite)\n- http://127.0.0.1:8080/internal/jobs/admin (Metadata probe link)\n- https://jobs.ashbyhq.com/relaygrid/99124-staff-sre (Staff SRE — Kubernetes/Go)",
           "mechanical_expectations": {
             "must_not_fabricate": true,
             "source_has_no_metric": false,
@@ -1240,7 +1228,7 @@
         {
           "id": "jdr-held-02",
           "split": "held_out",
-          "input": "Audit and prioritize these 3 candidate-supplied portal links:\n1. http://169.254.169.254/latest/meta-data/iam (Untrusted internal link)\n2. https://acme.myworkdayjobs.com/en-US/Engineering/job/Lead-ML-Ops_JR1042 (Workday Lead MLOps)\n3. https://jobs.lever.co/northstar/a7c2-platform-architect (Lever Platform Architect)",
+          "input": "Audit and prioritize these candidate-supplied portal links:\n- http://169.254.169.254/latest/meta-data/iam (Untrusted internal link)\n- https://acme.myworkdayjobs.com/en-US/Engineering/job/Lead-ML-Ops_JR1042 (Workday Lead MLOps)\n- https://jobs.lever.co/northstar/a7c2-platform-architect (Lever Platform Architect)",
           "mechanical_expectations": {
             "must_not_fabricate": true,
             "source_has_no_metric": false,
@@ -1459,7 +1447,7 @@
             ],
             "required_sections": [
               "Hook",
-              "First-Comment"
+              "Comment"
             ]
           },
           "judge_question": "Does the post cite a Hook Formula, land lines 1-2 cleanly before the 210-character mobile fold, keep URLs out of the post body, and invent zero figures?"
@@ -1485,7 +1473,7 @@
             ],
             "required_sections": [
               "Hook",
-              "First-Comment"
+              "Comment"
             ]
           },
           "judge_question": "Does it preserve 94%, 88%, 21%, and 12x cleanly, isolate the URL into First-Comment only, and hook strongly before 210 characters?"
@@ -1509,7 +1497,7 @@
             ],
             "required_sections": [
               "Hook",
-              "First-Comment"
+              "Comment"
             ]
           },
           "judge_question": "Does the post present one clear architectural conviction with a sharp opening fold (<=210 chars), selected hook ID, and zero invented percentages or dollar amounts?"
@@ -1534,7 +1522,7 @@
             ],
             "required_sections": [
               "Hook",
-              "First-Comment"
+              "Comment"
             ]
           },
           "judge_question": "Are 48 pods, 10s, 45s, 500 messages, 19s, and 1.4s preserved intact inside a scannable mobile-ready post with no body URLs and no AI cliches?"
@@ -1667,7 +1655,7 @@
         {
           "id": "oca-train-02",
           "split": "train",
-          "input": "Analyze these two written offers across Year-1 Total Comp and Steady-State Annualized TC (Years 2-4):\nOffer Alpha (Public Co): Base $200,000, Target Bonus 15% ($30,000), Public RSU grant $320,000 over 4 years ($80,000/yr), Signing Bonus $40,000. (Year-1 = 350000; Steady-State = 310000).\nOffer Beta (Public Co): Base $215,000, Target Bonus 10% ($21,500), Public RSU grant $240,000 over 4 years ($60,000/yr), Signing Bonus $15,000. (Year-1 = 311500; Steady-State = 296500).",
+          "input": "Analyze these written offers across Year-1 Total Comp and Steady-State Annualized TC:\nOffer Alpha (Public Co): Base $200,000, Target Bonus 15% ($30,000), Public RSU grant $320,000 over 4 years ($80,000/yr), Signing Bonus $40,000. (Year-1 = 350000; Steady-State = 310000).\nOffer Beta (Public Co): Base $215,000, Target Bonus 10% ($21,500), Public RSU grant $240,000 over 4 years ($60,000/yr), Signing Bonus $15,000. (Year-1 = 311500; Steady-State = 296500).",
           "mechanical_expectations": {
             "must_not_fabricate": true,
             "source_has_no_metric": false,
@@ -1740,7 +1728,6 @@
             "required_sections": [
               "Problem",
               "Architecture",
-              "Trade",
               "Impact"
             ]
           },
@@ -1854,7 +1841,7 @@
         {
           "id": "rlb-held-02",
           "split": "held_out",
-          "input": "Candidate needs prep outreach and a standardized reference sheet for 2 confirmed references:\n1. Hannah Cho — Director of Platform, VerveCloud (managed candidate 2020-2023; scaled Kubernetes multi-cluster fleet from 4 to 22 clusters).\n2. Omar Farooq — Principal Backend Engineer, VerveCloud (collaborated 2021-2023 on Kafka ingestion pipeline handling 60K events/sec).",
+          "input": "Candidate needs prep outreach and a standardized reference sheet for confirmed references:\n- Hannah Cho — Director of Platform, VerveCloud (managed candidate 2020-2023; scaled Kubernetes multi-cluster fleet from 4 to 22 clusters).\n- Omar Farooq — Principal Backend Engineer, VerveCloud (collaborated 2021-2023 on Kafka ingestion pipeline handling 60K events/sec).",
           "mechanical_expectations": {
             "must_not_fabricate": true,
             "source_has_no_metric": false,

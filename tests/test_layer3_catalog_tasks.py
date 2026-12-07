@@ -165,9 +165,28 @@ def test_every_task_schema_and_mechanical_expectations(catalog_spec: dict, domai
                 assert type(me["min_words"]) is int and 0 < me["min_words"] < max_words, (
                     f"{tid}: invalid min_words {me['min_words']!r} vs max_words {max_words}"
                 )
+            if "min_chars" in me:
+                assert type(me["min_chars"]) is int and me["min_chars"] > 0, (
+                    f"{tid}: min_chars must be positive int"
+                )
+            if "max_chars" in me:
+                assert type(me["max_chars"]) is int and me["max_chars"] > 0, (
+                    f"{tid}: max_chars must be positive int"
+                )
             if "min_chars" in me and "max_chars" in me:
-                assert type(me["min_chars"]) is int and type(me["max_chars"]) is int
-                assert 0 < me["min_chars"] < me["max_chars"], f"{tid}: invalid char range"
+                assert me["min_chars"] < me["max_chars"], f"{tid}: invalid char range"
+            for bool_key in (
+                "forbid_tables",
+                "forbid_body_urls",
+                "forbid_ungrounded_urls",
+                "forbid_invisible_chars",
+                "forbid_we_trap",
+                "must_preserve_source_numbers",
+            ):
+                if bool_key in me:
+                    assert type(me[bool_key]) is bool, (
+                        f"{tid}: {bool_key} must be bool, got {me[bool_key]!r}"
+                    )
             if "max_fold_chars" in me:
                 assert type(me["max_fold_chars"]) is int and me["max_fold_chars"] > 0
             if "max_headline_chars" in me:
