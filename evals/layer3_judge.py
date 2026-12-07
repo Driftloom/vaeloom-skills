@@ -70,6 +70,7 @@ from evals.layer3_domains import (  # noqa: E402
     ARCHETYPES,
     GENERATION_PROMPTS,
     detect_catalog_fabrication,
+    domain_contract_fingerprint,
     domain_mechanical_evidence,
     get_generation_prompts,
     has_domain_expectations,
@@ -614,15 +615,13 @@ class OpenAICompatibleBackend:
         skill document is injected so paired comparison measures the skill's
         marginal lift cleanly.
         """
-        label = task_prefix if task_prefix is not None else "REWRITE THIS BULLET:"
+        bullet_defaults = GENERATION_PROMPTS["bullet"]
+        label = task_prefix if task_prefix is not None else bullet_defaults["task_label"]
         if mode == "baseline":
             sys_prompt = (
                 system_instruction
                 if system_instruction is not None
-                else (
-                    "You rewrite resume bullets. "
-                    "Return only the rewritten bullet, no preamble, no quotes, no explanation."
-                )
+                else bullet_defaults["baseline_system"]
             )
             return self._chat(
                 sys_prompt,
@@ -634,10 +633,7 @@ class OpenAICompatibleBackend:
         sys_prompt = (
             system_instruction
             if system_instruction is not None
-            else (
-                "You rewrite resume bullets. Follow the skill playbook exactly. "
-                "Return only the rewritten bullet, no preamble, no quotes, no explanation."
-            )
+            else bullet_defaults["skill_system"]
         )
         return self._chat(
             sys_prompt,
@@ -1250,16 +1246,28 @@ def _effective_suite_rubric_hash(
     return hashlib.sha256(json.dumps(per_skill, sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
 
+def task_set_fingerprint(spec: dict, selected_skills: list[str]) -> str:
+    """Compute a deterministic hash covering task prompts and expectations for selected_skills."""
+    return hashlib.sha256(
+        json.dumps(
+            {s: spec["skills"][s] for s in selected_skills},
+            sort_keys=True,
+        ).encode("utf-8")
+    ).hexdigest()[:16]
+
+
 def _eval_contract_hash() -> str:
-    payload = "".join(
-        inspect.getsource(fn)
-        for fn in (
-            mechanical_evidence,
-            domain_mechanical_evidence,
-            detect_catalog_fabrication,
-            OpenAICompatibleBackend._chat,
+    payload = (
+        "".join(
+            inspect.getsource(fn)
+            for fn in (
+                mechanical_evidence,
+                OpenAICompatibleBackend._chat,
+            )
         )
-    ) + json.dumps([FILLER, PASSIVE_MARKERS, PLACEHOLDER_RE.pattern])
+        + domain_contract_fingerprint()
+        + json.dumps([FILLER, PASSIVE_MARKERS, PLACEHOLDER_RE.pattern])
+    )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
@@ -1292,7 +1300,7 @@ def main() -> int:
                     help="'bullet' (3 Gate G1 skills), 'catalog' (30 expansion skills), or 'all' (all 33 skills)")
     ap.add_argument("--tasks", type=Path, default=None,
                     help="explicit task spec JSON path (overrides --suite file selection)")
-    ap.add_argument("--archetype", default=None, choices=list(ARCHETYPES) + ["bullet"],
+    ap.add_argument("--archetype", default=None, choices=[*ARCHETYPES, "bullet"],
                     help="filter skills by output archetype")
     ap.add_argument("--skills", nargs="+", default=None,
                     help="evaluate only the named skill slug(s)")
@@ -1420,12 +1428,7 @@ def main() -> int:
         )
         for skill in selected_skills
     }
-    task_set_hash = hashlib.sha256(
-        json.dumps(
-            {s: spec["skills"][s] for s in selected_skills},
-            sort_keys=True,
-        ).encode("utf-8")
-    ).hexdigest()[:16]
+    task_set_hash = task_set_fingerprint(spec, selected_skills)
     provenance = {
         "suite": args.suite,
         "mode": args.mode,

@@ -24,8 +24,6 @@ import argparse
 import http.client
 import inspect
 import json
-import os
-import re
 import statistics as st
 import sys
 import time
@@ -48,6 +46,7 @@ from evals.layer3_judge import (  # noqa: E402
     mechanical_evidence,
     resolve_skill_rubric,
     suite_rubric_fingerprint,
+    task_set_fingerprint,
 )
 
 DEFAULT_SECOND_BASE_URL = "https://api.groq.com/openai/v1"
@@ -196,6 +195,7 @@ def provenance_problem(
     report_name: str,
     *,
     selected_skills: list[str] | None = None,
+    require_task_set_sha256: bool = False,
 ) -> str | None:
     """Why this report may not be compared against a fresh judgement, or None.
 
@@ -220,6 +220,7 @@ def provenance_problem(
     """
     from evals.layer3_judge import rubric_fingerprint, scoring_fingerprint
 
+    skills_in_spec: list[str] | None = None
     if "skills" in rubric_or_spec:
         if selected_skills is not None:
             skills = selected_skills
@@ -232,6 +233,22 @@ def provenance_problem(
                 f"{report_name} contains skill(s) {unknown} not present in the loaded task spec; "
                 "pass matching --suite ('bullet', 'catalog', or 'all') or --tasks."
             )
+        missing_task_ids: list[str] = []
+        for result in report.get("results", []):
+            skill_name = result.get("skill")
+            if skill_name not in rubric_or_spec["skills"]:
+                continue
+            valid_ids = {t["id"] for t in rubric_or_spec["skills"][skill_name].get("tasks", [])}
+            for task_entry in result.get("tasks", []):
+                tid = task_entry.get("id")
+                if tid not in valid_ids:
+                    missing_task_ids.append(f"{skill_name}:{tid}")
+        if missing_task_ids:
+            return (
+                f"{report_name} references unknown task ID(s) {missing_task_ids} missing from the "
+                "loaded task spec; pass matching --suite or --tasks."
+            )
+        skills_in_spec = skills
         current = suite_rubric_fingerprint(rubric_or_spec, skills)
     else:
         current = rubric_fingerprint(rubric_or_spec)
@@ -265,6 +282,23 @@ def provenance_problem(
                 "matches; what moved is the code that caps and classifies. "
                 "Comparing them would measure the policy change, not judge "
                 "agreement. Re-generate the report first.")
+
+    if skills_in_spec is not None:
+        recorded_task_set = report.get("task_set_sha256")
+        current_task_set = task_set_fingerprint(rubric_or_spec, skills_in_spec)
+        if recorded_task_set is None:
+            if require_task_set_sha256 or report.get("suite") in {"catalog", "all"}:
+                return (
+                    f"{report_name} records no task_set_sha256, so its source prompts and "
+                    "expectations cannot be verified against the loaded task spec."
+                )
+        elif recorded_task_set != current_task_set:
+            return (
+                f"{report_name} was generated against task set {recorded_task_set}, "
+                f"but the loaded task spec computes {current_task_set}.\n"
+                "       Comparing against changed task inputs/expectations would measure "
+                "task drift rather than judge agreement. Re-generate or pass matching --tasks."
+            )
     return None
 
 
@@ -294,7 +328,12 @@ def main() -> int:
 
     # Validate report provenance BEFORE resolving credentials so stale reports
     # fail deterministically with exit 2 even on credential-free cold clones.
-    problem = provenance_problem(report, spec, args.report.name)
+    problem = provenance_problem(
+        report,
+        spec,
+        args.report.name,
+        require_task_set_sha256=(args.tasks is not None),
+    )
     if problem is not None:
         print(f"FATAL: {problem}", file=sys.stderr)
         return 2
@@ -332,6 +371,7 @@ def main() -> int:
                 second_capped = apply_placeholder_cap(c["key"], second_raw, seed0_placeholders)
                 pairs.append({
                     "skill": result["skill"],
+                    "rubric": arch,
                     "task": t["id"],
                     "criterion": c["key"],
                     "primary": primary_raw,
@@ -348,13 +388,16 @@ def main() -> int:
     exact = sum(1 for p in pairs if p["primary"] == p["second"])
     post_cap_deltas = [abs(p["primary_capped"] - p["second_capped"]) for p in pairs]
     post_cap_exact = sum(1 for p in pairs if p["primary_capped"] == p["second_capped"])
+    distinct_rubrics = {p["rubric"] for p in pairs}
+    multi_rubric = len(distinct_rubrics) > 1
     per_criterion: dict[str, list[int]] = {}
     post_cap_per_criterion: dict[str, list[float]] = {}
     for p in pairs:
-        per_criterion.setdefault(p["criterion"], []).append(
+        group_key = f"{p['rubric']}:{p['criterion']}" if multi_rubric else p["criterion"]
+        per_criterion.setdefault(group_key, []).append(
             abs(p["primary"] - p["second"])
         )
-        post_cap_per_criterion.setdefault(p["criterion"], []).append(
+        post_cap_per_criterion.setdefault(group_key, []).append(
             abs(p["primary_capped"] - p["second_capped"])
         )
 

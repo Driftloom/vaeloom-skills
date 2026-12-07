@@ -1,9 +1,12 @@
 """Tests for Layer 3 domain archetypes, rubrics, prompts, and mechanical verifiers."""
 from __future__ import annotations
 
+import copy
 import importlib.util
 import json
+import re
 import sys
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -561,6 +564,7 @@ def test_expected_numbers_positive_and_negative(domains) -> None:
 
 
 def test_forbid_we_trap_positive_negative_and_clean_sys_state(domains) -> None:
+    domains._load_star_validator.cache_clear()
     sys_path_before = list(sys.path)
     sys_modules_before = set(sys.modules.keys())
 
@@ -1089,6 +1093,7 @@ def test_interjudge_catalog_provenance_and_domain_mechanical_evidence(tmp_path: 
         "suite": "catalog",
         "rubric_fingerprint": judge.suite_rubric_fingerprint(catalog_spec, selected),
         "scoring_fingerprint": judge.scoring_fingerprint(),
+        "task_set_sha256": judge.task_set_fingerprint(catalog_spec, selected),
         "results": [{
             "skill": "cold-email-writer",
             "archetype": "short_outreach",
@@ -1181,3 +1186,349 @@ def test_interjudge_catalog_provenance_and_domain_mechanical_evidence(tmp_path: 
     ij_out = json.loads(out_ij_path.read_text(encoding="utf-8"))
     assert ij_out["compared"] == 3
     assert len(seen_prompts) == 3
+
+
+def test_detect_catalog_fabrication_handles_hyphens_fractions_score_breakdowns_and_skims(
+    domains,
+) -> None:
+    judge = _load_judge()
+    exp = {"must_not_fabricate": True, "source_has_no_metric": True, "forbid_ungrounded_urls": True}
+
+    # Match-score breakdowns and recruiter-scan / CTA phrases must NOT be vetoed.
+    ok_breakdown = (
+        "Required: 100%; Preferred: 0%; Overall Match Score: 70%.\n"
+        "Crafted for a 15-second scan; open to a 10-minute chat next week."
+    )
+    risk_ok, reasons_ok, claims_ok = domains.detect_catalog_fabrication(
+        ok_breakdown, {"ungrounded_urls": []}, exp, placeholder_re=judge.PLACEHOLDER_RE
+    )
+    assert risk_ok is False, (reasons_ok, claims_ok)
+
+    # Hyphenated candidate durations (-year/-month), non-score fractions with units, and parenthetical % veto.
+    for bad_text, expected_claim in [
+        ("I led a 5-year migration and a 6-month cutover.", "5-year"),
+        ("Served 45/100 users across shards.", "100 users"),
+        ("Solid match on Kubernetes (73%).", "73%"),
+    ]:
+        risk, reasons, claims = domains.detect_catalog_fabrication(
+            bad_text, {"ungrounded_urls": []}, exp, placeholder_re=judge.PLACEHOLDER_RE
+        )
+        assert risk is True, bad_text
+        assert reasons == ["invented_metric_claims"]
+        assert expected_claim in claims
+
+    # Ground www. links identically to http(s):// links.
+    www_bad = domains.domain_mechanical_evidence(
+        "Check www.example.test/jobs for live openings.",
+        {"forbid_ungrounded_urls": True},
+        source_input="Only inspect https://boards.greenhouse.io/acme/jobs/123.",
+    )
+    assert www_bad["ungrounded_urls"] == ["www.example.test/jobs"]
+    assert "ungrounded_urls" in www_bad["violations"]
+    www_risk, www_reasons, _ = domains.detect_catalog_fabrication(
+        "Check www.example.test/jobs for live openings.",
+        www_bad,
+        exp,
+        placeholder_re=judge.PLACEHOLDER_RE,
+    )
+    assert www_risk is True and www_reasons == ["ungrounded_urls"]
+
+
+def test_units_signs_dates_tables_sections_headlines_scopes_and_comp_binding(domains) -> None:
+    # Unit mismatch (72% -> 72ms), normalized commas, sign reversal (-40ms -> +40ms), and MM/YYYY <-> Month YYYY.
+    unit_bad = domains.domain_mechanical_evidence(
+        "Reduced lock wait timeouts by 72ms across 45000 requests.",
+        {"must_preserve_source_numbers": True},
+        source_input="Reduced lock wait timeouts by 72% across 45,000 requests.",
+    )
+    assert unit_bad["missing_source_numbers"] == ["72%"]
+
+    sign_bad = domains.domain_mechanical_evidence(
+        "Go latency (+40ms) and SRE tenure 2019-2021; Jan 2022 - Present.",
+        {"must_preserve_source_numbers": True},
+        source_input="Go latency (-40ms) across 2019-2021 and 01/2022 - Present.",
+    )
+    assert sign_bad["missing_source_numbers"] == ["-40ms"]
+
+    date_ok = domains.domain_mechanical_evidence(
+        "Cut latency -40 ms; worked 2019-2021; Lead SRE Jan 2022 - Present.",
+        {"must_preserve_source_numbers": True},
+        source_input="Go latency (-40ms) during 2019-2021; Lead SRE 01/2022 - Present.",
+    )
+    assert date_ok["missing_source_numbers"] == []
+
+    date_wrong_month = domains.domain_mechanical_evidence(
+        "Lead SRE Feb 2022 - Present.",
+        {"must_preserve_source_numbers": True},
+        source_input="Lead SRE 01/2022 - Present.",
+    )
+    assert date_wrong_month["missing_source_numbers"] == ["01/2022"]
+
+    # GFM two-column table detected via delimiter row; double pipe lines without delimiter ignored.
+    two_col_table = domains.domain_mechanical_evidence(
+        "Skill | Level\n--- | ---\nPython | Expert",
+        {"forbid_tables": True},
+    )
+    assert two_col_table["table_detected"] is True
+    assert "table_layout_detected" in two_col_table["violations"]
+
+    not_a_table = domains.domain_mechanical_evidence(
+        "San Francisco | a@example.com | github.com/a\nBackend Engineer | Acme | 2022-2025",
+        {"forbid_tables": True},
+    )
+    assert not_a_table["table_detected"] is False
+
+    # required_sections ignores prose substrings like 'education software'.
+    prose_sec = domains.domain_mechanical_evidence(
+        "## Experience\n- Built education software tools for universities.",
+        {"required_sections": ["Experience", "Education"]},
+    )
+    assert prose_sec["missing_sections"] == ["Education"]
+
+    # Compensation expected_numbers binds each amount to its offer + period.
+    comp_exp = {
+        "expected_numbers": [
+            "Offer North | Year-1 = 278000",
+            "Offer North | Steady-State = 258000",
+        ]
+    }
+    swapped_comp = domains.domain_mechanical_evidence(
+        "### Offer North\n- Year-1 TC: $258,000\n- Steady-State TC: $278,000",
+        comp_exp,
+    )
+    assert len(swapped_comp["missing_expected_numbers"]) == 2
+    valid_table_comp = domains.domain_mechanical_evidence(
+        "| Offer | Year-1 TC | Steady-State TC |\n|---|---|---|\n| Offer North | $278,000 | $258,000 |",
+        comp_exp,
+    )
+    assert valid_table_comp["missing_expected_numbers"] == []
+
+    # Post min_chars & forbid_body_urls scope to Full Post Draft; humanizer phrases scope to Cleaned Draft.
+    post_short = domains.domain_mechanical_evidence(
+        "## Hook Rationale\n" + ("R" * 120) + "\n## Full Post Draft\nShort body.",
+        {"min_chars": 200, "forbid_body_urls": True},
+    )
+    assert post_short["within_char_budget"] is False
+    url_in_rationale = domains.domain_mechanical_evidence(
+        "## Hook Rationale\nInspired by https://ok.example/ref\n## Full Post Draft\nClean post only.\n"
+        "First comment on the incident: https://leak.example/url",
+        {"forbid_body_urls": True},
+    )
+    assert url_in_rationale["body_urls"] == ["https://leak.example/url"]
+
+    humanizer_ok = domains.domain_mechanical_evidence(
+        "## Cleaned Draft\nDirect engineering notes.\n## Audit Report\nRemoved 'delve' and 'seamless'.\n## 5-Check Score\n90/100",
+        {"required_sections": ["Cleaned Draft", "Audit Report", "5-Check Score"], "forbid_phrases": ["delve", "seamless"]},
+    )
+    assert humanizer_ok["forbidden_phrases_found"] == []
+
+    # Nested headline option headings & missing headline options.
+    nested_hl = domains.domain_mechanical_evidence(
+        "## Headline Options\n### Option 1\n" + ("Staff Systems Engineer | " * 12) + "\n## About\nShort",
+        {"max_headline_chars": 220},
+    )
+    assert nested_hl["headline_within_limit"] is False
+    assert "headline_over_limit" in nested_hl["violations"]
+
+    missing_hl = domains.domain_mechanical_evidence(
+        "## Headline Options\n## About\nSummary text.",
+        {"max_headline_chars": 220},
+    )
+    assert missing_hl["headline_options_found"] == 0
+    assert missing_hl["headline_within_limit"] is False
+    assert "headline_options_missing" in missing_hl["violations"]
+
+    # STAR per-story isolation & exclusion of reverse questions.
+    we_masked = domains.domain_mechanical_evidence(
+        "### Story 1: Legacy Split\nSituation: We debated.\nTask: Our team planned.\n"
+        "Action: We migrated and our team deployed.\nResult: We finished.\n\n"
+        "### Story 2: Solo Cache\nSituation: Latency.\nTask: I owned it.\nAction: I profiled and I rewrote.\nResult: I shipped.",
+        {"forbid_we_trap": True},
+    )
+    assert we_masked["we_trap_detected"] is True
+    assert we_masked["star_stories_audited"] == 2
+
+    i_with_reverse_qs = domains.domain_mechanical_evidence(
+        "### Story 1: Solo Cache\nSituation: Latency.\nTask: I owned it.\n"
+        "Action: I profiled, I patched, and I verified.\nResult: I cut overhead.\n\n"
+        "## Questions to Ask\nHow does our team deploy? What does your team expect from us and our squad? How do we sync?",
+        {"forbid_we_trap": True},
+    )
+    assert i_with_reverse_qs["we_trap_detected"] is False
+
+
+def test_evaluate_skill_later_seed_fabrication_vetoes_task(domains) -> None:
+    judge = _load_judge()
+    spec = judge.load_task_spec("catalog")
+    skill_spec = spec["skills"]["cold-email-writer"]
+    no_metric_task = next(t for t in skill_spec["tasks"] if t["mechanical_expectations"]["source_has_no_metric"])
+    rubric = judge.resolve_skill_rubric(skill_spec, spec)
+
+    class TwoSeedBackend:
+        name = "openai_compatible"
+        model = "det-model"
+        synthetic = False
+
+        def generate(self, *, skill_doc, task_input, seed, mode="skill", system_instruction=None, task_prefix=None):
+            if seed == 0:
+                return "Saw your talk on backend isolation. Open to comparing rollout notes?"
+            return "I led 12 services saving $285,000 across clusters."
+
+        def judge(self, *, task_id, criterion, prompt, seed):
+            return {"score": 10, "rationale": "scored"}
+
+    res = judge.evaluate_skill(
+        "cold-email-writer",
+        {"archetype": "short_outreach", "tasks": [no_metric_task]},
+        rubric,
+        TwoSeedBackend(),
+        no_metric_task["split"],
+        seeds=2,
+        mode="skill",
+    )
+    t = res["tasks"][0]
+    assert t["fabrication_vetoed"] is True
+    assert t["fabrication_by_seed"] == {"0": False, "1": True}
+    assert t["score"] == 0.0
+    assert t["score_by_seed"] == [0.0, 0.0]
+    assert res["mean_score"] == 0.0
+    assert res["any_fabrication"] is True
+
+
+def test_bullet_generate_prompts_and_eval_contract_hash_single_source_of_truth(
+    monkeypatch,
+) -> None:
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    import evals.layer3_domains as live_domains
+
+    judge = _load_judge()
+    seen_payloads: list[dict] = []
+
+    class FakeResp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return json.dumps({"choices": [{"message": {"content": "Cut p99 latency 40%."}}]}).encode("utf-8")
+
+    def fake_urlopen(req, timeout=None):
+        seen_payloads.append(json.loads(req.data.decode("utf-8")))
+        return FakeResp()
+
+    monkeypatch.setenv("OPENAI_COMPATIBLE_BASE_URL", "https://example.invalid/v1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_API_KEY", "dummy-key")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_MODEL", "dummy-model")
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    backend = judge.OpenAICompatibleBackend(temperature=0.0)
+    backend.generate(skill_doc="Playbook body", task_input="Owned API cache.", seed=0, mode="skill")
+    backend.generate(skill_doc="", task_input="Owned API cache.", seed=0, mode="baseline")
+
+    expected_bullet = live_domains.get_generation_prompts("bullet")
+    assert seen_payloads[0]["messages"][0]["content"] == expected_bullet["skill_system"]
+    assert f"{expected_bullet['task_label']}\nOwned API cache." in seen_payloads[0]["messages"][1]["content"]
+    assert seen_payloads[1]["messages"][0]["content"] == expected_bullet["baseline_system"]
+    assert seen_payloads[1]["messages"][1]["content"] == f"{expected_bullet['task_label']}\nOwned API cache."
+
+    # _eval_contract_hash() must be deterministic when unchanged and move on domain regex updates.
+    before = judge._eval_contract_hash()
+    assert judge._eval_contract_hash() == before
+    monkeypatch.setattr(
+        live_domains,
+        "_INVENTED_METRIC_CLAIM_RE",
+        re.compile(live_domains._INVENTED_METRIC_CLAIM_RE.pattern + r"|\b0\b"),
+    )
+    after = judge._eval_contract_hash()
+    assert after != before
+
+
+def test_interjudge_validates_task_set_sha256_task_ids_and_separates_rubric_stats(
+    tmp_path: Path, monkeypatch
+) -> None:
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    import evals.layer3_interjudge as ij
+
+    judge = _load_judge()
+    catalog_spec = judge.load_task_spec("catalog")
+    selected = ["cold-email-writer", "cover-letter-architect"]
+    cew_task = catalog_spec["skills"]["cold-email-writer"]["tasks"][0]["id"]
+    cla_task = catalog_spec["skills"]["cover-letter-architect"]["tasks"][0]["id"]
+
+    multi_report = {
+        "suite": "catalog",
+        "rubric_fingerprint": judge.suite_rubric_fingerprint(catalog_spec, selected),
+        "scoring_fingerprint": judge.scoring_fingerprint(),
+        "task_set_sha256": judge.task_set_fingerprint(catalog_spec, selected),
+        "results": [
+            {
+                "skill": "cold-email-writer",
+                "archetype": "short_outreach",
+                "tasks": [
+                    {
+                        "id": cew_task,
+                        "candidates": {"0": "Concise note."},
+                        "criteria": {
+                            "truthfulness": {"samples": [10]},
+                            "voice_and_hook": {"samples": [10]},
+                            "constraint_and_impact": {"samples": [10]},
+                        },
+                    }
+                ],
+            },
+            {
+                "skill": "cover-letter-architect",
+                "archetype": "cover_letter",
+                "tasks": [
+                    {
+                        "id": cla_task,
+                        "candidates": {"0": "Cover letter body."},
+                        "criteria": {
+                            "truthfulness": {"samples": [10]},
+                            "pain_point_alignment": {"samples": [10]},
+                            "constraint_and_impact": {"samples": [0]},
+                        },
+                    }
+                ],
+            },
+        ],
+    }
+
+    assert ij.provenance_problem(multi_report, catalog_spec, "m.json") is None
+    assert "task set" in ij.provenance_problem(
+        dict(multi_report, task_set_sha256="deadbeefdeadbeef"), catalog_spec, "m.json"
+    ).lower()
+    no_hash = {k: v for k, v in multi_report.items() if k != "task_set_sha256"}
+    assert "task_set_sha256" in ij.provenance_problem(
+        no_hash, catalog_spec, "m.json", require_task_set_sha256=True
+    )
+    bad_task_id_report = copy.deepcopy(multi_report)
+    bad_task_id_report["results"][0]["tasks"][0]["id"] = "nonexistent-task-id"
+    assert "unknown task id" in ij.provenance_problem(bad_task_id_report, catalog_spec, "m.json").lower()
+
+    # Multi-archetype stats must group constraint_and_impact by archetype rather than pooling mismatched anchors.
+    rpt_path = tmp_path / "multi_ij.json"
+    out_path = tmp_path / "multi_ij_out.json"
+    rpt_path.write_text(json.dumps(multi_report), encoding="utf-8")
+
+    def fake_score(self, criterion, task, candidate, *, archetype=None):
+        return 10
+
+    monkeypatch.setenv("VAELOOM_NO_DOTENV", "1")
+    monkeypatch.setenv("SECOND_JUDGE_API_KEY", "dummy-key")
+    monkeypatch.setattr(ij.SecondJudge, "score", fake_score)
+    monkeypatch.setattr(sys, "argv", [
+        "layer3_interjudge.py",
+        "--report", str(rpt_path),
+        "--json", str(out_path),
+    ])
+    assert ij.main() == 0
+    ij_out = json.loads(out_path.read_text(encoding="utf-8"))
+    per_crit = ij_out["per_criterion_mean_delta"]
+    assert per_crit["cover_letter:constraint_and_impact"] == 10.0
+    assert per_crit["short_outreach:constraint_and_impact"] == 0.0
+    assert ij_out["weakest_criterion"] == "cover_letter:constraint_and_impact"

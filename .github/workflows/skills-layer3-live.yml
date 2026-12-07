@@ -107,15 +107,25 @@ jobs:
           if [ -n "$INPUT_SKILLS" ]; then
             read -r -a SKILL_LIST <<< "$INPUT_SKILLS"
             if [ "${#SKILL_LIST[@]}" -gt 0 ]; then
+              for slug in "${SKILL_LIST[@]}"; do
+                if [[ ! "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+                  echo "::error::Invalid skill slug '$slug'. Must match ^[a-z0-9][a-z0-9-]*$"
+                  exit 1
+                fi
+              done
               ARGS+=(--skills "${SKILL_LIST[@]}")
             fi
           fi
           if [ -n "$INPUT_MIN_SCORE" ]; then
+            if [[ ! "$INPUT_MIN_SCORE" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+              echo "::error::Invalid min_score '$INPUT_MIN_SCORE'."
+              exit 1
+            fi
             ARGS+=(--min-score "$INPUT_MIN_SCORE")
           fi
           python evals/layer3_judge.py "${ARGS[@]}"
-          echo "--- synthetic flag in the report ---"
-          python -c "import json;print('synthetic =', json.load(open('layer3-report.json'))['synthetic'])"
+          echo "--- verify non-synthetic live report ---"
+          python -c "import json,sys; data=json.load(open('layer3-report.json', encoding='utf-8')); syn=data.get('synthetic'); print('synthetic =', syn); sys.exit(0 if syn is False else 1)"
 
       - name: Upload report
         if: always()

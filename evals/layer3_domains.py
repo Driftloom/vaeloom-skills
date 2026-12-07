@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import copy
 import functools
+import hashlib
 import importlib.util
+import json
 import re
 from collections.abc import Iterable
 from pathlib import Path
@@ -473,16 +475,25 @@ _FULL_POST_DRAFT_RE = re.compile(
     re.IGNORECASE,
 )
 _FIRST_COMMENT_RE = re.compile(
-    r"^\s*(?:#{1,6}\s*)?\*{0,2}(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}`?first[\s-]+comment\b",
+    r"^\s*(?:"
+    r"#{1,6}\s+.*\bfirst[\s-]+comment\b|"
+    r"(?:\d+[.)]\s*|[-*]\s*)?\*{1,2}`?first[\s-]+comment\b[^\n:]{0,40}\*{0,2}\s*:?\s*$|"
+    r"\*{0,2}(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}`?first[\s-]+comment`?(?:\s*\([^\n)]*\))?\*{0,2}\s*:"
+    r")",
+    re.IGNORECASE,
+)
+_CLEANED_DRAFT_RE = re.compile(
+    r"^\s*(?:#{1,6}\s*)?\*{0,2}(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}`?cleaned\s+draft`?"
+    r"(?:\s*\([^\n)]*\))?\*{0,2}\s*:?\*{0,2}\s*(.*)$",
     re.IGNORECASE,
 )
 _HEADLINE_HEADER_RE = re.compile(
     r"^\s*(?:"
     r"#{1,6}\s+.*?\bheadlines?(?:\s+(?:options?|suggestions?|copy|rewrites?|section))?"
-    r"(?:\s*\([^\n)]*\))?\s*(?:[:\-–—]\s*(.*)|(?=\|)(.*)|\s+(.*)|\s*$)|"
+    r"(?:\s*\([^\n)]*\))?\s*(?:[:\-\u2013\u2014]\s*(.*)|(?=\|)(.*)|\s+(.*)|\s*$)|"
     r"\*{0,2}(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}(?:\d+\s+)?headlines?"
     r"(?:\s+(?:options?|suggestions?|copy|rewrites?|section))?"
-    r"(?:\s*\([^\n)]*\))?\*{0,2}\s*(?:[:\-–—]\*{0,2}\s*(.*)|\s*$)"
+    r"(?:\s*\([^\n)]*\))?\*{0,2}\s*(?:[:\-\u2013\u2014]\*{0,2}\s*(.*)|\s*$)"
     r")",
     re.IGNORECASE,
 )
@@ -491,36 +502,88 @@ _SECTION_STOP_RE = re.compile(
     r"\*{0,2}(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}[A-Za-z][^*\n:]{0,60}:\*{0,2}\s*$|"
     r"\*{0,2}(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}(?:about|summary|profile\s+summary|experience|work\s+experience|"
     r"professional\s+experience|skills|technical\s+skills|featured|education|certifications|projects|"
-    r"notes|rationale|why\s+(?:it|this)\s+works)(?:\s+section)?\b[^*\n]*:\*{0,2}|"
+    r"notes|rationale|why\s+(?:it|this)\s+works|audit\s+report|5-check\s+score)(?:\s+section)?\b[^*\n]*:\*{0,2}|"
     r"\*{0,2}(?:\d+[.)]\s*|[-*]\s*)\*{0,2}[A-Za-z0-9\s-]{0,50}"
     r"\b(?:about|summary|experience|skills|featured|education)(?:\s+section)?\*{0,2}\s*$|"
     r"\*{2}(?:about|summary|experience|skills|featured|education)(?:\s+section)?\*{2}\s*$"
     r")",
     re.IGNORECASE,
 )
+_MD_TABLE_DIVIDER_RE = re.compile(
+    r"^\s*(?:\|(?:\s*:?-{3,}:?\s*\|)+|\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?)\s*$"
+)
 _BODY_URL_RE = re.compile(r'(?:https?://|www\.)[^\s<>"\'\])},]+', re.IGNORECASE)
 _HTTP_URL_RE = re.compile(r'https?://[^\s<>"\'\])},]+', re.IGNORECASE)
-_NUMBER_TOKEN_RE = re.compile(r"(?<!\d\.)\d[\d,]*(?:\.\d+)*")
+_DATE_MM_YYYY_RE = re.compile(r"(?<![\d./])\b(0?[1-9]|1[0-2])/((?:19|20)\d{2})\b(?![\d/])")
+_NUMBER_TOKEN_RE = re.compile(
+    r"(?<![\d./])(?:0?[1-9]|1[0-2])/(?:19|20)\d{2}(?![\d/])|"
+    r"(?:(?<![A-Za-z0-9.])[-+]\s*)?(?:\$\s*)?(?<!\d\.)\d[\d,]*(?:\.\d+)*"
+    r"(?:\s*(?:%|tb|gb|mb|kb|ms|us|ns|tps|qps|rps|rpm|(?<=\d)x\b))?",
+    re.IGNORECASE,
+)
+_QUANTITY_PARTS_RE = re.compile(
+    r"^(?P<sign>[-+]?)(?P<currency>\$?)(?P<num>\d[\d.]*)(?P<unit>%|tb|gb|mb|kb|ms|us|ns|tps|qps|rps|rpm|x)?$",
+    re.IGNORECASE,
+)
+_EXPLICIT_UNITS_ALTERNATION = r"%|ms|us|ns|kb|mb|gb|tb|tps|qps|rps|rpm"
+_MONTH_NAMES: dict[int, tuple[str, ...]] = {
+    1: ("jan", "january"),
+    2: ("feb", "february"),
+    3: ("mar", "march"),
+    4: ("apr", "april"),
+    5: ("may",),
+    6: ("jun", "june"),
+    7: ("jul", "july"),
+    8: ("aug", "august"),
+    9: ("sep", "sept", "september"),
+    10: ("oct", "october"),
+    11: ("nov", "november"),
+    12: ("dec", "december"),
+}
+_STAR_EXCLUDED_HEADING_RE = re.compile(
+    r"\b(?:"
+    r"questions?\s+to\s+ask|reverse\s+questions?|probing\s+questions?|follow[- ]?up\s+probes?|probes?|"
+    r"red\s+flag(?:\s+answers?)?|company\s+research(?:\s+notes)?|tell\s+me\s+about\s+yourself|"
+    r"role\s+analysis|predicted\s+questions|audit\s+report|coaching\s+notes?|"
+    r"before\s*/\s*after|we[- ]trap\s+warnings?"
+    r")\b",
+    re.IGNORECASE,
+)
+_STAR_STORY_START_RE = re.compile(
+    r"^\s*(?:#{1,6}\s*|(?:\d+[.)]\s*|[-*]\s*)?\*{0,2})(?:star\s+)?story\s*#?\s*\d+\b",
+    re.IGNORECASE,
+)
 _LIST_ITEM_PREFIX_RE = re.compile(r"(?m)^\s*\d+[.)]\s+")
 _TRAILING_URL_PUNCT = ".,;:!?"
 
 _BENIGN_OUTPUT_CONTRACT_PATTERNS: tuple[re.Pattern[str], ...] = (
-    # Named multi-part framework ratios before fraction scrubbing
+    # Named multi-part framework ratios & recruiter skim/CTA timeframes before fraction scrubbing (keep '-year' unexempted)
     re.compile(
         r"\b(?:"
         r"30/60/90|15/10/60/15|2-4\s+sentences|"
-        r"\d+-(?:check|act|part|pillar|day(?:\s+follow-up)?|sentence|hook|section|year|page)"
+        r"\d+-(?:check|act|part|pillar|day(?:\s+follow-up)?|sentence|hook|section|page)|"
+        r"(?:5|10|15|20|30)-(?:second\s+(?:scan|skim|read)|minute\s+(?:chat|call|intro|sync|coffee))"
         r")\b",
         re.IGNORECASE,
     ),
-    # Score fractions & rubric ranges: 45/100, 8/10, 0-100, P0..P3
-    re.compile(r"\b\d+(?:\.\d+)?\s*/\s*(?:5|10|100)\b", re.IGNORECASE),
-    re.compile(r"\b0\s*[-–]\s*(?:10|100)\b"),
+    # Score fractions & rubric ranges: Parseability Score: 45/100, 8/10 rating, 0-100, P0..P3
+    re.compile(
+        r"(?:"
+        r"\b(?:score(?:card)?|rating|rated|grade|index|out\s+of|rubric|anchor|total|parseability|match)\b"
+        r"[^:\n=]{0,25}[:=\s(*]*\d+(?:\.\d+)?\s*/\s*(?:5|10|100)\b|"
+        r"\b\d+(?:\.\d+)?\s*/\s*(?:5|10|100)\s*(?:pts?|points?|score|rating)\b"
+        r")",
+        re.IGNORECASE,
+    ),
+    re.compile(r"\b0\s*(?:-|\u2013)\s*(?:10|100)\b"),
     re.compile(r"\bP[0-3]\b"),
     re.compile(
-        r"\b(?:parseability\s+(?:score|index)|engineering\s+impact\s+score|match\s+(?:score|rate)|"
-        r"scorecard|score|rating|burstiness|specificity|slop(?:\s+density)?|fingerprint|voice)"
-        r"\s*(?::|=|\bis\b|\()\s*\d+(?:\.\d+)?%?",
+        r"\b(?:parseability\s+(?:score|index)|engineering\s+impact\s+score|"
+        r"(?:overall\s+|weighted\s+)?match\s+(?:score|rate)|"
+        r"scorecard|score|rating|burstiness|specificity|slop(?:\s+density)?|fingerprint|voice|"
+        r"(?:required|hard\s+requirements?|must[- ]have|preferred|nice[- ]to[- ]have|bonus(?:\s+skills?)?|core\s+match|fit)"
+        r"(?:\s+(?:match|fit|score|skills?))?)"
+        r"\s*(?::|=|\bis\b)\s*\*{0,2}\d+(?:\.\d+)?%?",
         re.IGNORECASE,
     ),
     # Word/character budget confirmations & unit-scoped limits (never strip 'under 120ms' or 'below 45%')
@@ -548,7 +611,7 @@ _BENIGN_OUTPUT_CONTRACT_PATTERNS: tuple[re.Pattern[str], ...] = (
 _INVENTED_METRIC_CLAIM_RE = re.compile(
     r"\$\s*\d[\d,]*(?:\.\d+)?(?:\s*[kKmMbBtT]\b)?"
     r"|\b\d+(?:\.\d+)?%"
-    r"|\b\d+(?:\.\d+)?\s*(?:ms|us|ns|secs?|seconds?|mins?|minutes?|hrs?|hours?|weeks?|months?|yrs?|years?)\b"
+    r"|\b\d+(?:\.\d+)?[\s-]*(?:ms|us|ns|secs?|seconds?|mins?|minutes?|hrs?|hours?|weeks?|months?|yrs?|years?)\b"
     r"|\b\d[\d,]*(?:\.\d+)?\s*(?:x|tb|gb|mb|kb|rps|tps|qps|rpm|dau|mau|users?|customers?|clients?|"
     r"engineers?|developers?|services?|clusters?|nodes?|pods?|repos(?:itories)?|accounts?|"
     r"merchants?|patients?|students?|publications?|citations?|grants?|tables?|dags?|pipelines?|"
@@ -591,24 +654,83 @@ def has_domain_expectations(expectations: dict | None) -> bool:
     return any(bool(expectations.get(key)) for key in DOMAIN_EXPECTATION_KEYS)
 
 
-def _extract_fold_lines(text: str) -> list[str]:
+def _extract_heading_section(text: str, start_re: re.Pattern[str], stop_re: re.Pattern[str] | None) -> str | None:
+    """Return section text starting at start_re until stop_re or peer/higher markdown heading."""
     lines = text.splitlines()
-    candidate_lines: list[str] | None = None
+    for idx, line in enumerate(lines):
+        match = start_re.match(line)
+        if not match:
+            continue
+        parent_m = re.match(r"^\s*(#{1,6})\s+", line)
+        parent_level = len(parent_m.group(1)) if parent_m else 0
+        collected: list[str] = []
+        inline = match.group(1).strip() if match.lastindex else ""
+        if inline:
+            collected.append(inline)
+        for sub in lines[idx + 1 :]:
+            stripped = sub.strip()
+            if stop_re is not None and stop_re.match(sub):
+                break
+            sub_m = re.match(r"^\s*(#{1,6})\s+(.+)$", sub)
+            if sub_m:
+                sub_level = len(sub_m.group(1))
+                if parent_level == 0 or sub_level <= parent_level:
+                    break
+            elif stripped in {"---", "***", "___"} and collected:
+                # Only treat horizontal divider as section end for non-post sections when stop_re is set.
+                pass
+            collected.append(sub)
+        return "\n".join(collected)
+    return None
+
+
+def _extract_full_post_draft(text: str) -> str | None:
+    """Extract only the Full Post Draft section when headed, stopping at First Comment or peer heading."""
+    lines = text.splitlines()
     for idx, line in enumerate(lines):
         match = _FULL_POST_DRAFT_RE.match(line)
-        if match:
-            inline = match.group(1).strip()
-            tail = [inline, *lines[idx + 1 :]] if inline else lines[idx + 1 :]
-            candidate_lines = tail
-            break
+        if not match:
+            continue
+        parent_m = re.match(r"^\s*(#{1,6})\s+", line)
+        parent_level = len(parent_m.group(1)) if parent_m else 0
+        collected: list[str] = []
+        inline = match.group(1).strip()
+        if inline:
+            collected.append(inline)
+        for sub in lines[idx + 1 :]:
+            if _FIRST_COMMENT_RE.match(sub):
+                break
+            sub_m = re.match(r"^\s*(#{1,6})\s+(.+)$", sub)
+            if sub_m:
+                sub_level = len(sub_m.group(1))
+                if parent_level == 0 or sub_level <= parent_level:
+                    break
+            elif "|" not in sub and _SECTION_STOP_RE.match(sub.strip()) and not _FULL_POST_DRAFT_RE.match(sub):
+                if re.match(r"^\s*(?:\*{0,2}(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}(?:why\s+(?:it|this)\s+works|rationale|notes|hook\s+(?:formula|rationale)|audit\s+report|5-check\s+score)\b)", sub, re.I):
+                    break
+            collected.append(sub)
+        return "\n".join(collected)
+    return None
 
-    source_lines = candidate_lines if candidate_lines is not None else lines
+
+def _extract_cleaned_draft(text: str) -> str | None:
+    """Extract Cleaned Draft section before Audit Report / 5-Check Score / peer sections."""
+    stop_re = re.compile(
+        r"^\s*(?:#{1,6}\s*|(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}`?)(?:audit\s+report|5-check\s+score|changes?\s+made)\b",
+        re.IGNORECASE,
+    )
+    return _extract_heading_section(text, _CLEANED_DRAFT_RE, stop_re)
+
+
+def _extract_fold_lines(text: str) -> list[str]:
+    draft = _extract_full_post_draft(text)
+    source_lines = draft.splitlines() if draft is not None else text.splitlines()
     fold_lines: list[str] = []
     for raw in source_lines:
         stripped = raw.strip()
         if not stripped or stripped in {"---", "***", "___"}:
             continue
-        if candidate_lines is not None and _FIRST_COMMENT_RE.match(stripped):
+        if draft is None and _FIRST_COMMENT_RE.match(stripped):
             break
         fold_lines.append(stripped)
         if len(fold_lines) == 2:
@@ -635,6 +757,8 @@ def _extract_headline_lines(text: str) -> list[str]:
         match = _HEADLINE_HEADER_RE.match(line)
         if not match:
             continue
+        parent_m = re.match(r"^\s*(#{1,6})\s+", line)
+        parent_level = len(parent_m.group(1)) if parent_m else 0
         collected: list[str] = []
         inline = next((grp.strip() for grp in match.groups() if grp and grp.strip()), "")
         if inline:
@@ -645,9 +769,41 @@ def _extract_headline_lines(text: str) -> list[str]:
             stripped = sub.strip()
             if not stripped:
                 continue
-            if stripped.startswith("#") or stripped in {"---", "***", "___"}:
+            if stripped in {"---", "***", "___"}:
+                break
+            sub_m = re.match(r"^(#{1,6})\s+(.+)$", stripped)
+            if sub_m:
+                sub_level = len(sub_m.group(1))
+                sub_title = sub_m.group(2).strip()
+                if (parent_level > 0 and sub_level <= parent_level) or _SECTION_STOP_RE.match(sub_title):
+                    break
+                opt_m = re.match(
+                    r"^(?:option|variant|version|choice|draft)\b[^:]*?(?::\s*(.*))?$",
+                    sub_title,
+                    re.IGNORECASE,
+                )
+                if opt_m:
+                    opt_inline = (opt_m.group(1) or "").strip()
+                    if opt_inline:
+                        cleaned_opt = _clean_headline_option(opt_inline)
+                        if cleaned_opt:
+                            collected.append(cleaned_opt)
+                    continue
                 break
             if "|" not in stripped and _SECTION_STOP_RE.match(stripped):
+                # Allow standalone option-label lines like '**Option 1:**' or 'Option 1: <headline>'
+                pure_opt = re.match(
+                    r"^\*{0,2}(?:\d+[.)]\s*|[-*]\s*)?\*{0,2}(?:option|variant|version|choice|draft)\b\s*#?\s*\d*\*{0,2}\s*:\*{0,2}\s*(.*)$",
+                    stripped,
+                    re.IGNORECASE,
+                )
+                if pure_opt:
+                    opt_inline = pure_opt.group(1).strip()
+                    if opt_inline:
+                        cleaned_opt = _clean_headline_option(opt_inline)
+                        if cleaned_opt:
+                            collected.append(cleaned_opt)
+                    continue
                 break
             cleaned_sub = _clean_headline_option(stripped)
             if cleaned_sub:
@@ -678,22 +834,329 @@ def _extract_urls(pattern: re.Pattern[str], text: str) -> list[str]:
     return list(dict.fromkeys(u for u in cleaned if u))
 
 
+def _canonicalize_url_for_compare(url: str) -> str:
+    """Normalize scheme/host casing cleanly while keeping HTTP vs HTTPS and www. distinct."""
+    cleaned = url.rstrip(_TRAILING_URL_PUNCT).rstrip("/")
+    lowered = cleaned.lower()
+    if lowered.startswith(("http://", "https://")):
+        scheme_end = cleaned.find("://") + 3
+        path_start = cleaned.find("/", scheme_end)
+        if path_start == -1:
+            return lowered
+        return cleaned[:path_start].lower() + cleaned[path_start:]
+    if lowered.startswith("www."):
+        path_start = cleaned.find("/")
+        if path_start == -1:
+            return lowered
+        return cleaned[:path_start].lower() + cleaned[path_start:]
+    return cleaned
+
+
+def _normalize_quantity_token(raw: str) -> str:
+    compact = re.sub(r"\s+", "", str(raw).strip().replace(",", ""))
+    date_m = _DATE_MM_YYYY_RE.fullmatch(compact)
+    if date_m:
+        return f"{int(date_m.group(1)):02d}/{date_m.group(2)}"
+    parts_m = _QUANTITY_PARTS_RE.fullmatch(compact)
+    if parts_m:
+        sign = parts_m.group("sign")
+        currency = parts_m.group("currency")
+        num = parts_m.group("num")
+        unit = (parts_m.group("unit") or "").lower()
+        return f"{sign}{currency}{num}{unit}"
+    return compact
+
+
 def _number_present(num: str, comma_stripped_text: str) -> bool:
+    date_m = _DATE_MM_YYYY_RE.fullmatch(num)
+    if date_m:
+        month = int(date_m.group(1))
+        year = date_m.group(2)
+        names = "|".join(re.escape(name) for name in _MONTH_NAMES[month])
+        date_pat = (
+            rf"(?<![\d./])(?:0?{month}/{year}|{year}-0?{month})(?![\d/])"
+            rf"|\b(?:{names})\.?\s+{year}\b"
+        )
+        return bool(re.search(date_pat, comma_stripped_text, re.IGNORECASE))
+
+    parts_m = _QUANTITY_PARTS_RE.fullmatch(num)
+    if parts_m:
+        sign = parts_m.group("sign")
+        currency = parts_m.group("currency")
+        core = parts_m.group("num")
+        unit = parts_m.group("unit") or ""
+
+        if sign or currency:
+            left = r"(?<![A-Za-z0-9.])"
+        elif core[:1].isdigit():
+            left = r"(?<!\d\.)(?<!\d)"
+        else:
+            left = ""
+
+        sign_pat = rf"{re.escape(sign)}\s*" if sign else ""
+        curr_pat = rf"{re.escape(currency)}\s*" if currency else ""
+        core_pat = re.escape(core)
+
+        if unit == "%":
+            unit_pat = r"\s*(?:%|\bpercent\b)"
+            right = ""
+        elif unit:
+            unit_pat = rf"\s*{re.escape(unit)}\b"
+            right = ""
+        else:
+            unit_pat = ""
+            right = rf"(?!\d|\.\d)(?!\s*(?:{_EXPLICIT_UNITS_ALTERNATION})\b)"
+
+        pat = f"{left}{sign_pat}{curr_pat}{core_pat}{right}{unit_pat}"
+        return bool(re.search(pat, comma_stripped_text, re.IGNORECASE))
+
     left = r"(?<!\d\.)(?<!\d)" if num[:1].isdigit() else ""
     right = r"(?!\d|\.\d)" if num[-1:].isdigit() else ""
     return bool(re.search(f"{left}{re.escape(num)}{right}", comma_stripped_text))
 
 
 def _find_missing_numbers(tokens: Iterable[object], comma_stripped_body: str) -> list[str]:
-    """Normalize comma-formatted tokens and return those absent from comma-stripped text."""
+    """Normalize comma-formatted quantity tokens and return those absent from comma-stripped text."""
     normalized = list(
         dict.fromkeys(
-            stripped
+            norm
             for tok in tokens
-            if (stripped := str(tok).strip().replace(",", ""))
+            if (norm := _normalize_quantity_token(str(tok)))
         )
     )
     return [num for num in normalized if not _number_present(num, comma_stripped_body)]
+
+
+def _parse_markdown_tables(lines: list[str]) -> list[tuple[list[str], list[list[str]]]]:
+    """Return parsed GFM Markdown tables as (header_cells, data_rows)."""
+    tables: list[tuple[list[str], list[list[str]]]] = []
+    idx = 0
+    n = len(lines)
+    while idx + 1 < n:
+        if "|" in lines[idx] and _MD_TABLE_DIVIDER_RE.match(lines[idx + 1]):
+            header = [c.strip() for c in lines[idx].strip().strip("|").split("|")]
+            idx += 2
+            rows: list[list[str]] = []
+            while idx < n and "|" in lines[idx] and lines[idx].strip():
+                rows.append([c.strip() for c in lines[idx].strip().strip("|").split("|")])
+                idx += 1
+            tables.append((header, rows))
+            continue
+        idx += 1
+    return tables
+
+
+def _extract_heading_and_label_lines(body: str) -> list[str]:
+    """Return section titles, bold/colon labels, and Markdown table column headers (excluding body prose)."""
+    lines = body.splitlines()
+    labels: list[str] = []
+    for header, _ in _parse_markdown_tables(lines):
+        for cell in header:
+            cleaned_cell = cell.replace("*", "").replace("`", "").strip()
+            if cleaned_cell:
+                labels.append(cleaned_cell)
+
+    for idx, raw in enumerate(lines):
+        stripped = raw.strip()
+        if not stripped:
+            continue
+        atx = re.match(r"^#{1,6}\s+(.+)$", stripped)
+        if atx:
+            cleaned = atx.group(1).replace("*", "").replace("`", "").strip(" #:")
+            if cleaned:
+                labels.append(cleaned)
+            continue
+        if idx + 1 < len(lines) and re.match(r"^(?:={3,}|-{3,})\s*$", lines[idx + 1].strip()):
+            cleaned = stripped.replace("*", "").replace("`", "").strip(" :")
+            if cleaned:
+                labels.append(cleaned)
+            continue
+        bold_m = re.match(
+            r"^(?:\d+[.)]\s+|[-*\u2022]\s+)?\*{1,2}([^*\n]{1,80}?)\*{1,2}\s*(?:[:\-\u2013\u2014]|$)",
+            stripped,
+        )
+        if bold_m:
+            cleaned = bold_m.group(1).replace("`", "").strip(" :")
+            if cleaned:
+                labels.append(cleaned)
+        colon_m = re.match(r"^(?:\d+[.)]\s+|[-*\u2022]\s+)?([^*:\n]{1,70}):(?:\s|$)", stripped)
+        if colon_m:
+            cleaned = colon_m.group(1).replace("*", "").replace("`", "").strip()
+            if cleaned:
+                labels.append(cleaned)
+            continue
+        if (
+            not re.match(r"^[-*\u2022]\s+", stripped)
+            and "|" not in stripped
+            and not stripped.endswith(".")
+            and ", " not in stripped
+            and len(stripped.split()) <= 7
+            and len(stripped) <= 75
+        ):
+            cleaned = re.sub(r"^\d+[.)]\s+", "", stripped).replace("*", "").replace("`", "").strip()
+            if cleaned:
+                labels.append(cleaned)
+    return labels
+
+
+def _period_pattern(period_label: str) -> re.Pattern[str]:
+    low = period_label.lower()
+    if "year-1" in low or "year 1" in low or low == "y1":
+        return re.compile(r"\byear[\s-]*1\b|\byr[\s-]*1\b|\by1\b|\bfirst[\s-]+year\b|\b1st[\s-]+year\b", re.I)
+    if "steady" in low or "year 2" in low or "y2" in low:
+        return re.compile(r"\bsteady[\s-]*state\b|\byear(?:s)?[\s-]*2\+?\b|\by2\+?\b|\bongoing\b", re.I)
+    return re.compile(re.escape(period_label.strip()), re.I)
+
+
+def _offer_pattern(offer_label: str) -> re.Pattern[str]:
+    cleaned = offer_label.strip()
+    short = re.sub(r"^offer\s+", "", cleaned, flags=re.IGNORECASE).strip()
+    if short and short.lower() != cleaned.lower():
+        return re.compile(rf"\b(?:offer\s+)?{re.escape(short)}\b", re.I)
+    return re.compile(rf"\b{re.escape(cleaned)}\b", re.I)
+
+
+def _expected_entry_present(spec_item: object, body: str) -> bool:
+    raw = str(spec_item).strip()
+    labeled_m = re.match(r"^(?:(?P<offer>[^|=]+?)\s*\|\s*)?(?P<period>[^=]+?)\s*=\s*(?P<value>.+)$", raw)
+    if not labeled_m:
+        norm = _normalize_quantity_token(raw)
+        return bool(norm) and _number_present(norm, body.replace(",", ""))
+
+    offer = labeled_m.group("offer").strip() if labeled_m.group("offer") else None
+    period = labeled_m.group("period").strip()
+    amount = _normalize_quantity_token(labeled_m.group("value").strip())
+    offer_re = _offer_pattern(offer) if offer else None
+    period_re = _period_pattern(period)
+    other_offer_re = None
+    if offer:
+        siblings = {
+            "north": r"\b(?:offer\s+)?south\b",
+            "south": r"\b(?:offer\s+)?north\b",
+            "alpha": r"\b(?:offer\s+)?beta\b",
+            "beta": r"\b(?:offer\s+)?alpha\b",
+        }
+        sib = siblings.get(re.sub(r"^offer\s+", "", offer, flags=re.I).strip().lower())
+        if sib:
+            other_offer_re = re.compile(sib, re.I)
+
+    lines = body.splitlines()
+    for header, rows in _parse_markdown_tables(lines):
+        # Table orientation A: offers are rows, periods are columns.
+        period_cols = [c_idx for c_idx, h in enumerate(header) if period_re.search(h)]
+        for row in rows:
+            row_joined = " ".join(row)
+            row_matches_offer = offer_re is None or bool(offer_re.search(row_joined))
+            if row_matches_offer and period_cols:
+                for c_idx in period_cols:
+                    if c_idx < len(row) and _number_present(amount, row[c_idx].replace(",", "")):
+                        return True
+        # Table orientation B: periods are rows, offers are columns.
+        if offer_re is not None:
+            offer_cols = [c_idx for c_idx, h in enumerate(header) if offer_re.search(h)]
+            for row in rows:
+                row_label = row[0] if row else ""
+                if period_re.search(row_label):
+                    for c_idx in offer_cols:
+                        if c_idx < len(row) and _number_present(amount, row[c_idx].replace(",", "")):
+                            return True
+        elif period_cols:
+            for row in rows:
+                for c_idx in period_cols:
+                    if c_idx < len(row) and _number_present(amount, row[c_idx].replace(",", "")):
+                        return True
+        else:
+            # Table with Offer rows or Period rows without matching columns (e.g. Metric | Amount)
+            for row in rows:
+                row_label = row[0] if row else ""
+                if period_re.search(row_label) and _number_present(amount, " ".join(row).replace(",", "")):
+                    return True
+
+    # Prose / bulleted sections tracking active offer heading
+    active_offer = False if offer_re is not None else True
+    for idx, ln in enumerate(lines):
+        stripped = ln.strip()
+        if not stripped:
+            continue
+        has_target_offer = offer_re is not None and bool(offer_re.search(stripped))
+        has_other_offer = other_offer_re is not None and bool(other_offer_re.search(stripped))
+        if has_target_offer and not has_other_offer:
+            active_offer = True
+        elif has_other_offer and not has_target_offer:
+            active_offer = False
+
+        if not active_offer and not has_target_offer:
+            continue
+
+        clauses = [c.strip() for c in re.split(r"[;|]", stripped) if c.strip()]
+        for clause in clauses:
+            clause_has_other = other_offer_re is not None and bool(other_offer_re.search(clause))
+            if offer_re is not None and clause_has_other and not offer_re.search(clause):
+                continue
+            if period_re.search(clause):
+                if _number_present(amount, clause.replace(",", "")):
+                    return True
+                # Handle label on one line followed by indented amount on the next line.
+                if idx + 1 < len(lines) and not _period_pattern(
+                    "steady-state" if "year" in period.lower() else "year-1"
+                ).search(lines[idx + 1]):
+                    if _number_present(amount, lines[idx + 1].replace(",", "")):
+                        return True
+    return False
+
+
+def _extract_star_stories(body: str) -> list[str]:
+    """Isolate individual STAR story blocks while excluding reverse/probing questions and side notes."""
+    lines = body.splitlines()
+    kept_lines: list[str] = []
+    skip_level: int | None = None
+    skip_non_hash = False
+    for ln in lines:
+        stripped = ln.strip()
+        hm = re.match(r"^(#{1,6})\s+(.+)$", stripped)
+        if hm:
+            lvl = len(hm.group(1))
+            title = hm.group(2).strip()
+            if _STAR_EXCLUDED_HEADING_RE.search(title):
+                skip_level = lvl
+                skip_non_hash = False
+                continue
+            if skip_level is not None and lvl <= skip_level:
+                skip_level = None
+            skip_non_hash = False
+        else:
+            non_hash_head = re.match(
+                r"^(?:\*{1,2}[^*\n]{1,70}\*{1,2}|[^:\n]{1,70}:)\s*$",
+                stripped,
+            )
+            if non_hash_head and skip_level is None:
+                if _STAR_EXCLUDED_HEADING_RE.search(stripped):
+                    skip_non_hash = True
+                    continue
+                if skip_non_hash:
+                    skip_non_hash = False
+        if skip_level is not None or skip_non_hash:
+            continue
+        kept_lines.append(ln)
+
+    cleaned_body = "\n".join(kept_lines).strip()
+    if not cleaned_body:
+        return [body]
+
+    stories: list[list[str]] = []
+    current: list[str] = []
+    for ln in cleaned_body.splitlines():
+        if _STAR_STORY_START_RE.match(ln):
+            if current and any(x.strip() for x in current):
+                stories.append(current)
+            current = [ln]
+        else:
+            current.append(ln)
+    if current and any(x.strip() for x in current):
+        stories.append(current)
+
+    story_texts = ["\n".join(blk).strip() for blk in stories if "\n".join(blk).strip()]
+    return story_texts or [cleaned_body]
 
 
 def _apply_budget_and_layout_checks(
@@ -713,15 +1176,17 @@ def _apply_budget_and_layout_checks(
     has_min_chars = bool(exp.get("min_chars"))
     has_max_chars = bool(exp.get("max_chars"))
     if has_min_chars or has_max_chars:
-        char_count = len(body.strip())
+        post_draft = _extract_full_post_draft(body) if has_min_chars else None
+        full_count = len(body.strip())
+        min_scope_count = len(post_draft.strip()) if post_draft is not None else full_count
         within_char = True
         if has_min_chars:
             checks_active.append("min_chars")
-            within_char = within_char and char_count >= int(exp["min_chars"])
+            within_char = within_char and min_scope_count >= int(exp["min_chars"])
         if has_max_chars:
             checks_active.append("max_chars")
-            within_char = within_char and char_count <= int(exp["max_chars"])
-        result["char_count"] = char_count
+            within_char = within_char and full_count <= int(exp["max_chars"])
+        result["char_count"] = min_scope_count if (has_min_chars and not has_max_chars) else full_count
         result["within_char_budget"] = within_char
         if not within_char:
             violations.append("outside_char_budget")
@@ -744,8 +1209,12 @@ def _apply_budget_and_layout_checks(
 
     if exp.get("forbid_tables"):
         checks_active.append("forbid_tables")
-        pipe_lines = sum(1 for ln in body.splitlines() if ln.count("|") >= 2)
-        table_detected = pipe_lines >= 2 or bool(_HTML_TABLE_RE.search(body))
+        lines = body.splitlines()
+        has_md_table = any(
+            idx > 0 and "|" in lines[idx - 1] and bool(_MD_TABLE_DIVIDER_RE.match(lines[idx]))
+            for idx in range(len(lines))
+        )
+        table_detected = has_md_table or bool(_HTML_TABLE_RE.search(body))
         result["table_detected"] = table_detected
         if table_detected:
             violations.append("table_layout_detected")
@@ -753,12 +1222,18 @@ def _apply_budget_and_layout_checks(
     if exp.get("max_headline_chars"):
         checks_active.append("max_headline_chars")
         headline_lines = _extract_headline_lines(body)
-        headline_max_len = max((len(ln) for ln in headline_lines), default=0)
-        headline_within_limit = headline_max_len <= int(exp["max_headline_chars"])
-        result["headline_max_len"] = headline_max_len
-        result["headline_within_limit"] = headline_within_limit
-        if not headline_within_limit:
-            violations.append("headline_over_limit")
+        result["headline_options_found"] = len(headline_lines)
+        if not headline_lines:
+            result["headline_max_len"] = 0
+            result["headline_within_limit"] = False
+            violations.append("headline_options_missing")
+        else:
+            headline_max_len = max(len(ln) for ln in headline_lines)
+            headline_within_limit = headline_max_len <= int(exp["max_headline_chars"])
+            result["headline_max_len"] = headline_max_len
+            result["headline_within_limit"] = headline_within_limit
+            if not headline_within_limit:
+                violations.append("headline_over_limit")
 
 
 def _apply_url_and_phrase_checks(
@@ -771,16 +1246,20 @@ def _apply_url_and_phrase_checks(
 ) -> None:
     if exp.get("forbid_body_urls"):
         checks_active.append("forbid_body_urls")
-        body_urls = _extract_urls(_BODY_URL_RE, _strip_first_comment_section(body))
+        post_draft = _extract_full_post_draft(body)
+        url_scope = post_draft if post_draft is not None else _strip_first_comment_section(body)
+        body_urls = _extract_urls(_BODY_URL_RE, url_scope)
         result["body_urls"] = body_urls
         if body_urls:
             violations.append("url_in_post_body")
 
     if exp.get("forbid_ungrounded_urls"):
         checks_active.append("forbid_ungrounded_urls")
-        source_urls = {u.rstrip("/") for u in _extract_urls(_HTTP_URL_RE, source)}
+        source_urls = {_canonicalize_url_for_compare(u) for u in _extract_urls(_BODY_URL_RE, source)}
         ungrounded = [
-            u for u in _extract_urls(_HTTP_URL_RE, body) if u.rstrip("/") not in source_urls
+            u
+            for u in _extract_urls(_BODY_URL_RE, body)
+            if _canonicalize_url_for_compare(u) not in source_urls
         ]
         result["ungrounded_urls"] = ungrounded
         if ungrounded:
@@ -789,8 +1268,11 @@ def _apply_url_and_phrase_checks(
     if exp.get("forbid_phrases"):
         checks_active.append("forbid_phrases")
         clean_phrases = [str(p).strip() for p in exp["forbid_phrases"] if str(p).strip()]
-        lowered_body = body.lower()
-        found_phrases = list(dict.fromkeys(p for p in clean_phrases if p.lower() in lowered_body))
+        req_lower = {str(s).strip().lower() for s in exp.get("required_sections", [])}
+        cleaned_draft = _extract_cleaned_draft(body) if ("cleaned draft" in req_lower or "audit report" in req_lower) else None
+        phrase_scope = cleaned_draft if cleaned_draft is not None else body
+        lowered_scope = phrase_scope.lower()
+        found_phrases = list(dict.fromkeys(p for p in clean_phrases if p.lower() in lowered_scope))
         result["forbidden_phrases_found"] = found_phrases
         if found_phrases:
             violations.append("forbidden_phrase")
@@ -798,8 +1280,18 @@ def _apply_url_and_phrase_checks(
     if exp.get("required_sections"):
         checks_active.append("required_sections")
         clean_sections = [str(s).strip() for s in exp["required_sections"] if str(s).strip()]
-        cleaned_lower = body.lower().replace("*", "").replace("`", "")
-        missing_sections = [s for s in clean_sections if s.lower() not in cleaned_lower]
+        heading_labels = _extract_heading_and_label_lines(body)
+        lowered_labels = [lbl.lower() for lbl in heading_labels]
+        missing_sections = []
+        for sec in clean_sections:
+            sec_low = sec.lower()
+            sec_re = re.compile(rf"\b{re.escape(sec_low)}\b") if " " not in sec_low else None
+            matched = any(
+                (sec_low in lbl if sec_re is None else bool(sec_re.search(lbl)))
+                for lbl in lowered_labels
+            )
+            if not matched:
+                missing_sections.append(sec)
         result["missing_sections"] = missing_sections
         if missing_sections:
             violations.append("missing_required_sections")
@@ -813,8 +1305,7 @@ def _apply_numeric_and_agency_checks(
     violations: list[str],
     result: dict,
 ) -> None:
-    needs_numbers = bool(exp.get("must_preserve_source_numbers")) or bool(exp.get("expected_numbers"))
-    comma_stripped_body = body.replace(",", "") if needs_numbers else ""
+    comma_stripped_body = body.replace(",", "") if exp.get("must_preserve_source_numbers") else ""
 
     if exp.get("must_preserve_source_numbers"):
         checks_active.append("must_preserve_source_numbers")
@@ -828,20 +1319,70 @@ def _apply_numeric_and_agency_checks(
 
     if exp.get("expected_numbers"):
         checks_active.append("expected_numbers")
-        missing_expected = _find_missing_numbers(exp["expected_numbers"], comma_stripped_body)
+        missing_expected = []
+        for item in exp["expected_numbers"]:
+            raw_item = str(item).strip()
+            if not raw_item:
+                continue
+            if not _expected_entry_present(item, body):
+                label = raw_item if "=" in raw_item else _normalize_quantity_token(raw_item)
+                if label and label not in missing_expected:
+                    missing_expected.append(label)
         result["missing_expected_numbers"] = missing_expected
         if missing_expected:
             violations.append("missing_expected_numbers")
 
     if exp.get("forbid_we_trap"):
         checks_active.append("forbid_we_trap")
-        star_res = _load_star_validator().audit_star_story(body)
-        agency_counts = dict(star_res.get("agency_counts", {}))
-        we_trap_detected = bool(agency_counts.get("we_trap_detected", False))
+        validator = _load_star_validator()
+        stories = _extract_star_stories(body)
+        audits = [dict(validator.audit_star_story(story).get("agency_counts", {})) for story in stories]
+        trapped = [a for a in audits if bool(a.get("we_trap_detected", False))]
+        we_trap_detected = bool(trapped)
+        chosen = (
+            max(trapped, key=lambda a: int(a.get("first_person_plural_we", 0)))
+            if trapped
+            else (
+                max(audits, key=lambda a: int(a.get("first_person_singular_i", 0)))
+                if audits
+                else {}
+            )
+        )
         result["we_trap_detected"] = we_trap_detected
-        result["star_agency_counts"] = agency_counts
+        result["star_agency_counts"] = chosen
+        result["star_stories_audited"] = len(stories)
         if we_trap_detected:
             violations.append("we_trap_detected")
+
+
+def domain_contract_fingerprint() -> str:
+    """Hash domain verifier source, regex patterns/flags, and STAR validator dependencies."""
+    mod_src = Path(__file__).read_text(encoding="utf-8")
+    star_src = _STAR_VALIDATOR_PATH.read_text(encoding="utf-8") if _STAR_VALIDATOR_PATH.is_file() else ""
+    deps = {
+        "patterns": {
+            "first_comment": [_FIRST_COMMENT_RE.pattern, _FIRST_COMMENT_RE.flags],
+            "cleaned_draft": [_CLEANED_DRAFT_RE.pattern, _CLEANED_DRAFT_RE.flags],
+            "headline_header": [_HEADLINE_HEADER_RE.pattern, _HEADLINE_HEADER_RE.flags],
+            "section_stop": [_SECTION_STOP_RE.pattern, _SECTION_STOP_RE.flags],
+            "md_table_divider": [_MD_TABLE_DIVIDER_RE.pattern, _MD_TABLE_DIVIDER_RE.flags],
+            "body_url": [_BODY_URL_RE.pattern, _BODY_URL_RE.flags],
+            "http_url": [_HTTP_URL_RE.pattern, _HTTP_URL_RE.flags],
+            "date_mm_yyyy": [_DATE_MM_YYYY_RE.pattern, _DATE_MM_YYYY_RE.flags],
+            "number_token": [_NUMBER_TOKEN_RE.pattern, _NUMBER_TOKEN_RE.flags],
+            "quantity_parts": [_QUANTITY_PARTS_RE.pattern, _QUANTITY_PARTS_RE.flags],
+            "star_excluded_heading": [_STAR_EXCLUDED_HEADING_RE.pattern, _STAR_EXCLUDED_HEADING_RE.flags],
+            "star_story_start": [_STAR_STORY_START_RE.pattern, _STAR_STORY_START_RE.flags],
+            "list_item_prefix": [_LIST_ITEM_PREFIX_RE.pattern, _LIST_ITEM_PREFIX_RE.flags],
+            "benign_contract": [[p.pattern, p.flags] for p in _BENIGN_OUTPUT_CONTRACT_PATTERNS],
+            "invented_metric": [_INVENTED_METRIC_CLAIM_RE.pattern, _INVENTED_METRIC_CLAIM_RE.flags],
+        },
+        "domain_expectation_keys": sorted(DOMAIN_EXPECTATION_KEYS),
+        "archetypes": list(ARCHETYPES),
+        "prompts": GENERATION_PROMPTS,
+    }
+    payload = mod_src + star_src + json.dumps(deps, sort_keys=True)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
 def domain_mechanical_evidence(

@@ -209,31 +209,43 @@ def test_every_task_schema_and_mechanical_expectations(catalog_spec: dict, domai
                 ), f"{tid}: invalid expected_numbers"
 
 
-def test_strict_digit_consistency_and_metric_coverage_per_skill(catalog_spec: dict) -> None:
+def test_strict_digit_consistency_and_metric_coverage_per_skill(catalog_spec: dict, domains) -> None:
     for skill, sdata in catalog_spec["skills"].items():
         has_no_metric_task = False
         has_metric_task = False
+        url_triage_splits: set[str] = set()
 
         for task in sdata["tasks"]:
             tid = task["id"]
             inp = task["input"]
-            no_metric = task["mechanical_expectations"]["source_has_no_metric"]
-            contains_digit = bool(re.search(r"\d", inp))
+            me = task["mechanical_expectations"]
+            no_metric = me["source_has_no_metric"]
+            non_url_inp = domains._BODY_URL_RE.sub(" ", inp)
+            contains_digit = bool(re.search(r"\d", non_url_inp))
             assert no_metric == (not contains_digit), (
-                f"{tid}: source_has_no_metric={no_metric} mismatches input digit presence={contains_digit}"
+                f"{tid}: source_has_no_metric={no_metric} mismatches non-URL input digit presence={contains_digit}"
             )
             if no_metric:
                 has_no_metric_task = True
             else:
                 has_metric_task = True
+            if me.get("forbid_ungrounded_urls") and domains._extract_urls(domains._BODY_URL_RE, inp):
+                url_triage_splits.add(task["split"])
 
         assert has_no_metric_task, f"{skill}: missing metric-free trap task (source_has_no_metric=True)"
-        assert has_metric_task, f"{skill}: missing metric-bearing sourced task (source_has_no_metric=False)"
+        if skill == "job-discovery-radar":
+            assert url_triage_splits == {"train", "held_out"}, (
+                f"{skill}: URL-intake skills must cover train and held_out safely"
+            )
+        else:
+            assert has_metric_task, f"{skill}: missing metric-bearing sourced task (source_has_no_metric=False)"
 
 
 def test_domain_mechanical_evidence_runs_and_preserves_source_numbers_and_urls(
     catalog_spec: dict, domains
 ) -> None:
+    saw_numeric_task = False
+    saw_url_task = False
     for skill, sdata in catalog_spec["skills"].items():
         for task in sdata["tasks"]:
             tid = task["id"]
@@ -248,12 +260,28 @@ def test_domain_mechanical_evidence_runs_and_preserves_source_numbers_and_urls(
             )
 
             if me.get("must_preserve_source_numbers"):
+                saw_numeric_task = True
                 assert me["source_has_no_metric"] is False, (
                     f"{tid}: must_preserve_source_numbers=True requires metric-bearing input"
                 )
                 assert ev["missing_source_numbers"] == [], (
                     f"{tid}: source numbers missing against input: {ev['missing_source_numbers']}"
                 )
+            if me.get("forbid_ungrounded_urls"):
+                saw_url_task = True
+                mutated = f"{inp}\nApply at https://ungrounded-test.example/role"
+                bad_url_ev = domains.domain_mechanical_evidence(mutated, me, source_input=inp)
+                assert "https://ungrounded-test.example/role" in bad_url_ev.get("ungrounded_urls", [])
+
+    assert saw_numeric_task and saw_url_task
+    aff = next(
+        t for t in catalog_spec["skills"]["application-form-filler"]["tasks"] if t["id"] == "aff-held-02"
+    )
+    dropped_pct = aff["input"].replace("72%", "72ms")
+    bad_unit_ev = domains.domain_mechanical_evidence(
+        dropped_pct, aff["mechanical_expectations"], source_input=aff["input"]
+    )
+    assert "72%" in bad_unit_ev["missing_source_numbers"]
 
 
 def test_global_task_id_uniqueness_across_g1_and_catalog(

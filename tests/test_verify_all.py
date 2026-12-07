@@ -86,3 +86,9 @@ def test_live_workflow_exposes_suite_and_skills_inputs() -> None:
     assert inputs["suite"]["options"] == ["bullet", "catalog", "all"]
     assert inputs["suite"]["default"] == "bullet"
     assert "skills" in inputs
+    live_step = next(
+        s for s in live["jobs"]["judge"]["steps"] if s.get("name") == "Live judging"
+    )
+    run_script = live_step["run"]
+    assert "^[a-z0-9][a-z0-9-]*$" in run_script
+    assert "syn is False" in run_script
