@@ -518,15 +518,18 @@ _BENIGN_OUTPUT_CONTRACT_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\b0\s*[-–]\s*(?:10|100)\b"),
     re.compile(r"\bP[0-3]\b"),
     re.compile(
-        r"\b(?:score(?:card)?|parseability|rating|match|burstiness|specificity|"
-        r"slop(?:\s+density)?|fingerprint|voice|index|engineering\s+impact)\s*"
-        r"(?:is|:|=|-|\()?[^\n\d]{0,18}\d+(?:\.\d+)?%?",
+        r"\b(?:parseability\s+(?:score|index)|engineering\s+impact\s+score|match\s+(?:score|rate)|"
+        r"scorecard|score|rating|burstiness|specificity|slop(?:\s+density)?|fingerprint|voice)"
+        r"\s*(?::|=|\bis\b|\()\s*\d+(?:\.\d+)?%?",
         re.IGNORECASE,
     ),
-    # Word/character budget confirmations & limits
+    # Word/character budget confirmations & unit-scoped limits (never strip 'under 120ms' or 'below 45%')
     re.compile(
-        r"(?:\b(?:word\s+count|char(?:acter)?\s+count|length|limit|budget|max|under|below)|<=|<)"
-        r"\s*[:=]?\s*\d+\s*(?:words?|chars?|characters?)?",
+        r"\b(?:word|char(?:acter)?)\s+count\s*(?::|=|\bis\b)?\s*\d+(?:\s*(?:words?|chars?|characters?))?\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"(?:\b(?:length|limit|budget|max|under|below)|<=|<)\s*[:=]?\s*\d+\s*(?:words?|chars?|characters?)\b",
         re.IGNORECASE,
     ),
     re.compile(

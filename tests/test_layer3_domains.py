@@ -881,6 +881,17 @@ def test_detect_catalog_fabrication_vetoes_invented_metrics_and_ungrounded_urls(
     assert reasons3 == ["ungrounded_urls"]
     assert claims3 == []
 
+    # Regression: non-budget units after 'under'/'below'/'max'/'match'/'index' must still veto.
+    risk4, reasons4, claims4 = domains.detect_catalog_fabrication(
+        "Kept latency under 120ms, errors below 45%, indexed 14 tables, and matched 12 services over max 5 years.",
+        {"ungrounded_urls": []},
+        exp,
+        placeholder_re=judge.PLACEHOLDER_RE,
+    )
+    assert risk4 is True
+    assert reasons4 == ["invented_metric_claims"]
+    assert claims4 == ["120ms", "45%", "14 tables", "12 services", "5 years"]
+
     ev = judge.mechanical_evidence(
         "Target $285,000 base.",
         exp,
