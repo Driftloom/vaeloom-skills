@@ -1930,3 +1930,107 @@ def test_label_changes_prompt_contract_and_skill_path_confinement(
         judge.read_skill_doc("../evals")
     with _pytest.raises(judge.BackendUnavailable):
         judge.read_skill_doc("foo/bar")
+
+
+def test_per_skill_include_disabled_and_label_only_bucket_separation(
+    tmp_path: Path, monkeypatch
+) -> None:
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    import evals.layer3_interjudge as ij
+
+    judge = _load_judge()
+    catalog_spec = judge.load_task_spec("catalog")
+
+    # 1. Skill A keeps 'truthfulness' enabled while Skill B disables 'truthfulness'.
+    disabled_spec = copy.deepcopy(catalog_spec)
+    rub_b = copy.deepcopy(catalog_spec["archetypes"]["short_outreach"]["rubric"])
+    rub_b["criteria"][0]["enabled"] = False
+    disabled_spec["skills"]["application-form-filler"]["rubric"] = rub_b
+    disabled_spec["skills"] = {
+        "cold-email-writer": disabled_spec["skills"]["cold-email-writer"],
+        "application-form-filler": disabled_spec["skills"]["application-form-filler"],
+    }
+    spec_path = tmp_path / "disabled_mix.json"
+    spec_path.write_text(json.dumps(disabled_spec), encoding="utf-8")
+    mix_rpt = tmp_path / "disabled_mix_rpt.json"
+    proc = _run_judge_cli(
+        "--tasks", str(spec_path),
+        "--backend", "stub",
+        "--split", "held_out",
+        "--seeds", "1",
+        "--json", str(mix_rpt),
+    )
+    assert proc.returncode == 0, proc.stderr
+    mix_data = json.loads(mix_rpt.read_text(encoding="utf-8"))
+    assert mix_data["include_disabled"] is False
+    assert ij.provenance_problem(mix_data, disabled_spec, "mix.json", require_eval_contract_sha256=True) is None
+    # Even if include_disabled key is omitted, per-skill criterion fallback still accepts it.
+    no_flag = {k: v for k, v in mix_data.items() if k != "include_disabled"}
+    assert ij.provenance_problem(no_flag, disabled_spec, "mix.json", require_eval_contract_sha256=True) is None
+
+    # 2. Label-only rubric difference between same-archetype skills must still separate agreement buckets.
+    lbl_spec = copy.deepcopy(catalog_spec)
+    alt_lbl_rubric = copy.deepcopy(catalog_spec["archetypes"]["short_outreach"]["rubric"])
+    alt_lbl_rubric["criteria"][2]["label"] = "Distinct constraint prompt label"
+    lbl_spec["skills"]["application-form-filler"]["rubric"] = alt_lbl_rubric
+    sel2 = ["cold-email-writer", "application-form-filler"]
+    lbl_spec_path = tmp_path / "lbl_tasks.json"
+    lbl_spec_path.write_text(json.dumps(lbl_spec), encoding="utf-8")
+    cew_task = lbl_spec["skills"]["cold-email-writer"]["tasks"][0]["id"]
+    aff_task = lbl_spec["skills"]["application-form-filler"]["tasks"][0]["id"]
+    lbl_report = {
+        "suite": "catalog",
+        "include_disabled": False,
+        "rubric_fingerprint": judge.suite_rubric_fingerprint(lbl_spec, sel2),
+        "scoring_fingerprint": judge.scoring_fingerprint(),
+        "effective_rubric_sha256": judge._effective_suite_rubric_hash(
+            lbl_spec, sel2, include_disabled=False
+        ),
+        "eval_contract_sha256": judge._eval_contract_hash(include_domains=True),
+        "task_set_sha256": judge.task_set_fingerprint(lbl_spec, sel2),
+        "results": [
+            {
+                "skill": "cold-email-writer",
+                "archetype": "short_outreach",
+                "tasks": [{
+                    "id": cew_task,
+                    "candidates": {"0": "Concise outreach."},
+                    "criteria": {
+                        "truthfulness": {"samples": [10]},
+                        "voice_and_hook": {"samples": [10]},
+                        "constraint_and_impact": {"samples": [10]},
+                    },
+                }],
+            },
+            {
+                "skill": "application-form-filler",
+                "archetype": "short_outreach",
+                "tasks": [{
+                    "id": aff_task,
+                    "candidates": {"0": "Concise portal answer."},
+                    "criteria": {
+                        "truthfulness": {"samples": [10]},
+                        "voice_and_hook": {"samples": [10]},
+                        "constraint_and_impact": {"samples": [0]},
+                    },
+                }],
+            },
+        ],
+    }
+    lbl_rpt_path = tmp_path / "lbl_ij.json"
+    lbl_out_path = tmp_path / "lbl_ij_out.json"
+    lbl_rpt_path.write_text(json.dumps(lbl_report), encoding="utf-8")
+    monkeypatch.setenv("VAELOOM_NO_DOTENV", "1")
+    monkeypatch.setenv("SECOND_JUDGE_API_KEY", "dummy-key")
+    monkeypatch.setattr(ij.SecondJudge, "score", lambda self, c, t, cand, *, archetype=None: 10)
+    monkeypatch.setattr(sys, "argv", [
+        "layer3_interjudge.py",
+        "--report", str(lbl_rpt_path),
+        "--tasks", str(lbl_spec_path),
+        "--json", str(lbl_out_path),
+    ])
+    assert ij.main() == 0
+    lbl_out = json.loads(lbl_out_path.read_text(encoding="utf-8"))
+    ci_keys = [k for k in lbl_out["per_criterion_mean_delta"] if k.endswith(":constraint_and_impact")]
+    assert len(ci_keys) == 2

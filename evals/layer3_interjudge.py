@@ -39,6 +39,7 @@ if str(ROOT / "evals") not in sys.path:
     sys.path.insert(0, str(ROOT / "evals"))
 from evals.env_config import configure_utf8_stdio, resolve_env  # noqa: E402
 from evals.layer3_judge import (  # noqa: E402
+    _effective_rubric_hash,
     _extract_json_dict,
     apply_placeholder_cap,
     build_prompt,
@@ -46,7 +47,6 @@ from evals.layer3_judge import (  # noqa: E402
     load_task_spec,
     mechanical_evidence,
     resolve_skill_rubric,
-    rubric_fingerprint,
     suite_rubric_fingerprint,
     task_set_fingerprint,
 )
@@ -355,13 +355,32 @@ def provenance_problem(
         )
         if enforce_eff_rubric:
             recorded_eff_rubric = report.get("effective_rubric_sha256")
-            disabled_keys = {
-                c["key"]
-                for s in skills_in_spec
-                for c in resolve_skill_rubric(rubric_or_spec["skills"][s], rubric_or_spec)["criteria"]
-                if not c.get("enabled", True)
-            }
-            include_disabled = bool(set(report.get("included_criteria", [])) & disabled_keys)
+            if isinstance(report.get("include_disabled"), bool):
+                include_disabled = report["include_disabled"]
+            else:
+                include_disabled = False
+                for r in report.get("results", []):
+                    if not isinstance(r, dict):
+                        continue
+                    r_skill = r.get("skill")
+                    if r_skill not in rubric_or_spec["skills"]:
+                        continue
+                    skill_disabled_keys = {
+                        c["key"]
+                        for c in resolve_skill_rubric(
+                            rubric_or_spec["skills"][r_skill], rubric_or_spec
+                        )["criteria"]
+                        if not c.get("enabled", True)
+                    }
+                    if not skill_disabled_keys:
+                        continue
+                    skill_recorded_keys = set(r.get("included_criteria", []))
+                    for t in r.get("tasks", []):
+                        if isinstance(t, dict) and isinstance(t.get("criteria"), dict):
+                            skill_recorded_keys.update(t["criteria"].keys())
+                    if skill_recorded_keys & skill_disabled_keys:
+                        include_disabled = True
+                        break
             current_eff_rubric = _effective_suite_rubric_hash(
                 rubric_or_spec,
                 skills_in_spec,
@@ -462,7 +481,7 @@ def main() -> int:
     for result in report.get("results", []):
         skill_data = spec["skills"][result["skill"]]
         rubric = resolve_skill_rubric(skill_data, spec)
-        rubric_fp = rubric_fingerprint(rubric)
+        rubric_fp = _effective_rubric_hash(rubric, include_disabled=False)
         active = [c for c in rubric["criteria"] if c.get("enabled", True) and c["weight"] > 0]
         arch = skill_data.get("archetype") or result.get("archetype") or "bullet"
         meta = {t["id"]: t for t in skill_data["tasks"]}
