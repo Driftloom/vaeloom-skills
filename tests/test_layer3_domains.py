@@ -1706,3 +1706,126 @@ def test_round2_domain_and_cli_regressions(domains) -> None:
         {"required_sections": ["Summary"]},
     )
     assert non_star_short["missing_sections"] == ["Summary"]
+
+
+def test_round3_url_quota_target_bonus_provenance_and_duplicate_ids(
+    domains, tmp_path: Path, monkeypatch
+) -> None:
+    import os
+    import subprocess
+
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    import evals.layer3_interjudge as ij
+
+    judge = _load_judge()
+
+    # 1. Quota regex must not consume intervening salary/achievement claims before 20 req/hr.
+    radar_exp = {"must_not_fabricate": True, "source_has_no_metric": True, "forbid_ungrounded_urls": True}
+    bad_mix, _, mix_claims = domains.detect_catalog_fabrication(
+        "Maximum salary $195,000; 20 requests/hour per workspace.",
+        {"ungrounded_urls": []},
+        radar_exp,
+        placeholder_re=judge.PLACEHOLDER_RE,
+    )
+    assert bad_mix is True and "$195,000" in mix_claims
+
+    # 2. Malformed bracketed IPv6-like URLs must flag ungrounded_urls rather than raising ValueError.
+    for bad_url in ("https://[broken/jobs", "www.[broken/jobs"):
+        ev = domains.domain_mechanical_evidence(
+            f"Apply at {bad_url}",
+            {"forbid_ungrounded_urls": True},
+            source_input="Apply at https://careers.example.com/jobs",
+        )
+        assert ev["ungrounded_urls"] == [bad_url]
+        assert "ungrounded_urls" in ev["violations"]
+
+    # 3. 'Target Bonus: 15%' inside Current Offer must NOT drop active Current Offer scope.
+    snp_exp = {"expected_numbers": ["Current | Year-1 = 336500", "Current | Steady-State = 311500"]}
+    current_with_bonus = domains.domain_mechanical_evidence(
+        "### Current Offer\n"
+        "- Base Salary: $210,000\n"
+        "- Target Bonus: 15%\n"
+        "- Year-1 TC: $336,500\n"
+        "- Steady-State TC: $311,500\n\n"
+        "### Target\n"
+        "- Year-1 TC: $365,000\n",
+        snp_exp,
+    )
+    assert current_with_bonus["missing_expected_numbers"] == []
+
+    # 4. Recorded task_set_sha256 on a default bullet report must fail when tasks drift.
+    bullet_spec = judge.load_task_spec("bullet")
+    modified_spec = copy.deepcopy(bullet_spec)
+    modified_spec["skills"]["resume-bullet-writer"]["tasks"][0]["input"] += " EXTRA DRIFT"
+    bullet_rpt = tmp_path / "bullet_rpt.json"
+    bullet_out = _run_judge_cli(
+        "--suite", "bullet",
+        "--backend", "stub",
+        "--skills", "resume-bullet-writer",
+        "--split", "held_out",
+        "--seeds", "1",
+        "--json", str(bullet_rpt),
+    )
+    assert bullet_out.returncode == 0, bullet_out.stderr
+    bullet_data = json.loads(bullet_rpt.read_text(encoding="utf-8"))
+    err = ij.provenance_problem(bullet_data, modified_spec, "bullet_rpt.json")
+    assert err is not None and "task set" in err.lower()
+
+    # 5. Bullet report generated with explicit --tasks uses include_domains=True on both sides.
+    explicit_rpt = tmp_path / "explicit_bullet.json"
+    explicit_tasks = REPO_ROOT / "evals" / "layer3_tasks.json"
+    exp_proc = _run_judge_cli(
+        "--tasks", str(explicit_tasks),
+        "--backend", "stub",
+        "--skills", "resume-bullet-writer",
+        "--split", "held_out",
+        "--seeds", "1",
+        "--json", str(explicit_rpt),
+    )
+    assert exp_proc.returncode == 0, exp_proc.stderr
+    exp_data = json.loads(explicit_rpt.read_text(encoding="utf-8"))
+    assert "eval_contract_sha256" in exp_data
+    out_ij = tmp_path / "explicit_ij.json"
+    monkeypatch.setenv("VAELOOM_NO_DOTENV", "1")
+    monkeypatch.setenv("SECOND_JUDGE_API_KEY", "dummy-key")
+    monkeypatch.setattr(ij.SecondJudge, "score", lambda self, c, t, cand, *, archetype=None: 10)
+    monkeypatch.setattr(sys, "argv", [
+        "layer3_interjudge.py",
+        "--report", str(explicit_rpt),
+        "--tasks", str(explicit_tasks),
+        "--json", str(out_ij),
+    ])
+    assert ij.main() == 0
+
+    # 6. Duplicate task IDs within one skill must be rejected by both judge and interjudge.
+    dup_spec = copy.deepcopy(bullet_spec)
+    t0 = copy.deepcopy(dup_spec["skills"]["resume-bullet-writer"]["tasks"][0])
+    dup_spec["skills"]["resume-bullet-writer"]["tasks"].append(t0)
+    dup_path = tmp_path / "dup_tasks.json"
+    dup_path.write_text(json.dumps(dup_spec), encoding="utf-8")
+    dup_judge = _run_judge_cli("--tasks", str(dup_path), "--backend", "stub", "--skills", "resume-bullet-writer")
+    assert dup_judge.returncode == 2
+    assert "duplicate task id" in dup_judge.stderr.lower()
+
+    env = {
+        k: v for k, v in os.environ.items()
+        if not k.startswith(("SECOND_JUDGE_", "LLM_", "OPENAI_COMPATIBLE_"))
+    }
+    env["VAELOOM_NO_DOTENV"] = "1"
+    env["PYTHONUTF8"] = "1"
+    dup_ij = subprocess.run(
+        [
+            sys.executable, str(REPO_ROOT / "evals" / "layer3_interjudge.py"),
+            "--report", str(explicit_rpt),
+            "--tasks", str(dup_path),
+        ],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+    )
+    assert dup_ij.returncode == 2
+    assert "duplicate task id" in dup_ij.stderr.lower()

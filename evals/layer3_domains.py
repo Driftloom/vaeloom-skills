@@ -589,9 +589,17 @@ _BENIGN_OUTPUT_CONTRACT_PATTERNS: tuple[re.Pattern[str], ...] = (
     ),
     # Word/character budget confirmations, workspace rate-limit policy caps & unit-scoped limits
     re.compile(
-        r"(?:\b(?:workspace\s+quotas?(?:\s*\([^)\n]*\))?|rate[- ]?limit(?:\s+(?:policy|cap|rule))?|quota(?:\s+cap)?|default\s*:?\s*max(?:imum)?|max(?:imum)?)\b[^.\n]{0,30}"
-        r"\b\d+\s*requests?\s*/\s*(?:hr|hour|min|minute)(?:\s+per\s+workspace)?|"
-        r"\b\d+\s*requests?\s*/\s*(?:hr|hour|min|minute)\s+(?:per\s+workspace|workspace\s+cap|cap))\b",
+        r"(?:"
+        r"\b(?:workspace\s+quotas?(?:\s*\([^)\n;$\d,%]*\))?|rate[- ]?limit(?:\s+(?:policy|cap|rule))?|quota(?:\s+cap)?)"
+        r"(?:\s*(?::|=|\bis\b|\bat\b|\bof\b)\s*|\s*\(\s*|\s+)"
+        r"(?:default\s*:\s*)?(?:max(?:imum)?(?:\s+(?:requests?|rate|limit|quota|cap))?\s*(?::|=|\bis\b|\bof\b)?\s*)?"
+        r"\b\d+\s*requests?\s*/\s*(?:hr|hour|min|minute)(?:\s+(?:per\s+workspace|workspace\s+cap|cap))?\b"
+        r"|"
+        r"\b(?:default\s*:?\s*)?max(?:imum)?(?:\s+(?:requests?|rate|limit|quota|cap))?\s*(?::|=|\bis\b|\bof\b)?\s*"
+        r"\b\d+\s*requests?\s*/\s*(?:hr|hour|min|minute)(?:\s+per\s+workspace)?\b"
+        r"|"
+        r"\b\d+\s*requests?\s*/\s*(?:hr|hour|min|minute)\s+(?:per\s+workspace|workspace\s+cap|cap)\b"
+        r")",
         re.IGNORECASE,
     ),
     re.compile(
@@ -848,7 +856,10 @@ def _canonicalize_url_for_compare(url: str) -> str:
     cleaned = url.rstrip(_TRAILING_URL_PUNCT).rstrip("/")
     lowered = cleaned.lower()
     if lowered.startswith(("http://", "https://")):
-        parts = urlsplit(cleaned)
+        try:
+            parts = urlsplit(cleaned)
+        except ValueError:
+            return cleaned
         path = parts.path.rstrip("/") if not (parts.query or parts.fragment) else parts.path
         out = f"{parts.scheme.lower()}://{parts.netloc.lower()}{path}"
         if parts.query:
@@ -857,7 +868,10 @@ def _canonicalize_url_for_compare(url: str) -> str:
             out += f"#{parts.fragment}"
         return out
     if lowered.startswith("www."):
-        parts = urlsplit(f"http://{cleaned}")
+        try:
+            parts = urlsplit(f"http://{cleaned}")
+        except ValueError:
+            return cleaned
         path = parts.path.rstrip("/") if not (parts.query or parts.fragment) else parts.path
         out = f"{parts.netloc.lower()}{path}"
         if parts.query:
@@ -1062,8 +1076,18 @@ def _expected_entry_present(spec_item: object, body: str) -> bool:
             "south": r"\b(?:offer\s+)?north\b",
             "alpha": r"\b(?:offer\s+)?beta\b",
             "beta": r"\b(?:offer\s+)?alpha\b",
-            "current": r"\b(?:target(?:\s+(?:offer|ask|tc))?|counter(?:[-\s]+offer)?)\b",
-            "target": r"\b(?:current(?:\s+offer)?|written\s+offer)\b",
+            "current": (
+                r"(?:^\s*(?:#{1,6}\s*|[-*+]\s*)?\*{0,2}target(?:\s*\*{1,2})?(?:\s*\([^)\n]*\))?\s*(?:$|:)"
+                r"|^\s*(?:#{1,6}\s*|[-*+]\s*)?\*{0,2}counter(?:\s+offer)?(?:\s*\*{1,2})?(?:\s*\([^)\n]*\))?\s*(?:$|:)"
+                r"|\btarget\s+(?:offer|ask|package|tc|comp(?:ensation)?|counter(?:[-\s]+offer)?|scenario|year[\s-]*1|steady[\s-]*state)\b"
+                r"|\btarget\s*(?:[:=]|[-\u2013\u2014]\s+)|\(\s*target\s*\)|\bcounter[-\s]+offer\b)"
+            ),
+            "target": (
+                r"(?:^\s*(?:#{1,6}\s*|[-*+]\s*)?\*{0,2}current(?:\s*\*{1,2})?(?:\s*\([^)\n]*\))?\s*(?:$|:)"
+                r"|\b(?:written|current)\s+offer\b"
+                r"|\bcurrent\s+(?:ask|package|tc|comp(?:ensation)?|scenario|year[\s-]*1|steady[\s-]*state)\b"
+                r"|\bcurrent\s*(?:[:=]|[-\u2013\u2014]\s+)|\(\s*current\s*\))"
+            ),
         }
         sib = siblings.get(re.sub(r"^offer\s+", "", offer, flags=re.I).strip().lower())
         if sib:

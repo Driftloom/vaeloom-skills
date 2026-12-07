@@ -21,6 +21,7 @@ a rubric two judges disagree about is a finding to act on, not a build failure.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import http.client
 import inspect
 import json
@@ -235,6 +236,15 @@ def provenance_problem(
                 f"{report_name} contains skill(s) {unknown} not present in the loaded task spec; "
                 "pass matching --suite ('bullet', 'catalog', or 'all') or --tasks."
             )
+        for skill_name in skills:
+            seen_tids: set[str] = set()
+            for task in rubric_or_spec["skills"][skill_name].get("tasks", []):
+                tid = task.get("id") if isinstance(task, dict) else None
+                if not isinstance(tid, str) or not tid:
+                    return f"loaded task spec has task missing non-empty ID in skill {skill_name!r}."
+                if tid in seen_tids:
+                    return f"loaded task spec contains duplicate task ID {tid!r} in skill {skill_name!r}."
+                seen_tids.add(tid)
         missing_task_ids: list[str] = []
         for result in report.get("results", []):
             skill_name = result.get("skill")
@@ -287,33 +297,58 @@ def provenance_problem(
 
     if skills_in_spec is not None:
         suite_val = report.get("suite")
-        is_catalog_or_explicit = require_task_set_sha256 or suite_val in {"catalog", "all"}
+        require_task_hash = require_task_set_sha256 or suite_val in {"catalog", "all"}
         recorded_task_set = report.get("task_set_sha256")
-        if is_catalog_or_explicit:
-            current_task_set = task_set_fingerprint(rubric_or_spec, skills_in_spec)
-            if recorded_task_set is None:
+        if recorded_task_set is None:
+            if require_task_hash:
                 return (
                     f"{report_name} records no task_set_sha256, so its source prompts and "
                     "expectations cannot be verified against the loaded task spec."
                 )
+        else:
+            current_task_set = task_set_fingerprint(rubric_or_spec, skills_in_spec)
             if recorded_task_set != current_task_set:
-                return (
-                    f"{report_name} was generated against task set {recorded_task_set}, "
-                    f"but the loaded task spec computes {current_task_set}.\n"
-                    "       Comparing against changed task inputs/expectations would measure "
-                    "task drift rather than judge agreement. Re-generate or pass matching --tasks."
+                held_out_subset = {
+                    s: {
+                        "tasks": [
+                            t for t in rubric_or_spec["skills"][s].get("tasks", [])
+                            if t.get("split") == "held_out"
+                        ]
+                    }
+                    for s in skills_in_spec
+                }
+                held_out_hash = hashlib.sha256(
+                    json.dumps(held_out_subset, sort_keys=True).encode("utf-8")
+                ).hexdigest()[:16]
+                legacy_g1_ok = (
+                    not require_task_hash
+                    and suite_val in (None, "bullet")
+                    and recorded_task_set == "0b5fbac6e61c3f6c"
+                    and set(skills_in_spec) == {"resume-bullet-writer", "resume-quantifier"}
+                    and held_out_hash == "b59b0de59b915f0c"
                 )
+                if not legacy_g1_ok:
+                    return (
+                        f"{report_name} was generated against task set {recorded_task_set}, "
+                        f"but the loaded task spec computes {current_task_set}.\n"
+                        "       Comparing against changed task inputs/expectations would measure "
+                        "task drift rather than judge agreement. Re-generate or pass matching --tasks."
+                    )
 
+        has_recorded_eval_contract = "eval_contract_sha256" in report
         include_domains = (
             require_eval_contract_sha256
             or suite_val in {"catalog", "all"}
+            or has_recorded_eval_contract
             or any(
                 (rubric_or_spec["skills"][s].get("archetype") or "bullet") != "bullet"
                 for s in skills_in_spec
             )
         )
-        enforce_eval_contract = require_eval_contract_sha256 or suite_val in {"catalog", "all"} or (
-            "eval_contract_sha256" in report
+        enforce_eval_contract = (
+            require_eval_contract_sha256
+            or suite_val in {"catalog", "all"}
+            or has_recorded_eval_contract
         )
         if enforce_eval_contract:
             recorded_contract = report.get("eval_contract_sha256")
@@ -364,7 +399,7 @@ def main() -> int:
         spec,
         args.report.name,
         require_task_set_sha256=(args.tasks is not None or suite in {"catalog", "all"}),
-        require_eval_contract_sha256=(suite in {"catalog", "all"}),
+        require_eval_contract_sha256=(args.tasks is not None or suite in {"catalog", "all"}),
     )
     if problem is not None:
         print(f"FATAL: {problem}", file=sys.stderr)

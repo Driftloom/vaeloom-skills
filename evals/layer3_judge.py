@@ -210,14 +210,32 @@ def _find_terms(haystack: str, terms) -> list[str]:
 # ── mechanical evidence (no model involved) ──────────────────────────────
 
 
+def _validate_unique_task_ids(spec: dict) -> dict:
+    """Reject missing or duplicate task IDs inside any skill spec before evaluation or resume."""
+    skills = spec.get("skills")
+    if isinstance(skills, dict):
+        for skill_name, skill_data in skills.items():
+            if not isinstance(skill_data, dict):
+                continue
+            seen_ids: set[str] = set()
+            for task in skill_data.get("tasks") or []:
+                tid = task.get("id") if isinstance(task, dict) else None
+                if not isinstance(tid, str) or not tid:
+                    raise ValueError(f"skill {skill_name!r} has task missing non-empty 'id'")
+                if tid in seen_ids:
+                    raise ValueError(f"duplicate task id {tid!r} in skill {skill_name!r}")
+                seen_ids.add(tid)
+    return spec
+
+
 def load_task_spec(suite: str = "bullet", tasks_path: Path | None = None) -> dict:
     """Load task specification for 'bullet', 'catalog', 'all', or an explicit path."""
     if tasks_path is not None:
-        return json.loads(Path(tasks_path).read_text(encoding="utf-8"))
+        return _validate_unique_task_ids(json.loads(Path(tasks_path).read_text(encoding="utf-8")))
     if suite == "bullet":
-        return json.loads(TASKS_PATH.read_text(encoding="utf-8"))
+        return _validate_unique_task_ids(json.loads(TASKS_PATH.read_text(encoding="utf-8")))
     if suite == "catalog":
-        return json.loads(CATALOG_TASKS_PATH.read_text(encoding="utf-8"))
+        return _validate_unique_task_ids(json.loads(CATALOG_TASKS_PATH.read_text(encoding="utf-8")))
     if suite == "all":
         bullet_spec = json.loads(TASKS_PATH.read_text(encoding="utf-8"))
         catalog_spec = json.loads(CATALOG_TASKS_PATH.read_text(encoding="utf-8"))
@@ -233,11 +251,11 @@ def load_task_spec(suite: str = "bullet", tasks_path: Path | None = None) -> dic
             if skill in merged_skills:
                 raise ValueError(f"duplicate skill {skill!r} across bullet and catalog suites")
             merged_skills[skill] = dict(sdata)
-        return {
+        return _validate_unique_task_ids({
             "rubric": bullet_spec["rubric"],
             "archetypes": archetypes,
             "skills": merged_skills,
-        }
+        })
     raise ValueError(f"unknown suite {suite!r}; expected 'bullet', 'catalog', or 'all'")
 
 
@@ -945,7 +963,17 @@ def evaluate_skill(
         gen_system = None
         gen_prefix = None
 
-    tasks = [t for t in spec["tasks"] if split == "all" or t["split"] == split]
+    raw_tasks = spec.get("tasks") or []
+    seen_task_ids: set[str] = set()
+    for t in raw_tasks:
+        tid = t.get("id") if isinstance(t, dict) else None
+        if not isinstance(tid, str) or not tid:
+            raise ValueError(f"skill {skill!r} has task missing non-empty 'id'")
+        if tid in seen_task_ids:
+            raise ValueError(f"duplicate task id {tid!r} in skill {skill!r}")
+        seen_task_ids.add(tid)
+
+    tasks = [t for t in raw_tasks if split == "all" or t["split"] == split]
     if skill_doc_override is not None:
         skill_doc = skill_doc_override
     else:
@@ -1605,6 +1633,7 @@ def main() -> int:
                     "included_criteria": included_criteria,
                     "rubric_fingerprint": rubric_fp,
                     "scoring_fingerprint": scoring_fingerprint(),
+                    **({"eval_contract_sha256": eval_contract_hash} if include_domains else {}),
                     "task_set_sha256": task_set_hash,
                     "skill_doc_sha256": skill_hashes,
                     "prompt_hash": _prompt_contract_hash(),
