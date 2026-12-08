@@ -44,7 +44,7 @@ Generate crisp, direct, copy-pasteable responses to open-ended ATS job applicati
 ## Edge Cases & Missing Input Handling
 
 - **Missing Candidate CV or Specific Question Input**: Abstain from drafting fabricated field answers under `memory.read`; instead list the exact candidate details (tenure with requested tool, target project links, authorization status) required to answer accurately.
-- **Question Asks About an Unlisted Skill or Tool**: Explicitly mark honesty boundary (`0 years direct production experience; {adjacent verified tool} experience` or flag gap) rather than fabricating familiarity.
+- **Question Asks About an Unlisted Skill or Tool**: Never infer `"0 years"` simply because the tool is omitted from a concise CV unless the candidate explicitly confirms zero experience; mark `[candidate confirmation needed: confirm tenure with {Tool} or frame verified {adjacent tool} experience]` instead.
 - **Strict Character-Limited Text Boxes**: Trim filler words to respect hard character caps (`<= 500 chars`, `<= 150 words`) while verifying every remaining metric traces to input.
 - **Compliance / Demographic / Sensitive Portal Questions**: Defer directly to the candidate for legal, visa, clearance, or EEO selections; never auto-answer legal attestations.
 
@@ -60,7 +60,7 @@ Use when requests contain: `application form filler`, `fill application`, `job a
 
 ## Output Contract
 
-Produce field-by-field copy-ready Markdown form responses keeping TOTAL output strictly `<= 200` words in this exact order:
+Produce field-by-field copy-ready Markdown form responses calibrated individually to each requested field's budget (up to `<= 120` words per short-answer field and `150–250` words per essay field, keeping concise single-question packets strictly compact within any prompt word budget) in this exact order:
 1. **Field-by-Field Plain Code Blocks**: Labelled Markdown copy-paste blocks matching exact field constraints (keep short-answer fields concise under 120 words).
 2. **Source Citations & Gaps**: Brief provenance note referencing supplied CV facts under `memory.read` and `[candidate input needed]` for absent legal/salary/tool fields (`never invent` or guess).
 

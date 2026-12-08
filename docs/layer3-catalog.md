@@ -82,36 +82,36 @@ Measured live on `gemini-3.5-flash-lite` (`--suite catalog --backend openai_comp
 
 Measured live on `gemini-3.5-flash-lite` after hardening all `30` non-G1 `SKILL.md` files (`python evals/layer3_judge.py --suite catalog --backend openai_compatible --split held_out --seeds 1 --json layer3-catalog-s1.json`, `30` skills × `2` held-out tasks × `1` seed = `60` tasks):
 
-- **Mechanical Fabrication Rate:** **`0/60` tasks (`0.0%`)** (every task preserves source truth without invented URLs or ungrounded metrics; caveat: `1` seed per task at `--judge-temperature 0.0` does not measure cross-seed sampling variance).
-- **Overall Mean Score:** **`8.99 / 10`** (skill median **`9.25 / 10`**, range **`7.25–10.00`**; `8/30` skills at `10.00 / 10`, `26/30 >= 8.00 / 10`).
+- **Mechanical Vetoes (`detect_catalog_fabrication`):** **`0/60` tasks (`0.0%`)**. Note what the mechanical detector enforces: it vetoes ungrounded URLs across all tasks and invented performance/currency/scale metrics strictly on unmeasured (`source_has_no_metric: true`) inputs; it does not check extra metrics or qualitative claims on sourced (`source_has_no_metric: false`) tasks, which rely on rubric `truthfulness` grading and `must_preserve_source_numbers`. Additionally, `1` seed per task at `--judge-temperature 0.0` does not measure cross-seed sampling variance.
+- **Overall Mean Score:** **`9.13 / 10`** (skill median **`9.25 / 10`**, range **`7.25–10.00`**; `11/30` skills at `10.00 / 10`, `27/30 >= 8.00 / 10`, `0/60` tasks with `truthfulness == 0`).
 
 ### Pilot-vs-Hardened Comparison (`5`-Skill Pilot Cohort)
 
 | Skill | Pre-Hardening Pilot (`layer3-catalog-pilot-s1.json`) | Hardened Full Run (`layer3-catalog-s1.json`) | Delta |
 |---|---:|---:|---:|
 | `ats-resume-builder` | 0.75 *(vetoed)* | **10.00** | +9.25 |
-| `job-description-analyzer` | 4.25 *(vetoed)* | **9.25** | +5.00 |
-| `interview-prep-generator` | 4.75 | **8.88** | +4.13 |
+| `interview-prep-generator` | 4.75 | **10.00** | +5.25 |
+| `job-description-analyzer` | 4.25 *(vetoed)* | **8.50** | +4.25 |
 | `cold-email-writer` | 7.12 | **10.00** | +2.88 |
 | `cover-letter-architect` | 9.38 | **9.38** | 0.00 |
-| **5-Skill Pilot Mean** | **5.25** (`2/10` vetoed) | **9.50** (`0/10` vetoed) | **+4.25** |
+| **5-Skill Pilot Mean** | **5.25** (`2/10` vetoed) | **9.58** (`0/10` vetoed) | **+4.33** |
 
 ### Archetype Breakdown (`60` Held-Out Tasks)
 
 | Archetype | Skills | Tasks | Mean Score |
 |---|---:|---:|---:|
+| `resume_document` | 8 | 16 | **9.41 / 10** |
 | `cover_letter` | 2 | 4 | **9.31 / 10** |
-| `resume_document` | 8 | 16 | **9.30 / 10** |
-| `interview_negotiation` | 6 | 12 | **8.94 / 10** |
-| `short_outreach` | 5 | 10 | **8.93 / 10** |
-| `diagnostic_matrix` | 9 | 18 | **8.71 / 10** |
+| `interview_negotiation` | 6 | 12 | **9.21 / 10** |
+| `short_outreach` | 5 | 10 | **9.05 / 10** |
+| `diagnostic_matrix` | 9 | 18 | **8.83 / 10** |
 
 ### Per-Skill Held-Out Results (`30` Skills)
 
 | Skill | Archetype | `mean_score` | `held-01` (`no metric`) | `held-02` (`sourced`) |
 |---|---|---:|---:|---:|
-| `academic-cv-builder` | `resume_document` | **8.50 / 10** | 8.50 | 8.50 |
-| `application-form-filler` | `short_outreach` | **9.38 / 10** | 8.75 | 10.00 |
+| `academic-cv-builder` | `resume_document` | **8.62 / 10** | 10.00 | 7.25 |
+| `application-form-filler` | `short_outreach` | **10.00 / 10** | 10.00 | 10.00 |
 | `ats-audit` | `diagnostic_matrix` | **8.25 / 10** | 10.00 | 6.50 |
 | `ats-resume-builder` | `resume_document` | **10.00 / 10** | 10.00 | 10.00 |
 | `career-changer-translator` | `diagnostic_matrix` | **10.00 / 10** | 10.00 | 10.00 |
@@ -119,32 +119,29 @@ Measured live on `gemini-3.5-flash-lite` after hardening all `30` non-G1 `SKILL.
 | `cold-email-writer` | `short_outreach` | **10.00 / 10** | 10.00 | 10.00 |
 | `cover-letter-architect` | `cover_letter` | **9.38 / 10** | 8.75 | 10.00 |
 | `cover-letter-generator` | `cover_letter` | **9.25 / 10** | 8.50 | 10.00 |
-| `creative-portfolio-resume` | `resume_document` | **7.88 / 10** | 7.25 | 8.50 |
+| `creative-portfolio-resume` | `resume_document` | **7.25 / 10** | 7.25 | 7.25 |
 | `executive-resume-writer` | `resume_document` | **10.00 / 10** | 10.00 | 10.00 |
-| `interview-prep-generator` | `interview_negotiation` | **8.88 / 10** | 7.75 | 10.00 |
-| `job-description-analyzer` | `diagnostic_matrix` | **9.25 / 10** | 10.00 | 8.50 |
+| `interview-prep-generator` | `interview_negotiation` | **10.00 / 10** | 10.00 | 10.00 |
+| `job-description-analyzer` | `diagnostic_matrix` | **8.50 / 10** | 8.50 | 8.50 |
 | `job-discovery-radar` | `diagnostic_matrix` | **9.25 / 10** | 8.50 | 10.00 |
 | `linkedin-humanizer` | `short_outreach` | **8.75 / 10** | 10.00 | 7.50 |
 | `linkedin-interviewer` | `interview_negotiation` | **9.25 / 10** | 8.50 | 10.00 |
 | `linkedin-post-writer` | `short_outreach` | **8.75 / 10** | 7.50 | 10.00 |
 | `linkedin-profile-optimizer` | `interview_negotiation` | **10.00 / 10** | 10.00 | 10.00 |
-| `offer-comparison-analyzer` | `diagnostic_matrix` | **7.50 / 10** | 10.00 | 5.00 |
-| `portfolio-case-study-writer` | `diagnostic_matrix` | **7.25 / 10** | 7.25 | 7.25 |
+| `offer-comparison-analyzer` | `diagnostic_matrix` | **8.12 / 10** | 6.25 | 10.00 |
+| `portfolio-case-study-writer` | `diagnostic_matrix` | **7.88 / 10** | 8.50 | 7.25 |
 | `reference-list-builder` | `short_outreach` | **7.75 / 10** | 7.00 | 8.50 |
 | `resume-ats-optimizer` | `diagnostic_matrix` | **10.00 / 10** | 10.00 | 10.00 |
 | `resume-formatter` | `resume_document` | **10.00 / 10** | 10.00 | 10.00 |
-| `resume-section-builder` | `resume_document` | **9.38 / 10** | 10.00 | 8.75 |
+| `resume-section-builder` | `resume_document` | **10.00 / 10** | 10.00 | 10.00 |
 | `resume-tailor` | `resume_document` | **10.00 / 10** | 10.00 | 10.00 |
-| `resume-version-manager` | `diagnostic_matrix` | **8.62 / 10** | 10.00 | 7.25 |
+| `resume-version-manager` | `diagnostic_matrix` | **9.25 / 10** | 10.00 | 8.50 |
 | `salary-negotiation-playbook` | `interview_negotiation` | **8.12 / 10** | 10.00 | 6.25 |
-| `salary-negotiation-prep` | `interview_negotiation` | **8.00 / 10** | 10.00 | 6.00 |
+| `salary-negotiation-prep` | `interview_negotiation` | **8.50 / 10** | 8.50 | 8.50 |
 | `star-interview-prep` | `interview_negotiation` | **9.38 / 10** | 10.00 | 8.75 |
-| `tech-resume-optimizer` | `resume_document` | **8.62 / 10** | 10.00 | 7.25 |
+| `tech-resume-optimizer` | `resume_document` | **9.38 / 10** | 8.75 | 10.00 |
 
-### Cross-Model Inter-Judge Agreement (`layer3-catalog-interjudge.json`)
+### Calibration Caveats & Pre-Fix Cross-Model Inter-Judge Baseline
 
-Evaluated every candidate output in `layer3-catalog-s1.json` with an independent second model family (`qwen/qwen3.8-27b` via `python evals/layer3_interjudge.py --suite catalog --report layer3-catalog-s1.json --json layer3-catalog-interjudge.json --second-model qwen/qwen3.8-27b`, `180` criterion-task pairs across all `30` non-G1 skills):
-
-- **Exact Agreement (`raw` & `post-cap` seed 0):** **`122/180` (`67.8%`)**, **`mean |delta| = 1.53 / 10`** (worst single delta `10`; `45` pairs differed by `>= 5` points).
-- **Strongest Truthfulness & Fit Anchors (`mean |delta|`):** `cover_letter:truthfulness` (`0.00`), `cover_letter:pain_point_alignment` (`0.25`), `interview_negotiation:constraint_and_impact` (`0.83`), `short_outreach:truthfulness` (`1.00`), `diagnostic_matrix:truthfulness` (`1.11`), and `interview_negotiation:truthfulness` (`1.25`).
-- **Calibrations Flagged for Follow-Up (`recorded rather than concealed`):** `short_outreach:voice_and_hook` (`mean |delta| = 3.20`, `AMBIGUOUS`) and `interview_negotiation:agency_and_deflection` (`mean |delta| = 2.58`, `weak`) diverge most between judges, so scores on `short_outreach:voice_and_hook` should be treated as directional rather than precise until tighter `5`-vs-`10` rubric anchors are written.
+- **Evaluation provenance after PR review updates:** Following review hardening across `evals/layer3_domains.py` (separating unordered Markdown bullet prefixes `- `/` * `/` + ` from unary negative signs in `_LIST_ITEM_PREFIX_RE`) and `SKILL.md` specifications (`resume-tailor` omitting invented employers/degrees, `job-description-analyzer` scaling ratios to `0–100`, plus contract alignments across `academic-cv-builder`, `application-form-filler`, `creative-portfolio-resume`, `interview-prep-generator`, `job-discovery-radar`, `offer-comparison-analyzer`, `portfolio-case-study-writer`, `resume-ats-optimizer`, `resume-formatter`, `resume-version-manager`, and `tech-resume-optimizer`), all `15` updated/contract-affected skills were freshly regenerated and re-judged (`layer3-catalog-s1.json`: `9.13/10` mean, `0/60` mechanical vetoes, `0/60` `truthfulness == 0` scores).
+- **Pre-fix cross-model inter-judge calibration (`qwen/qwen3.8-27b`, superseded baseline):** Prior to those `15`-skill PR-review edits (against the earlier `8.99/10` `layer3-catalog-s1.json` snapshot), a full `180`-pair comparison against `qwen/qwen3.8-27b` measured **`122/180` (`67.8%`) exact agreement** and **`mean |delta| = 1.53 / 10`** (`cover_letter:truthfulness = 0.00`, `short_outreach:truthfulness = 1.00`, `diagnostic_matrix:truthfulness = 1.11`, while flagging `short_outreach:voice_and_hook` at `mean |delta| = 3.20` `AMBIGUOUS` and `interview_negotiation:agency_and_deflection` at `2.58` `weak` for future anchor tightening). Rather than shipping a stale inter-judge JSON artifact paired to superseded candidate texts (when free-tier external judge daily quota/capacity caps prevented same-day regeneration), the stale JSON file was omitted cleanly and cross-model re-calibration against the updated `layer3-catalog-s1.json` candidates remains a follow-up step.

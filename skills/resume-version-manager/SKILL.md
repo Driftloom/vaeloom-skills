@@ -52,10 +52,11 @@ Use when requests contain: `resume version manager`, `track resume versions`, `m
 
 ## Output Contract
 
-Produce a structured Markdown resume version-control dossier in this exact order:
+Produce a structured Markdown resume version-control dossier (`<= 760` words total) in this exact order:
 1. **Master Resume Inventory & Conflict Check**: Exact count of verified supplied roles/bullets plus highlighted date/metric inconsistencies (`0` synthetic files or fake counts).
-2. **Consolidated Version Registry & Naming Standard**: Markdown branching table listing only user-supplied variants (or clearly blank starter schema `<= 400` words).
-3. **Synchronization & Backport Protocol**: Step-by-step sync workflow via `memory.read` keeping derived resumes aligned to verified Master truth.
-4. **Verification & Missing History Flags**: Explicit audit of unconfirmed files, conflicting dates, or empty tracker entries (`never invent` submissions).
+2. **Consolidated Version Registry & Naming Standard**: Markdown branching table listing only user-supplied variants (or clearly blank starter schema `<= 320` words).
+3. **Version Changelog (`## Version Changelog`)**: Chronological changelog populated strictly from supplied variant names, timestamps, and differences (emitting `[No supplied variant changelogs yet]` when starting blank rather than fabricating edits).
+4. **Synchronization & Backport Protocol**: Step-by-step sync workflow via `memory.read` keeping derived resumes aligned to verified Master truth.
+5. **Verification & Missing History Flags**: Explicit audit of unconfirmed files, conflicting dates, or empty tracker entries (`never invent` submissions).
 
 Scope for this skill is `memory.read`: auditing and indexing verified master resume versions.

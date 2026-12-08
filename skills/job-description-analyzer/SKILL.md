@@ -43,10 +43,10 @@ Deconstruct job descriptions into hard requirements, preferred bonus qualificati
 - **Role / Logistics Metadata**: Title, company, location/remote terms, compensation range — mark `Not stated in JD` verbatim whenever absent.
 
 ### Step 2: Weighted Match Calculation (Only When Resume Supplied)
-- `Required Match % = verified_required_matches / total_required_items`
-- `Preferred Match % = verified_preferred_matches / total_preferred_items`
-- `Weighted Match % = round(0.70 * Required_Match + 0.30 * Preferred_Match)`
-- Interpretation bands (only after candidate verification): `>= 75%` Strong Fit, `60–74%` Addressable Fit (bridge gaps honestly), `< 60%` Stretch / Verify Dealbreakers first.
+- `Required Match % = 100 * (verified_required_matches / total_required_items)`
+- `Preferred Match % = 100 * (verified_preferred_matches / total_preferred_items)` (omit bonus weight when `total_preferred_items == 0`, setting weighted match directly to `Required Match %`)
+- `Weighted Match % = round(0.70 * Required Match % + 0.30 * Preferred Match %)` — strictly declare weights (`0.70 required / 0.30 preferred`) as an explicit heuristic formula alongside raw exact ratios (`Matched: X of Y`), and verify every numerator/denominator faithfully against the supplied counts.
+- Interpretation bands (only after candidate verification on the `0–100` percentage scale): `>= 75%` Strong Fit, `60–74%` Addressable Fit (bridge gaps honestly), `< 60%` Stretch / Verify Dealbreakers first.
 
 ### Step 3: Output Structure Blueprint
 

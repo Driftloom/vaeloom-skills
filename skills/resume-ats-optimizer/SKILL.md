@@ -52,10 +52,10 @@ Use when requests contain: `resume ats optimizer`, `ats optimization`, `optimize
 
 ## Output Contract
 
-Produce a structured Markdown ATS optimization dossier (`<= 750` words total) containing ZERO Markdown pipe tables (`|...|`) or HTML tables in this exact order:
-1. **Parseability Scorecard** (`## Parseability Scorecard`): Observed layout defects plus exact counted overlap ratio (`matched / total` — `Not computed` if JD omitted; `<= 150` words).
-2. **Keywords Alignment** (`## Keywords Alignment`): Bulleted list quoting exact JD requirements vs verbatim resume matches under `memory.read` (no pipe tables).
-3. **Experience Refinements** (`## Experience Refinements`): Truthful Summary, Skills, and existing-bullet phrasing alignments preserving candidate contact header (`email`, `phone` verbatim), dates, and facts without fabricated numbers.
-4. **Unverified Keyword Gaps & Layout Checklist**: Honest gap list flagging missing required skills without fabrication (`never invent` metrics or unheld skills).
+Produce a structured Markdown ATS optimization dossier (`targeting <= 780` words, keeping `<= 900` words ceiling when preserving longer candidate histories so supplied sections are never omitted) containing ZERO Markdown pipe tables (`|...|`) or HTML tables in this exact order:
+1. **Parseability Scorecard** (`## Parseability Scorecard`): Observed layout defects plus exact counted overlap ratio (`matched / total` — `Not computed` if JD omitted; `<= 140` words).
+2. **Keywords Alignment** (`## Keywords Alignment`): Bulleted list quoting exact JD requirements vs verbatim resume matches under `memory.read` (`<= 140` words; no pipe tables).
+3. **Complete Optimized Resume & Experience Refinements** (`## Experience`, plus supplied Contact Header, `## Summary`, `## Skills`, and unchanged `## Education` / `## Projects`): Return the full ATS-safe single-column resume preserving candidate contact headers (`email`, `phone` verbatim), unchanged education/dates, and truthful phrasing refinements (`<= 420` words without inventing omitted sections).
+4. **Unverified Keyword Gaps & Layout Checklist**: Concise honest gap list flagging missing required skills without fabrication (`never invent` metrics or unheld skills).
 
 Scope for this skill is `memory.read`: auditing and aligning verified resume text accurately.

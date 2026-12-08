@@ -51,10 +51,10 @@ Use when requests contain: `resume formatter`, `format my resume`, `clean resume
 
 ## Output Contract
 
-Produce a clean Markdown formatting package (`<= 750` words total) with ZERO Markdown pipe tables (`|...|`) in this exact order:
-1. **ATS Compliance & Layout Audit** (`## Compliance Audit`): Summary of layout hazards, date inconsistencies, and margin/font compliance issues identified verbatim in input (`<= 150` words).
-2. **Formatted Resume (`## Experience` and `## Education` headings)**: Clean single-column Markdown document (`<= 550` words) preserving 100% of candidate entities, dates, and figures verbatim under `memory.read`.
-3. **Typography & Date Normalization Changelog**: Bulleted summary documenting standardized section headers, date styling uniformity, and font/margin rules (`0.5–0.75 in`; no pipe tables).
-4. **Missing Source Fields & Overflow Notes**: Honest check highlighting any omitted dates, contact items, or page-fit choices (`never invent` or alter candidate facts).
+Produce a clean Markdown formatting package (keeping metadata concise under `150` words while expanding cleanly for longer candidate resumes so 100% of verified wording is preserved without silent trimming) with ZERO Markdown pipe tables (`|...|`) in this exact order:
+1. **ATS Compliance & Layout Audit** (`## Compliance Audit`): Concise summary of layout hazards, date inconsistencies, and margin/font compliance issues identified verbatim in input (`<= 100` words).
+2. **Formatted Resume (`## Experience` and supplied `## Education` / `## Skills` / `## Summary` headings)**: Clean single-column Markdown document (`targeting <= 550` words for 1-page resumes; scale length proportionally to input rather than dropping or rewriting candidate words without approval) preserving candidate entities, dates, and figures verbatim under `memory.read`.
+3. **Typography & Date Normalization Changelog**: Brief bulleted summary documenting standardized section headers, date styling uniformity, and font/margin rules (`0.5–0.75 in`; no pipe tables).
+4. **Missing Source Fields & Overflow Notes**: Honest check highlighting any omitted dates, contact items, or candidate-approved trim choices (`never invent` or alter candidate facts).
 
 Scope for this skill is `memory.read`: inspecting and formatting verified candidate resume documents cleanly.

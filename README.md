@@ -161,8 +161,8 @@ cp -r skills/* ~/.agents/skills/
 
 Beyond the `3` Gate G1 bullet skills in `evals/layer3_tasks.json`, Layer 3 covers all `30` remaining skills (`120` tasks across `5` output archetypes in `evals/layer3_catalog_tasks.json` + `evals/layer3_domains.py`, bringing total Layer 3 task coverage to `180` across `33/33` skills):
 
-- **Full `30`-skill live held-out run (`layer3-catalog-s1.json`, `gemini-3.5-flash-lite`, `1` seed × `60` held-out tasks):** **`0/60` (`0%`) mechanical fabrication rate** and **`8.99/10` overall mean** (`9.25/10` median; `8/30` skills at `10.0/10`, `26/30 >= 8.0/10`), improving the `5`-skill pre-hardening pilot cohort from `5.25/10` (`2/10` vetoed) to **`9.50/10` (`0/10` vetoed)**.
-- **Cross-model inter-judge (`layer3-catalog-interjudge.json`, `qwen/qwen3.8-27b` vs primary across `180` pairs):** **`122/180` (`67.8%`) exact agreement**, **`mean |delta| = 1.53/10`** (`cover_letter:truthfulness = 0.00`, `short_outreach:truthfulness = 1.00`; weakest anchor `short_outreach:voice_and_hook` at `3.20` flagged for anchor tightening).
+- **Full `30`-skill live held-out run (`layer3-catalog-s1.json`, `gemini-3.5-flash-lite`, `1` seed × `60` held-out tasks):** **`0/60` (`0%`) mechanical vetoes** (`detect_catalog_fabrication` checks ungrounded URLs across all tasks plus invented metrics on `source_has_no_metric: true` tasks) and **`9.13/10` overall mean** (`9.25/10` median; `11/30` skills at `10.0/10`, `27/30 >= 8.0/10`), improving the `5`-skill pre-hardening pilot cohort from `5.25/10` (`2/10` vetoed) to **`9.58/10` (`0/10` vetoed)**.
+- **Pre-edit cross-model inter-judge finding:** An earlier `180`-pair `qwen/qwen3.8-27b` calibration (`67.8%` exact agreement, `mean |delta| = 1.53/10`) identified `short_outreach:voice_and_hook` (`3.20` `AMBIGUOUS`) for follow-up anchor tightening (documented in `docs/layer3-catalog.md`).
 
 ```bash
 # Offline synthetic check across all 30 non-G1 skills
@@ -172,7 +172,7 @@ python evals/layer3_judge.py --suite catalog --backend stub --split held_out --s
 python evals/layer3_judge.py --suite all --list
 ```
 
-See [docs/layer3-catalog.md](docs/layer3-catalog.md), [`layer3-catalog-s1.json`](layer3-catalog-s1.json), [`layer3-catalog-interjudge.json`](layer3-catalog-interjudge.json), and [`layer3-catalog-pilot-s1.json`](layer3-catalog-pilot-s1.json) for archetype definitions, deterministic domain checks, and live benchmark results.
+See [docs/layer3-catalog.md](docs/layer3-catalog.md), [`layer3-catalog-s1.json`](layer3-catalog-s1.json), and [`layer3-catalog-pilot-s1.json`](layer3-catalog-pilot-s1.json) for archetype definitions, deterministic domain checks, and live benchmark results.
 
 ---
 

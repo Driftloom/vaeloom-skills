@@ -55,9 +55,9 @@ Use when requests contain: `academic cv builder`, `academic cv`, `curriculum vit
 
 ## Output Contract
 
-Produce a structured Markdown academic CV dossier keeping TOTAL output `<= 820` words in this exact order:
+Produce a structured Markdown academic CV dossier (targeting `<= 820` words for concise/partial dossiers, while expanding cleanly without omitting citations whenever full scholarly inventories exceed compact targets — or splitting cleanly across continuation responses only if output limits apply) in this exact order:
 1. **Target Role Ordering Rationale & Citation Standard**: Stated academic track ordering (`Research`, `Teaching`, or `Postdoc`) and chosen disciplinary style (`<= 80` words).
-2. **Formatted Academic CV (`## Education`, `## Appointments`, `## Publications`, `## Grants`, `## Teaching`, `## Service`)**: Multi-section Markdown document including only sections supported or requested by source input (`<= 620` words preserving author positions, dates, grants, and courses verbatim).
+2. **Formatted Academic CV (`## Education`, `## Appointments`, `## Publications`, `## Grants`, `## Teaching`, `## Service`)**: Multi-section Markdown document including every supported or requested section cleanly (`<= 620` words for standard briefs; expand cleanly rather than dropping citations/entries on unabridged records, preserving author positions, dates, grants, and courses verbatim).
 3. **Record Provenance & Missing Scholarly Details Checklist**: Explicit audit of absent DOIs, grant IDs, enrollment counts, or pending dates (`never fabricate` missing citations or awards).
 
 Scope for this skill is `memory.read`: structuring verified scholarly records faithfully.

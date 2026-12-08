@@ -59,8 +59,8 @@ Use when requests contain: `creative portfolio resume`, `creative resume`, `desi
 
 ## Output Contract
 
-Produce a structured Markdown creative resume specification (`<= 650` words total) containing ZERO Markdown pipe tables (`|...|`) or HTML tables in this exact order:
-1. **ATS-Compatible Creative Resume Draft (`## Experience` and `## Education`)**: Clean single-column Markdown document FIRST (`<= 450` words) with zero pipe tables preserving supplied titles, dates, duties, metrics, and supplied links verbatim (`write supplied URLs as bare plain text`, never inside Markdown backticks or code formatting; emit `[candidate education details needed]` if education is absent rather than inventing notes).
+Produce a structured Markdown creative resume specification (`targeting <= 650` words for standard profiles, expanding cleanly whenever long candidate records require extra space so verified duties and projects are never dropped — or asking candidate approval before trimming lower-signal entries) containing ZERO Markdown pipe tables (`|...|`) or HTML tables in this exact order:
+1. **ATS-Compatible Creative Resume Draft (`## Experience` and `## Education`)**: Clean single-column Markdown document FIRST (targeting `<= 450` words on concise inputs; expand as needed rather than omitting supplied duties) with zero pipe tables preserving supplied titles, dates, duties, metrics, and supplied links verbatim (`write supplied URLs as bare plain text`, never inside Markdown backticks or code formatting; emit `[candidate education details needed]` if education is absent rather than inventing notes).
 2. **Dual-Version & Typography Notes**: Concise ATS vs. human-edition layout parameters (`<= 90` words) avoiding conversational filler.
 3. **Missing Portfolio Gaps**: Short provenance checklist confirming zero fabricated URLs, duties, tools, or metrics (`never fabricate` ungrounded URLs or percentages).
 
