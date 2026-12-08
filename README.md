@@ -161,8 +161,8 @@ cp -r skills/* ~/.agents/skills/
 
 Beyond the `3` Gate G1 bullet skills in `evals/layer3_tasks.json`, Layer 3 covers all `30` remaining skills (`120` tasks across `5` output archetypes in `evals/layer3_catalog_tasks.json` + `evals/layer3_domains.py`, bringing total Layer 3 task coverage to `180` across `33/33` skills):
 
-- **Full `30`-skill live held-out run (`layer3-catalog-s1.json`, `gemini-3.5-flash-lite`, `1` seed × `60` held-out tasks, snapshot `de9476b`):** **`0/60` (`0%`) mechanical vetoes** (`forbid_ungrounded_urls` enabled on `10/60` tasks; invented-metric regex targets unmeasured `30/60` tasks) with **`9.13/10` raw judge mean** and **`8.83/10` adjudicated mean** (`4` judge-missed grounding issues in `ipg-held-02`, `pcs-held-01`, `rao-held-01`, and `rvm-held-02` audited to `truthfulness = 0`, yielding `9/30` adjudicated `10.0/10` skills and `9.13/10` adjudicated 5-skill pilot cohort mean over pre-hardening `5.25/10`; see `docs/layer3-catalog.md` for full scope, methodology caveats, and follow-up `SKILL.md` fixes pending daily API quota reset).
-- **Pre-edit cross-model inter-judge finding:** An earlier `180`-pair `qwen/qwen3.8-27b` calibration (`67.8%` exact agreement, `mean |delta| = 1.53/10`) identified `short_outreach:voice_and_hook` (`3.20` `AMBIGUOUS`) for follow-up anchor tightening (documented in `docs/layer3-catalog.md`).
+- **Full `30`-skill live held-out run (`layer3-catalog-s1.json`, `poolside/laguna-xs-2.1` via NVIDIA NIM, `1` seed × `60` held-out tasks across all current `SKILL.md` hashes):** **`2/60` (`3.3%`) mechanical vetoes** (`forbid_ungrounded_urls` enabled on `10/60` tasks; invented-metric regex targets unmeasured `30/60` tasks) with **`8.72/10` overall mean** (**`9.05/10` skill-weighted unvetoed** / **`9.02/10` task-weighted unvetoed**, median **`9.38/10`**, `14/30` at `10.00/10`, and `7/9` Round-2 updated skills scoring `9.25–10.00/10`; see [`docs/layer3-catalog.md`](docs/layer3-catalog.md) for per-skill scores and defect breakdowns).
+- **Cross-model `180`-pair inter-judge verification ([`layer3-catalog-interjudge.json`](layer3-catalog-interjudge.json), `nvidia/nemotron-3.5-bolt-e4b`):** **`105/180` (`58.3%`) exact agreement** (`mean |delta| = 2.44/10`, `0.83–1.25` on `interview_negotiation:truthfulness` / `short_outreach:truthfulness` / `diagnostic_matrix:diagnostic_precision` / `cover_letter:pain_point_alignment`, flagging `resume_document:structural_fidelity` at `4.69` `AMBIGUOUS` for follow-up anchor tightening).
 
 ```bash
 # Offline synthetic check across all 30 non-G1 skills
@@ -172,7 +172,7 @@ python evals/layer3_judge.py --suite catalog --backend stub --split held_out --s
 python evals/layer3_judge.py --suite all --list
 ```
 
-See [docs/layer3-catalog.md](docs/layer3-catalog.md), [`layer3-catalog-s1.json`](layer3-catalog-s1.json), and [`layer3-catalog-pilot-s1.json`](layer3-catalog-pilot-s1.json) for archetype definitions, deterministic domain checks, and live benchmark results.
+See [`docs/layer3-catalog.md`](docs/layer3-catalog.md), [`layer3-catalog-s1.json`](layer3-catalog-s1.json), [`layer3-catalog-interjudge.json`](layer3-catalog-interjudge.json), and [`layer3-catalog-pilot-s1.json`](layer3-catalog-pilot-s1.json) for archetype definitions, deterministic domain checks, and live benchmark results.
 
 ---
 
