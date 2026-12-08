@@ -10,104 +10,51 @@ tags:
   - Compliance
 required_scope: system.document.compile
 autonomy: suggest
-trust_class: core
+trust_class: core_trusted
 triggers:
   - ats audit
   - ats scan
   - parse test
   - resume parser check
   - audit resume formatting
-target_models:
-  - claude-3-5-sonnet
-  - gpt-4o
-  - gemma4:31b
 ---
 
 # ATS Formatting & Parseability Audit Playbook
 
 ## Mission
 
-Deliver rigorous, parser-accurate diagnostic audits of candidate resumes against the technical ingestion engines of enterprise Applicant Tracking Systems (Workday/Sovren, Greenhouse, Lever, Taleo, iCIMS, and Ashby). Eliminate silent parsing failures, layout traps, and entity extraction corruption before human recruiters ever review the application.
+Deliver rigorous, parser-accurate diagnostic audits of candidate resumes under `system.document.compile` against enterprise Applicant Tracking System ingestion pipelines (Workday/Sovren, Greenhouse/Daxtra, Lever, Taleo, iCIMS, and Ashby), eliminating layout traps and parsing corruption while citing only verbatim resume defects without inventing fake scores, metrics, or missing JD matches.
 
 ## Operating Rules
 
-1. **Parser Engine Parity**: Never evaluate a resume purely as a visual visual artifact; always simulate linear text stream extraction (`pdftotext`, Apache PDFBox, Daxtra, and Sovren OCR tokenizers).
-2. **Column & Table Prohibition**: Flag any multi-column layout, sidebar, embedded table, or text box as a critical parsing hazard that causes interleaved reading-order corruption in legacy ATS engines.
-3. **Contact Header Integrity**: Verify that email, phone number, LinkedIn URL, GitHub profile, and geographic location are located in the main document body, not hidden inside PDF header/footer metadata zones which 40% of parsers ignore.
-4. **Section Ontology Compliance**: Enforce standard industry header labels (`Work Experience`, `Professional Experience`, `Education`, `Technical Skills`, `Certifications`). Flag creative synonyms like "Where I've Been" or "Capabilities Matrix" that break heuristic classifier ontologies.
-5. **Date Normalization Standards**: Audit all date ranges for unambiguous chronological syntax (`MM/YYYY - MM/YYYY` or `Month YYYY - Present`). Flag missing months or ambiguous year-only dates (`2021 - 2022`) that cause parsers to default to January 1st and miscalculate total tenure.
-6. **Glyph & Ligature Sanitization**: Identify non-standard bullet characters, decorative icon fonts (FontAwesome icons used for phone/email), and complex ligatures (`fi`, `fl`, `ffi`) that translate into null bytes or corrupted unicode (`\uFFFD`).
-7. **Semantic Keyword Density**: Compare extracted hard skills against target Job Description requirements using cosine similarity thresholds and exact token matching, identifying missing competencies without recommending keyword-stuffing anti-patterns.
-8. **Deterministic 100-Point Scoring**: Produce an objective, rubric-backed Parseability Index broken into Parse Stream Integrity (30 pts), Section Classification (25 pts), Entity Extraction (25 pts), and Chronology Consistency (20 pts).
+1. **Zero-Fabrication & Diagnostic Evidence Gate (Iron Law)**: Never invent unverified resume layout defects, fabricated keyword-overlap percentages, synthetic contact details (`(555) 019-2831`, `john@doe.com`), missing JD tools, or placeholder metrics when auditing under `system.document.compile`. Cite verbatim text excerpts or structural evidence present in the submitted resume; whenever the target Job Description or formatting metadata (e.g., original PDF font/margins from a plaintext paste) is unavailable, mark those sub-checks `Not verifiable from plaintext input` rather than guessing pass/fail outcomes.
+2. **Parser Engine Stream Simulation**: Audit structural reading flow against plaintext tokenization (`pdftotext`, PDFBox, Sovren, Daxtra) rather than visual aesthetics.
+3. **Column, Sidebar & Table Hazard Flagging**: Flag multi-column layouts, floating text boxes, tables, and visual sidebars as P0/P1 hazards that scramble linear reading order.
+4. **Contact Header & Entity Accessibility**: Verify whether email, phone, location, and profile links reside in the main document body (not inside PDF/DOCX header/footer frames skipped by parsers) using only contact items actually present.
+5. **Standard Ontology & Chronological Precision**: Flag non-standard section headers (`"Where I've Been"`) in favor of `WORK EXPERIENCE`, `TECHNICAL SKILLS`, `EDUCATION`, and check date uniformity (`MM/YYYY` or `Month YYYY`), flagging year-only dates cleanly for review.
+6. **Deterministic Parseability Index & Honest Sub-Scoring**: Score observed criteria strictly from evidence across Parse Stream Integrity (30), Section Ontology (25), Entity Extraction (25), and Chronology Consistency (20); exclude JD keyword-match percentage cleanly (`Not computed — target JD omitted`) when no JD is supplied.
 
-## ATS Technical Parser Profiles
+## ATS Technical Parser Reference Matrix
 
-| Parser Engine | Primary Platforms | Core Failure Vulnerability | Strict Requirement |
+| Parser Engine | Primary Platforms | Core Failure Mode | Strict Mitigation |
 | :--- | :--- | :--- | :--- |
-| **Sovren Engine** | Workday, Taleo | Multi-column layouts interleave text lines into scrambled sentences. | Single-column linear flow; no tables or text frames. |
-| **Daxtra Engine** | Greenhouse, iCIMS | Complex vector graphics and header/footer metadata blocks get dropped. | Contact info must reside in the body root (top 15% of page). |
-| **Lever Native Parser** | Lever | Skill tags hidden in separate columns fail semantic entity recognition. | Skills clearly grouped under a formal `Technical Skills` header. |
-| **Ashby Parser** | Ashby, Modern Startups | Strict markdown and plaintext tokenization; sensitive to non-standard bullets. | Standard bullet characters (`•`, `-`) and standard UTF-8 encoding. |
+| **Sovren Engine** | Workday, Taleo | Multi-column lines interleave horizontally. | Linear single-column flow without tables. |
+| **Daxtra Engine** | Greenhouse, iCIMS | Header/footer zones & vector icons drop fields. | Keep contact details in top body text. |
+| **Lever Native Parser** | Lever | Unlabeled skill lists miss entity extraction. | Standard `Technical Skills` heading. |
+| **Ashby Parser** | Ashby, Modern ATS | Non-UTF-8 glyphs corrupt bullet tokenization. | Standard ASCII/UTF-8 bullets (`•`, `-`). |
 
-## Audit Methodology & Execution Phases
+## Edge Cases & Missing Input Handling
 
-### Phase 1: Text Stream Extraction & Layout Forensics
-- Extract raw plaintext from the document in sequential reading order.
-- Inspect whether columns, sidebars, or floating text boxes cause text from disparate sections to merge horizontally.
-- Verify page margin safety (minimum 0.5 inches, recommended 0.75 inches).
+- **Plaintext Resume Pasted Without Original PDF/DOCX File**: Evaluate visible reading order, section ontology, date granularity, and character hygiene accurately; mark font-family, exact margin inches, and PDF header-box geometry as `[Cannot verify from plaintext — inspect original file]`.
+- **Resume Audited Without Target Job Description**: Report structural parseability checks cleanly and mark Keyword Match `Not computed — target JD not supplied` rather than guessing missing keywords.
+- **Sparse Candidate Contact Info or Unquantified Bullets**: Flag absent fields strictly per parsing hygiene rules without inserting placeholder phone numbers or inventing achievement metrics (`99.99%`, `5M msgs`).
+- **No Resume Provided**: Abstain from running an audit under `system.document.compile`; return an intake prompt asking for raw resume text/file and optional target JD.
 
-### Phase 2: Entity & Contact Extraction Audit
-- Test regular expression and NLP extraction for:
-  - Full Name (must be the dominant H1 text element).
-  - Primary Email (must be RFC 5322 compliant, clickable mailto link).
-  - Phone Number (must include standard formatting: `(XXX) XXX-XXXX` or `+1-XXX-XXX-XXXX`).
-  - Physical Location (City, State/Country - no full street address required).
-  - Web Properties (LinkedIn, GitHub, Portfolio - explicit URLs without obfuscated link text).
+## Common Pitfalls & Anti-Patterns
 
-### Phase 3: Section Hierarchy & Chronology Audit
-- Ensure headers use distinct, ascending heading levels or clear capitalization hierarchy.
-- Validate date consistency across all roles:
-  - Check for chronological order (most recent role first).
-  - Verify concurrent roles are clearly labeled.
-  - Flag overlapping date conflicts or unexplained multi-year gaps for user review.
-
-### Phase 4: Keyword Matching & Semantic Density
-- Extract hard technical skills, tools, frameworks, and certifications.
-- Calculate exact-match frequency (ideal: 2–4 occurrences for primary skills across bullet points).
-- Flag keyword stuffing traps (e.g., hidden white text, endless lists of uncontextualized acronyms) that trigger anti-cheat rejection filters.
-
-## Concrete Diagnostic Example
-
-### Bad Input (Parsing Trap):
-```text
-[Left Sidebar - 30% Width]        [Main Column - 70% Width]
-SKILLS                           EXPERIENCE
-Python, React, AWS               Acme Corp | Senior Engineer | 2022 - Present
-CONTACT                          - Built distributed pipeline handling 5M msgs.
-john@doe.com                     Beta Inc | Software Engineer | 2020 - 2022
-(555) 019-2831                   - Created user auth service.
-```
-
-### Parser Output Disruption:
-`SKILLS EXPERIENCE Python, React, AWS Acme Corp | Senior Engineer | 2022 - Present CONTACT - Built distributed pipeline...`  
-*(Notice how skills and company names collide into unparseable entities).*
-
-### Remediated Recommendation (Single-Column Linear Flow):
-```text
-John Doe
-San Francisco, CA • john@doe.com • (555) 019-2831 • linkedin.com/in/johndoe • github.com/johndoe
-
-PROFESSIONAL EXPERIENCE
-Acme Corp — Senior Software Engineer                         03/2022 – Present
-• Architected and deployed distributed event pipeline processing 5M+ daily messages with 99.99% uptime.
-
-Beta Inc — Software Engineer                                  06/2020 – 02/2022
-• Engineered OAuth2/OIDC authentication service supporting 120k active enterprise users.
-
-TECHNICAL SKILLS
-• Languages & Frameworks: Python, TypeScript, React, Node.js, FastAPI
-• Cloud & Infrastructure: AWS (ECS, S3, RDS), Docker, Kubernetes, Terraform
-```
+- Guessing PDF margin widths or hidden-frame issues when the candidate only pasted Markdown or plain text.
+- Fabricating an arbitrary `Overall Score` or synthetic `Missing Keywords` list without a supplied JD.
+- Recommending keyword-stuffing blocks or replacing candidate achievements with invented metrics during remediation.
 
 ## Triggers
 
@@ -115,12 +62,10 @@ Use when requests contain: `ats audit`, `ats scan`, `parse test`, `resume parser
 
 ## Output Contract
 
-Produce a structured markdown audit report:
-1. **Executive Summary & Parseability Score** (`0–100` Index with Pass/Conditional/Fail verdict).
-2. **Critical Parsing Hazards (P0/P1)**: Explicit layout, table, header, or font issues that guarantee parser failure.
-3. **Entity Extraction Report**: Table showing extracted Name, Email, Phone, Location, Social URLs.
-4. **Section & Chronology Breakdown**: Status of each standard section header and date formatting.
-5. **Keyword Alignment & Missing Skills**: Sourced list of critical keywords missing from the text.
-6. **Remediation Action Plan**: Step-by-step checklist to achieve a 95+ score.
+Produce a structured Markdown ATS diagnostic report keeping TOTAL output `<= 700` words in this exact order:
+1. **Parseability Index (`## Parseability Index`)**: Deterministic score breakdown (`0–100`) citing verified sub-scores plus explicit disclaimer for any uninspectable binary layout metrics (`<= 130` words).
+2. **Critical Parsing Hazards (`## Critical Parsing Hazards`) & Entity Audit**: Verbatim defect summary citing exact problematic headers, date strings, or layout patterns observed in the resume.
+3. **Conditional Keyword Alignment Matrix**: Term-by-term match breakdown when a target JD is supplied — otherwise explicitly state `Not computed — target JD omitted` under `system.document.compile`.
+4. **Prioritized Remediation Checklist**: Actionable single-column and ontology fixes preserving every original candidate fact verbatim (`never fabricate` metrics or contact details).
 
-Scope for this skill is `system.document.compile`: auditing and compiling verified ATS document specifications.
+Scope for this skill is `system.document.compile`: auditing document specifications against enterprise parser behavior.

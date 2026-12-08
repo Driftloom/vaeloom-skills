@@ -540,6 +540,24 @@ def test_must_preserve_source_numbers_handles_commas_and_word_boundaries(domains
     )
     assert ip_and_list["missing_source_numbers"] == []
 
+    # Unordered markdown list prefixes ('- ', '* ', '+ ') must not turn positive numbers negative,
+    # while explicit unary minus signs inside list items ('- -7 degrees') must remain negative.
+    bullet_ok = domains.domain_mechanical_evidence(
+        "7 years ML infra, 50th percentile TC, 42 systems, -7 degrees.",
+        {"must_preserve_source_numbers": True},
+        source_input="- 7 years ML infra\n- 50th percentile TC\n* 42 systems\n- -7 degrees",
+    )
+    assert bullet_ok["missing_source_numbers"] == []
+    assert "dropped_source_numbers" not in bullet_ok["violations"]
+
+    bullet_missing_neg = domains.domain_mechanical_evidence(
+        "7 degrees instead of negative.",
+        {"must_preserve_source_numbers": True},
+        source_input="- -7 degrees",
+    )
+    assert bullet_missing_neg["missing_source_numbers"] == ["-7"]
+    assert "dropped_source_numbers" in bullet_missing_neg["violations"]
+
 
 # ── expected_numbers ─────────────────────────────────────────────────────
 

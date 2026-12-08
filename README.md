@@ -52,7 +52,7 @@ vaeloom-skills/
 
 ---
 
-## 🎯 Skill Catalog (33 Skills — 28 Shared with Vaeloom + 5 Repo-Only)
+## 🎯 Skill Catalog (33 Skills — Full Vaeloom Catalog Parity)
 
 ### 🌟 Core Vaeloom Flagship Skills
 
@@ -140,7 +140,7 @@ All PRs and pushes to `master` trigger the GitHub Actions workflow in [`.github/
 ## 📦 Usage & Installation
 
 ### With Vaeloom (Optional Platform Integration)
-Standalone CLI usage and verification in this repository do not require running [Vaeloom](https://github.com/Driftloom/Vaeloom). When used inside Vaeloom (`apps/api` and `apps/web`), the 28 shared skills can also be dynamically synced via the optional Vaeloom backend endpoint:
+Standalone CLI usage and verification in this repository do not require running [Vaeloom](https://github.com/Driftloom/Vaeloom). When used inside Vaeloom (`apps/api` and `apps/web`), all 33 shared skills can also be dynamically synced via the optional Vaeloom backend endpoint:
 ```bash
 POST /capabilities/sync-github
 ```
@@ -159,7 +159,10 @@ cp -r skills/* ~/.agents/skills/
 
 ## Multi-Domain Layer 3 Suite (All 33 Skills)
 
-Beyond the `3` Gate G1 bullet skills in `evals/layer3_tasks.json`, Layer 3 now covers all `30` remaining skills (`120` tasks across `5` output archetypes in `evals/layer3_catalog_tasks.json` + `evals/layer3_domains.py`, bringing total Layer 3 task coverage to `180` across `33/33` skills):
+Beyond the `3` Gate G1 bullet skills in `evals/layer3_tasks.json`, Layer 3 covers all `30` remaining skills (`120` tasks across `5` output archetypes in `evals/layer3_catalog_tasks.json` + `evals/layer3_domains.py`, bringing total Layer 3 task coverage to `180` across `33/33` skills):
+
+- **Full `30`-skill live held-out run (`layer3-catalog-s1.json`, `gemini-3.5-flash-lite`, `1` seed × `60` held-out tasks, snapshot `de9476b`):** **`0/60` (`0%`) mechanical vetoes** (`forbid_ungrounded_urls` enabled on `10/60` tasks; invented-metric regex targets unmeasured `30/60` tasks) with **`9.13/10` raw judge mean** and **`8.83/10` adjudicated mean** (`4` judge-missed grounding issues in `ipg-held-02`, `pcs-held-01`, `rao-held-01`, and `rvm-held-02` audited to `truthfulness = 0`, yielding `9/30` adjudicated `10.0/10` skills and `9.13/10` adjudicated 5-skill pilot cohort mean over pre-hardening `5.25/10`; see `docs/layer3-catalog.md` for full scope, methodology caveats, and follow-up `SKILL.md` fixes pending daily API quota reset).
+- **Pre-edit cross-model inter-judge finding:** An earlier `180`-pair `qwen/qwen3.8-27b` calibration (`67.8%` exact agreement, `mean |delta| = 1.53/10`) identified `short_outreach:voice_and_hook` (`3.20` `AMBIGUOUS`) for follow-up anchor tightening (documented in `docs/layer3-catalog.md`).
 
 ```bash
 # Offline synthetic check across all 30 non-G1 skills
@@ -169,7 +172,7 @@ python evals/layer3_judge.py --suite catalog --backend stub --split held_out --s
 python evals/layer3_judge.py --suite all --list
 ```
 
-See [docs/layer3-catalog.md](docs/layer3-catalog.md) and [`layer3-catalog-pilot-s1.json`](layer3-catalog-pilot-s1.json) for archetype definitions, deterministic domain checks, and the `5`-skill held-out live pilot measurements.
+See [docs/layer3-catalog.md](docs/layer3-catalog.md), [`layer3-catalog-s1.json`](layer3-catalog-s1.json), and [`layer3-catalog-pilot-s1.json`](layer3-catalog-pilot-s1.json) for archetype definitions, deterministic domain checks, and live benchmark results.
 
 ---
 

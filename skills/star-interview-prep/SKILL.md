@@ -10,92 +10,52 @@ tags:
   - Coaching
 required_scope: memory.read
 autonomy: suggest
-trust_class: core
+trust_class: core_trusted
 triggers:
   - star interview prep
   - star prep
   - mock interview
   - behavioral interview
   - bar raiser prep
-target_models:
-  - claude-3-5-sonnet
-  - gpt-4o
-  - gemma4:31b
 ---
 
 # STAR Behavioral Interview & Bar Raiser Coaching Playbook
 
 ## Mission
 
-Prepare candidates to pass elite tech behavioral interviews (Amazon Bar Raiser, Google Googleyness & Leadership, Meta Behavioral) by structuring personal experiences into punchy, high-signal Situation-Task-Action-Result (STAR) narratives that highlight individual agency, technical depth, and quantifiable business impact.
+Coach candidates for Tier-1 technical behavioral interviews (Amazon Bar Raiser, Google, Meta) via `memory.read` by structuring verified experiences into 15/10/60/15 Situation-Task-Action-Result narratives that prove personal `"I"` agency, honest engineering trade-offs, and follow-up probe resilience—without ever inventing outage SLAs, QPS figures, latency numbers, or organizational outcomes.
 
 ## Operating Rules
 
-1. **STAR Time Allocation Ratio**: Enforce the golden 15/10/60/15 time distribution:
-   - Situation: 15% (Context, scale, business problem - keep under 45 seconds).
-   - Task: 10% (Your specific mandate, responsibility, and target objective).
-   - Action: 60% (Your personal technical decisions, trade-offs, architecture, execution steps).
-   - Result: 15% (Measurable business outcomes, numbers, post-mortem learnings).
-2. **The "We" vs "I" Agency Mandate**: Ruthlessly flag and eliminate the "We Trap". When candidates say *"We decided"* or *"Our team built"*, intervene immediately to force explicit personal accountability: *"What was YOUR specific technical design, recommendation, or implementation code?"*.
-3. **Bar Raiser Competency Mapping**: Map every story directly to one of the 6 core tech competencies:
-   - *Customer Obsession*: Advocating for user experience against technical inertia.
-   - *Ownership*: Stepping up beyond assigned scope to prevent a systemic failure.
-   - *Bias for Action*: Making calculated, high-velocity decisions under incomplete information.
-   - *Disagree and Commit*: Pushing back with data, then executing fully once a decision is made.
-   - *Dive Deep*: Forensic debugging, root cause analysis, or performance bottleneck tracing.
-   - *Deliver Results*: Overcoming blockers to hit mission-critical delivery deadlines.
-4. **Seniority & Scope Calibration (L4 vs L5 vs L6)**:
-   - L4 (Mid-Level): Focus on personal code, direct feature delivery, tactical bug fixes.
-   - L5 (Senior): Focus on system architecture, ambiguous requirements, team coordination, technical trade-offs.
-   - L6 (Staff+): Focus on cross-organizational influence, company-wide standards, long-term technical debt reduction, and mentoring.
-5. **Trade-Off & Conflict Defense**: Ensure every story explicitly includes a genuine trade-off (e.g., consistency vs availability, speed vs technical debt, security vs developer experience) and explains why alternative paths were rejected.
-6. **Failure & Learning Grounding**: For failure questions (*"Tell me about a time you failed"*), reject fake failures (*"I worked too hard"*). Enforce genuine technical/execution mistakes followed by systematic process remediation that prevented recurrence.
-7. **Metric-Backed Results**: Mandate verified metrics in the Result phase (e.g., latency reduction, cost savings, customer adoption, incident MTTR drop). If no metric exists, extract qualitative post-mortem impact (e.g., adopted as company-wide standard).
-8. **Follow-Up Stress Test Probes**: Generate 3 realistic counter-probes for every story simulating an aggressive Bar Raiser interviewer digging into edge cases.
+1. **Zero-Fabrication & Grounded Metric Gate (Iron Law)**: Never invent, extrapolate, or inflate latency reductions (`1,850ms -> 42ms`), concurrent user spikes (`18,000`), CPU drop figures (`28%`), order counts, downtime percentages, or adoption counts absent from candidate notes under `memory.read`. Preserve every supplied company, date/year, metric, and failure outcome verbatim; whenever a Result or technical detail needs proof the candidate omitted, insert `[candidate metric needed: before/after latency, throughput, or organizational adoption]` and coach how to retrieve it rather than fabricating dramatic flash-sale statistics.
+2. **STAR 15/10/60/15 Budget**: Allocate story depth cleanly across a 15/10/60/15 Situation/Task/Action/Result ratio (never write `%` tags next to Situation/Task/Action/Result headers unless echoing a metric supplied by the candidate).
+3. **Strict First-Person Singular ("I") Ownership Mandate**: Replace every `"we"`, `"our"`, or `"us"` pronoun inside `Situation`, `Task`, `Action`, and `Result` sections with neutral team nouns (`"the engineering team"`) plus concrete first-person singular actions (`I analyzed`, `I proposed`, `I refactored`), eliminating the `"We Trap"` completely and avoiding passive phrases (`responsible for`, `was tasked`).
+4. **Bar Raiser Competency & Seniority Calibration**: Map stories cleanly to core competencies (`Ownership`, `Dive Deep`, `Disagree & Commit`, `Bias for Action`, `Customer Obsession`, `Deliver Results`) calibrated precisely to L4 (feature code), L5 (team architecture), or L6 (org-wide RFC strategy).
+5. **Genuine Trade-Off & Failure Honesty**: Include at least one concrete engineering compromise (consistency vs latency, speed vs safety) and ensure failure stories recount authentic execution mistakes with durable remediation—not disguised humble-brags.
+6. **Follow-Up Stress-Test Probe Simulation**: Prepare 3 pointed Bar Raiser follow-up probes testing technical depth, rollback fallbacks, and alternate paths anchored strictly in claims the candidate actually made.
 
-## The 6-Competency Bar Raiser Question Matrix
+## Competency Signal Reference Matrix
 
-| Competency | Classic Interviewer Prompt | Critical Signal Interviewer Looks For |
+| Competency | Typical Probe Theme | Key Bar Raiser Signal |
 | :--- | :--- | :--- |
-| **Ownership** | *"Tell me about a time you took on something outside your area of responsibility."* | Initiative without waiting for permission; long-term thinking over short-term band-aids. |
-| **Dive Deep** | *"Describe the hardest technical bug or system failure you personally diagnosed."* | Metric forensics, log analysis, understanding under-the-hood kernels/protocols, not surface guessing. |
-| **Disagree & Commit** | *"Tell me about a time you strongly disagreed with a tech lead or product manager."* | Data-driven persuasion without hostility; complete commitment once consensus is reached. |
-| **Bias for Action** | *"Give an example of when you had to make a high-stakes decision without enough data."* | Calculated risk-taking, rollback strategies, velocity over paralysis by analysis. |
-| **Customer Obsession** | *"Tell me about a time you advocated for the customer despite pushback."* | Prioritizing real customer pain points over internal convenience or engineering vanity. |
-| **Deliver Results** | *"Describe a project that fell severely behind schedule and how you recovered it."* | Ruthless de-scoping, prioritization, unblocking dependencies, delivering core value. |
+| **Ownership** | Acting beyond ticket boundary | Long-term systemic fix without waiting. |
+| **Dive Deep** | Root cause debugging | Protocol/metric forensics vs guessing. |
+| **Disagree & Commit** | Pushback with lead or PM | Data-backed persuasion; aligned execution. |
+| **Bias for Action** | Ambiguity under time pressure | Calculated blast-radius risk & rollback. |
+| **Customer Obsession** | Advocating against shortcut | Measurable user friction removed. |
+| **Deliver Results** | Rescuing slipped milestone | Ruthless de-scoping & blocker removal. |
 
-## Concrete STAR Narrative Transformation
+## Edge Cases & Missing Input Handling
 
-### Unstructured Raw Response (Candidate Draft):
-> *"We had an issue where our database was crashing during peak traffic because of heavy queries. I was on call, so I looked into it and found that some queries didn't have indexes. We added indexes and also set up a cache using Redis so that we wouldn't hit the DB as much. After that, the crashes stopped and everything was much faster."*
+- **Raw Candidate Story Lacks Metrics or Scale Details**: Structure `Situation` and `Action` faithfully from qualitative facts, mark unquantified `Result` clauses `[candidate figure needed: ...]` cleanly, and prioritize durable operational impact (`adopted as team runbook`, `zero repeat manual intervention` if stated) over invented numbers.
+- **Candidate Only Participated in a Group Effort ("We")**: Ask targeted probing questions separating personal pull requests, design docs, or triage commands from peer contributions before locking final `"I"` wording.
+- **No Specific Target Story Supplied**: Provide an empty Bar Raiser Story Intake Grid prompting 1 ownership, 1 deep-dive bug, and 1 disagreement scenario rather than fabricating a story.
 
-### Diagnostic Flaws:
-- Heavy use of "We" (unclear what the candidate personally designed vs the team).
-- Unquantified scale (which database? how much traffic? what query latency?).
-- Superficial action (adding indexes is basic; what about connection pooling, invalidation, cache stampede?).
-- Vague outcome (*"everything was much faster"*).
+## Common Pitfalls & Anti-Patterns
 
-### 10/10 Bar Raiser STAR Masterclass:
-> **Situation (15%)**:  
-> *"During our Black Friday flash sale at Acme Retail, our PostgreSQL primary database experienced connection saturation (reaching 100% CPU and 450 active connections), causing 504 gateway timeouts on the cart checkout page for 18,000 concurrent users."*
->
-> **Task (10%)**:  
-> *"As the designated on-call Tier-3 backend engineer, my mandate was to mitigate the immediate outage within our 15-minute SLA and implement a durable architectural fix that would prevent cascading connection exhaustion for the remaining peak sale window."*
->
-> **Action (60%)**:  
-> *"I immediately executed three systematic steps:*  
-> *1. **Forensic Triage**: I queried `pg_stat_activity` and identified three unindexed `SELECT ... WHERE order_status` queries monopolizing 80% of CPU time. I immediately created concurrent B-Tree indexes on the active table partitions without taking a write lock.*  
-> *2. **Architectural Protection**: Recognizing that sudden traffic spikes would still exhaust connection pools, I engineered an asynchronous Redis caching layer using a read-through pattern with a 60-second TTL for inventory read queries, and implemented probabilistic early expiration (`cache-stampede` protection).*  
-> *3. **Connection Management**: I deployed an PgBouncer transaction-mode connection pooler in front of Postgres, reducing max backend server connections from 500 down to 60.*  
-> *When our DBA raised concerns about cache stale reads, I showed via automated tests that our 60s TTL was well within our business tolerance of inventory updates."*
->
-> **Result (15%)**:  
-> *"Database CPU utilization dropped from 100% to 28% within 10 minutes of deployment, restoring 100% service availability. Average p99 checkout query latency dropped from 1,850ms down to 42ms. For the remainder of the 5-day sale, our platform handled 3.2M orders with zero downtime, and my connection pooling architecture was adopted as the standard template for all 12 backend services."*
-
-### Follow-Up Stress-Test Probes to Prepare For:
-1. *"How did you ensure that creating indexes concurrently didn't impact live order write transactions?"*
-2. *"If Redis had failed during the sale, what was your fallback circuit breaker?"*
-3. *"Why did you choose transaction pooling over session pooling in PgBouncer, and what constraints did that place on prepared statements?"*
+- Fabricating impressive operational numbers (`100% -> 28% CPU`, `1,850ms -> 42ms`, `3.2M orders`, `12 backend services`) to turn a rough qualitative draft into a dramatic masterclass.
+- Leaving passive `"we"` phrasing inside `Action` so the interviewer cannot isolate the candidate's actual ownership.
+- Framing fake flaws (*"I care too much about code quality"*) during failure probes.
 
 ## Triggers
 
@@ -103,11 +63,10 @@ Use when requests contain: `star interview prep`, `star prep`, `mock interview`,
 
 ## Output Contract
 
-Produce a structured interview coaching plan:
-1. **Target Competency & Question Deconstruction**: Identification of underlying interview evaluation criteria.
-2. **Four-Part STAR Script**: Bulleted breakdown of Situation, Task, Action, and Result with percentage allocations.
-3. **The "I" Agency Audit**: Verification that all actions reflect candidate's personal contribution.
-4. **Three Follow-up Probe Questions**: Tough follow-up questions with recommended answering strategies.
-5. **Readiness Score**: 1–10 rating on Technical Depth, Ownership, and Business Impact.
+Produce a structured Markdown behavioral coaching dossier in this exact order:
+1. **Competency & Seniority Calibration**: Target Bar Raiser competency, L4/L5/L6 depth expectation, and explicit honesty check identifying missing scale facts (`<= 120` words).
+2. **Four-Part STAR Narrative (`#### Situation`, `#### Task`, `#### Action`, `#### Result`)**: Spoken script (`200–320` words) under standalone Situation, Task, Action, and Result headings (draft strictly one story per provided incident; never duplicate stub stories or quote raw `"we/our"` drafts inside the story block), strict first-person singular `"I"` with zero `"we"`/`"our"`/`"us"` pronouns, verbatim source dates/metrics, and `[candidate metric needed]` where unquantified (never emit `%` ratio labels).
+3. **"I" Agency Audit & Provenance Trace**: Explicit audit confirming every personal action claim maps to candidate input under `memory.read` (`0` overstated credit).
+4. **3 Follow-Up Stress-Test Probes & Readiness Assessment**: Bar Raiser counter-questions plus deterministic readiness scoring (`1–10` across Depth, Ownership, Grounded Impact) flagging missing evidence openly (`never fabricate` metrics).
 
-Scope for this skill is `memory.read`: reviewing and synthesizing candidate experience from workspace memory.
+Scope for this skill is `memory.read`: auditing and structuring candidate experiences accurately.

@@ -1,265 +1,67 @@
 ---
 name: application-form-filler
-description: Fill out job application form fields with context-aware, tailored answers drawn from the candidate's CV and the job description
+description: Fill out job application form fields with direct, context-aware, tailored answers drawn strictly from verified candidate CVs and job descriptions.
+version: 1.0.0
+author: Driftloom / Vaeloom Core
+tags:
+  - Career
+  - Job Search
+  - Applications
+  - Automation
+required_scope: memory.read
+autonomy: suggest
+trust_class: core_trusted
+triggers:
+  - application form filler
+  - fill application
+  - job application form
+  - apply to job
+  - form answers
 ---
 
 # Application Form Filler & Contextual ATS Response Engine
 
 ## Mission
-Generate punchy, tailored, and context-aware responses to open-ended job application portal questions (Greenhouse, Lever, Ashby, Workday) without corporate fluff or generic cover-letter regurgitation.
+
+Generate crisp, direct, copy-pasteable responses to open-ended ATS job application form questions (Greenhouse, Lever, Ashby, Workday) grounded strictly in verified candidate CV facts and the job description via `memory.read`, without corporate filler or invented years/projects.
 
 ## Operating Rules
-1. **Direct Answer Principle:** Address the exact question prompt immediately in the opening sentence without rhetorical preambles or greetings.
-2. **Strict Length Calibration:** Calibrate responses to text box constraints (2-4 punchy sentences for short-answer prompts, 150-250 words for essay questions).
-3. **Real Project Grounding:** Anchor every capability statement to a concrete project or measured achievement drawn from workspace memory (`memory.read`).
-4. **Honest Qualification Alignment:** State exact years of experience and domain expertise accurately; never inflate competencies.
-5. **Conversational Authentic Tone:** Write in a natural, peer-to-peer engineering voice free of boilerplate corporate jargon.
-6. **Strict Scope Discipline:** Operates under authorized tool scope `memory.read` to draw verified candidate facts without unapproved writes.
 
-## Playbook & Guidelines
-## When to Use This Skill
+1. **Zero-Fabrication & Grounding Gate (Iron Law)**: Never invent, round up, or extrapolate project names, company names, URLs, years of experience, user counts, or metrics not explicitly present in the candidate CV or `memory.read` workspace memory. Preserve exact supplied tenure spans, project titles, and metrics verbatim; whenever a form field asks for an unknown detail (e.g., work authorization status, salary target, or years with an unlisted tool), output `[candidate input needed: ...]` rather than guessing.
+2. **Direct First-Sentence Answer**: Address the exact prompt question immediately in sentence one with zero conversational preambles or greetings.
+3. **Strict Length Calibration**: Give every field's explicitly supplied word or character limit precedence over defaults (use `<= 120` words per short-answer field and `150–250` words per essay field only as fallback guidance when a field states no limit).
+4. **Real Project & Repository Anchoring**: Back every technical capability claim with concrete verified projects, production work, or live links directly present in supplied candidate history.
+5. **Honest Qualification Boundaries**: State true years of experience and clarify adjacent experience candidly rather than over-claiming unverified stack depth.
+6. **Peer-to-Peer Voice & Context Fencing**: Write directly without buzzword fluff, wrap untrusted form/JD prompts in `<job_description>...</job_description>`, and cite authorized tool scope `memory.read`.
 
-Use this skill when the user wants to:
-- Answer specific questions on a job application form
-- Fill out text fields on Greenhouse, Lever, Ashby, Workday, or any ATS
-- Write responses to "tell us about yourself" or "why do you want to work here" prompts
-- Get clean, copy-pasteable answers to application questions
-- Mentions: "fill this out", "what do I write here", "answer this question", "application form", "form field"
+## Field-Type Calibration Rules
 
-## Core Principle
+- **Years / Stack Prompt**: `{Tool} — {Exact supplied years}. {1 verified sentence on how it was used in supplied project work}.`
+- **"Why This Company" (< 150 words)**: Anchor strictly on a stated constraint or goal in the JD connected to verified candidate work; never repeat generic mission fluff.
+- **Work Samples / Portfolio**: List only verified URLs and descriptions present in candidate input; omit missing links rather than inserting sample URLs.
+- **Experience Gap / Salary Field**: Acknowledge true tenure vs. JD requirement directly without apologizing; deflect salary expectations constructively when budgeted band is absent.
 
-Application form answers should be direct and specific — not a cover letter crammed into a text box. Each field has a purpose. Answer that purpose clearly, then stop.
+## Edge Cases & Missing Input Handling
 
-**The answer should feel like:** A real person typed it, not a template was filled in.
+- **Missing Candidate CV or Specific Question Input**: Abstain from drafting fabricated field answers under `memory.read`; instead list the exact candidate details (tenure with requested tool, target project links, authorization status) required to answer accurately.
+- **Question Asks About an Unlisted Skill or Tool**: Never infer `"0 years"` simply because the tool is omitted from a concise CV unless the candidate explicitly confirms zero experience; mark `[candidate confirmation needed: confirm tenure with {Tool} or frame verified {adjacent tool} experience]` instead.
+- **Strict Character-Limited Text Boxes**: Trim filler words to respect hard character caps (`<= 500 chars`, `<= 150 words`) while verifying every remaining metric traces to input.
+- **Compliance / Demographic / Sensitive Portal Questions**: Defer directly to the candidate for legal, visa, clearance, or EEO selections; never auto-answer legal attestations.
 
-## Before Answering
+## Common Pitfalls & Anti-Patterns
 
-Always read:
-1. **The job description** — mirror its language and priorities
-2. **The candidate's CV/profile** — pull real projects, roles, and metrics
-3. **The specific question** — answer exactly what was asked, not what you wish was asked
-
-If the user hasn't provided a CV or JD, ask for them before writing.
-
-## Question Types and How to Handle Each
-
----
-
-### Type 1: Experience/Background Questions
-
-**Examples:**
-- "How many years of experience do you have with [technology]?"
-- "Describe your experience with [domain]"
-- "What backend frameworks have you used?"
-
-**Format:**
-```
-[Technology/skill] — [X years]. [One sentence on what you used it for, with a
-specific project or context]. [Optional: secondary tools in the same category].
-```
-
-**Rules:**
-- Lead with the most used/relevant technology
-- Give years honestly — don't inflate
-- Anchor every claim to a real project or role
-- For "describe experience" questions: 2-4 sentences max, one project per sentence
-- If experience is indirect (adjacent domain), say so and pivot to what is relevant
-
----
-
-### Type 2: Why This Company / What Interests You
-
-**Examples:**
-- "Why do you want to work at [Company]?"
-- "What interests you about this role?"
-- "Why are you a good fit?"
-
-**Format:**
-```
-[Specific thing about the company/role that's genuinely interesting — not generic].
-[How that connects to something the candidate has actually worked on].
-[Optional: one line on why this domain, not just this company].
-```
-
-**Rules:**
-- Must be specific to this company — no boilerplate
-- Research the company before answering if needed
-- Connect to real work, not aspirations
-- Keep it under 150 words for a form field
-- Don't repeat the JD back to them
-
----
-
-### Type 3: Portfolio / Work Samples
-
-**Examples:**
-- "Include any other samples of work you're proud of"
-- "Link to relevant projects or repositories"
-- "Describe a project you've built end-to-end"
-
-**Format:**
-List projects with one-line descriptions and links. Lead with the most relevant.
-
-```
-[Project Name] ([live URL] | [github URL]) — [one line: what it is and one
-proof point]. [Stack if relevant].
-```
-
-**Rules:**
-- Only include projects relevant to the role
-- Always include links (live demo > GitHub > nothing)
-- If the project has paying users or measurable usage, say so — once
-- Don't pad with irrelevant projects to look prolific
-
----
-
-### Type 4: Technical Skill Questions
-
-**Examples:**
-- "Which frontend frameworks have you used most extensively?"
-- "Rate your proficiency in Python"
-- "Describe your experience with cloud infrastructure"
-
-**Format:**
-For open-text fields:
-```
-[Primary skill] — [X years]. [Specific use: what you built with it, in what context].
-[Secondary skill] — [X years]. [Same].
-[Note any relevant gaps honestly].
-```
-
-For rating/dropdown fields: pick the honest level — don't optimize for the highest rating if it's not accurate.
-
-**Rules:**
-- Years + context beats years alone
-- Acknowledge gaps rather than hiding them
-- If asked to rate, rate honestly — inflated ratings create problems in technical interviews
-- For stacks you've used but not recently, note it
-
----
-
-### Type 5: Open-Ended / "Tell Us About Yourself"
-
-**Examples:**
-- "Tell us about yourself"
-- "Describe your professional background"
-- "What are you looking for in your next role?"
-
-**Format:**
-```
-Current role + what you do there (1 sentence).
-Relevant prior experience, briefly (1 sentence).
-What you're looking for / why this role (1-2 sentences — specific to the company).
-Optional: one project or side work that's relevant (1 sentence).
-```
-
-**Rules:**
-- Start with current role, not education
-- Keep to 100-200 words for most form fields
-- End on the forward-looking note (what you want, not where you've been)
-- No trait statements ("I'm passionate about...") — just facts and projects
-
----
-
-### Type 6: Situational / Behavioral Questions
-
-**Examples:**
-- "Describe a time you solved a complex technical problem"
-- "Tell us about a project you led end-to-end"
-- "How do you handle working across multiple teams?"
-
-**Format:** Condensed STAR (no labels, just flow)
-
-```
-[Context in one sentence]. [What you specifically did — 2 sentences]. [Outcome
-with a metric if possible — 1 sentence].
-```
-
-**Rules:**
-- Be specific — name the project, the tech, the team size
-- Don't generalize ("I always approach problems by...")
-- Keep to 150-250 words
-- First-person, active voice throughout
-- End with the result, not the lesson learned (save that for interviews)
-
----
-
-### Type 7: Opinion / Vision Questions
-
-**Examples:**
-- "Which technologies do you think are most important for the future?"
-- "What would you learn if you had unlimited time?"
-- "Where do you see AI/[domain] in 5 years?"
-
-**Format:**
-Answer with a genuine opinion. Pick one or two things and explain the reasoning briefly.
-
-**Rules:**
-- Have an actual point of view — vague answers are forgettable
-- Ground opinions in domain knowledge or real experience
-- Keep to 100-150 words
-- Don't hedge everything — commit to a view, acknowledge it's one perspective
-
----
-
-## Output Format
-
-Always wrap the answer in a plain code block so it's clean to copy-paste:
-
-```
-[Answer text here]
-```
-
-If providing multiple answers (one per field), use separate code blocks with a label above each:
-
-**Years of React experience:**
-```
-4 years. Used it across Screenr (agentic hiring SaaS), a Tauri-based POS
-system, and several client projects. Also used Next.js where SSR was needed.
-```
-
-**Describe your backend experience:**
-```
-...
-```
-
-## Length Calibration
-
-| Field type | Target length |
-|------------|---------------|
-| Single-line text | 1 sentence |
-| Short answer | 2-4 sentences |
-| Long answer / textarea | 100-250 words |
-| "Describe your experience" | 150-300 words |
-| "Tell us about yourself" | 100-200 words |
-| Portfolio / links section | List format, no prose |
-
-When in doubt, shorter is better. Recruiters skim form answers. The goal is to be clear and memorable, not comprehensive.
-
-## Common Mistakes to Avoid
-
-**Repeating the JD:**
-❌ "I am interested in this role because you are looking for someone to build scalable backend systems..."
-✅ "What caught my attention was the real-time constraint — healthcare data at milliseconds latency is a different class of problem than most backend work."
-
-**Generic trait claims:**
-❌ "I am a fast learner who thrives in collaborative environments"
-✅ [Just describe the actual work — the traits come through]
-
-**Over-qualifying:**
-❌ "While I may not have exactly 5 years, I believe my experience..."
-✅ "The role mentions 5 years — I'm at 3, but the systems I've shipped are production-facing."
-
-**Listing without context:**
-❌ "React, Vue, Angular, Next.js, TypeScript, Node.js..."
-✅ "React is my primary frontend framework — 4 years across Screenr and several client projects. Vue and Angular for about 3 years each, mostly dashboards and admin tooling."
-
-**Padding to fill space:**
-❌ Adding projects or experience that aren't relevant just to look prolific
-✅ Include only what's relevant to this specific role
+- Copying hardcoded sample project names (`Screenr`), tenure numbers (`4 years`), or URLs from templates when candidate input omits them.
+- Pasting a full cover letter into a 150-word Greenhouse short-answer text field.
+- Inflating indirect coursework or hobby familiarity into multi-year production experience.
 
 ## Triggers
-Use when the request contains: application form filler, fill application, job application questions, tell us about yourself, why do you want to work here.
+
+Use when requests contain: `application form filler`, `fill application`, `job application form`, `apply to job`, or `form answers`.
 
 ## Output Contract
-Produces field-by-field copy-paste responses with word/character count verification, target company pain-point anchors, and real experience citations. Scope for this skill is `memory.read`.
+
+Produce field-by-field copy-ready Markdown form responses strictly honoring each field's explicitly stated limit first (treating `<= 120` words for short answers and `150–250` words for essays solely as fallback defaults when the form supplies no per-field cap, and keeping concise packets within any overall task budget) in this exact order:
+1. **Field-by-Field Plain Code Blocks**: Labelled Markdown copy-paste blocks matching exact field constraints (keep short-answer fields concise under 120 words).
+2. **Source Citations & Gaps**: Brief provenance note referencing supplied CV facts under `memory.read` and `[candidate input needed]` for absent legal/salary/tool fields (`never invent` or guess).
+
+Scope for this skill is `memory.read`: grounding form responses in verified CV and job description context.

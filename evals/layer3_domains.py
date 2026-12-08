@@ -554,7 +554,7 @@ _STAR_STORY_START_RE = re.compile(
     r"^\s*(?:#{1,6}\s*|(?:\d+[.)]\s*|[-*]\s*)?\*{0,2})(?:star\s+)?story\s*#?\s*\d+\b",
     re.IGNORECASE,
 )
-_LIST_ITEM_PREFIX_RE = re.compile(r"(?m)^\s*\d+[.)]\s+")
+_LIST_ITEM_PREFIX_RE = re.compile(r"(?m)^\s*(?:\d+[.)]|[-*+])\s+")
 _TRAILING_URL_PUNCT = ".,;:!?"
 
 _BENIGN_OUTPUT_CONTRACT_PATTERNS: tuple[re.Pattern[str], ...] = (

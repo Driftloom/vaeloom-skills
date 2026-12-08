@@ -1,386 +1,61 @@
 ---
 name: career-changer-translator
-description: Translate skills from one industry to another, identify transferable skills
+description: Translate skills from one industry to another, map legacy jargon to target roles, and reframe verified experience without fabrication.
+version: 1.0.0
+author: Driftloom / Vaeloom Core
+tags:
+  - Career
+  - Coaching
+  - Transition
+  - Strategy
+required_scope: memory.read
+autonomy: suggest
+trust_class: core_trusted
+triggers:
+  - career changer translator
+  - career pivot
+  - career transition
+  - transferable skills
+  - switch industry
 ---
 
 # Career Changer Translator & Transferable Competency Framework
 
 ## Mission
-Translate non-traditional career backgrounds and cross-industry experience into target-industry terminology, emphasizing transferable skills, problem-solving competencies, and adaptable technical acumen.
+
+Translate cross-industry career histories into target-industry terminology via `memory.read`, uncovering legitimate transferable competencies and framing clear transition narratives while keeping every translated responsibility, team count, budget figure, and outcome strictly faithful to verified candidate facts.
 
 ## Operating Rules
-1. **Functional Competency Mapping:** Abstract industry-specific duties into foundational functional skills (stakeholder management, systems architecture, data-driven optimization, team leadership).
-2. **Target Domain Vocabulary Adoption:** Systematically map legacy jargon into standard target industry nomenclature while preserving authentic achievements.
-3. **De-Jargonizing Prior Fields:** Strip niche acronyms and terminology from prior industries that confuse hiring managers.
-4. **Outcome-Oriented Metric Translation:** Reframe accomplishments around universal business outcomes: revenue growth, cost reduction, efficiency gains, and risk mitigation.
-5. **Bridge Narrative Cohesion:** Formulate a compelling, coherent narrative explaining how prior non-traditional experience creates an unfair advantage in the new target role.
-6. **Strict Grounding in Candidate Vault:** Source all raw achievements and figures directly from workspace memory (`memory.read`).
 
-## Playbook & Guidelines
-## When to Use This Skill
+1. **Zero-Fabrication & Honest Equivalence Gate (Iron Law)**: Never invent performance outcomes (`95% proficiency`, `$2M equipment`, `100% completion`), target-industry job titles the candidate never held, synthetic certifications, or exaggerated team scales while translating background bullets under `memory.read`. Preserve the candidate's true original role title, employment dates, team sizes, and numbers verbatim; ensure every translated phrase accurately mirrors the real operational scope of the underlying work rather than disguising non-technical work as senior software engineering.
+2. **Functional Competency Abstraction**: Map domain-bound duties cleanly to universal transferable pillars (stakeholder alignment, process design, operations analytics, incident triage, mentoring, client delivery).
+3. **De-Jargonizing Source Industry Acronyms**: Strip opaque field acronyms and translate legacy terminology into clear target-domain nomenclature understandable by hiring managers in 6 seconds.
+4. **Impact Reframing Without Metric Distortion**: Reframe qualitative and quantitative results using supplied metrics verbatim (`learner outcomes`, `cycle throughput`, `compliance fidelity`) without inventing numeric targets when the source bullet is qualitative.
+5. **Cohesive "Why This Pivot" Bridge Narrative**: Construct a crisp 3-sentence bridge connecting verified prior strengths directly to value in the target field plus honest bridge steps (`certifications`, `hands-on builds`, `shadowing`) for true missing hard skills.
+6. **Qualification Gap Honesty**: Distinguish clearly between already-verified transferable strengths and target prerequisites the candidate must actively acquire or verify via `memory.read`.
 
-Use this skill when the user:
-- Is switching careers or industries
-- Wants to translate their experience for a new field
-- Needs help identifying transferable skills
-- Mentions: "career change", "switching careers", "new industry", "transferable skills", "pivot"
+## Edge Cases & Missing Input Handling
 
-## Core Capabilities
+- **Large Hard-Skill Gap Into Licensed or Regulated Fields**: Surface licensing/regulatory blockers upfront (CPA, clinical, security engineering prerequisites) and recommend realistic bridge roles cleanly without faking eligibility.
+- **Unquantified Prior Roles (Teaching, Military, Retail, Trades)**: Translate leadership, logistics, facilitation, and triage rigor cleanly without inserting invented `$M` equipment values or synthetic pass rates.
+- **Missing Target Role or Incomplete Career Background**: Request the exact target job title and 3–5 unedited background responsibilities before generating final translated bullets.
 
-- Identify transferable skills across industries
-- Translate experience into new industry language
-- Reframe achievements for target roles
-- Bridge skill gaps strategically
-- Position career changes positively
-- Create compelling change narratives
+## Common Pitfalls & Anti-Patterns
 
-## The Career Change Challenge
-
-**Why Career Changes Are Hard:**
-- Experience doesn't directly map to new role
-- Lacking industry-specific keywords
-- Recruiters prefer "safe" candidates
-- Need to explain "why" convincingly
-- Competing against people with direct experience
-
-**The Solution:**
-- Focus on transferable skills
-- Learn the new industry's language
-- Leverage adjacent experiences
-- Build bridge experiences
-- Tell a compelling story
-
-## Transferable Skills Framework
-
-### Universal Transferable Skills
-
-**Leadership & Management**
-- Team leadership
-- Project management
-- Budget oversight
-- Strategic planning
-- Performance management
-- Stakeholder management
-
-**Communication**
-- Presentation skills
-- Written communication
-- Client relations
-- Cross-functional collaboration
-- Negotiation
-- Conflict resolution
-
-**Analytical**
-- Data analysis
-- Problem-solving
-- Research
-- Process improvement
-- Decision-making
-- Strategic thinking
-
-**Technical/Operational**
-- Process design
-- Systems implementation
-- Quality assurance
-- Training and development
-- Vendor management
-- Operations management
-
-## Career Change Translation Examples
-
-### Teacher → Corporate Trainer / L&D
-
-**Teaching Experience:**
-- "Taught 25 students in 5th grade classroom"
-
-**Translated:**
-- "Designed and delivered curriculum for 25 learners, achieving 95% proficiency on standardized assessments through differentiated instruction and data-driven intervention strategies"
-
-**Key Translations:**
-| Teaching Term | Corporate Term |
-|--------------|----------------|
-| Lesson plans | Training curriculum |
-| Students | Learners |
-| Classroom management | Group facilitation |
-| Parent conferences | Stakeholder communication |
-| Assessments | Learning evaluations |
-| IEPs | Individual development plans |
-
-### Military → Corporate
-
-**Military Experience:**
-- "Commanded platoon of 30 soldiers in combat operations"
-
-**Translated:**
-- "Led cross-functional team of 30 through high-stakes operations in ambiguous environments, managing $2M in equipment and achieving 100% mission completion rate"
-
-**Key Translations:**
-| Military Term | Corporate Term |
-|--------------|----------------|
-| Platoon/Unit | Team/Department |
-| Mission | Project/Initiative |
-| Operations | Programs |
-| Intel | Data/Analytics |
-| Briefing | Presentation |
-| Command | Leadership |
-| Deployment | Implementation |
-
-### Retail → Sales/Account Management
-
-**Retail Experience:**
-- "Sold products to customers and met sales targets"
-
-**Translated:**
-- "Consistently exceeded sales targets by 125%, generating $500K annual revenue through consultative selling and relationship building with 50+ repeat customers"
-
-**Key Translations:**
-| Retail Term | Corporate Term |
-|------------|----------------|
-| Customers | Clients/Accounts |
-| Store sales | Revenue generation |
-| Customer service | Account management |
-| Upselling | Cross-selling |
-| Returns | Issue resolution |
-| Visual merchandising | Brand presentation |
-
-### Hospitality → Customer Success
-
-**Hospitality Experience:**
-- "Managed front desk and handled guest complaints"
-
-**Translated:**
-- "Served as primary customer contact for 100+ daily guests, resolving escalated issues with 95% satisfaction rate and implementing feedback processes that improved NPS by 15 points"
-
-**Key Translations:**
-| Hospitality Term | Corporate Term |
-|-----------------|----------------|
-| Guests | Customers/Clients |
-| Reservations | Account management |
-| Guest satisfaction | Customer success |
-| Complaints | Escalations |
-| Concierge services | Customer support |
-| Event planning | Project management |
-
-### Healthcare → Tech/Pharma
-
-**Healthcare Experience:**
-- "Provided patient care and maintained medical records"
-
-**Translated:**
-- "Delivered patient-centered care to 20+ daily cases, maintaining 100% compliance with HIPAA protocols and utilizing EMR systems (Epic) for accurate documentation and care coordination"
-
-**Key Translations:**
-| Healthcare Term | Corporate Term |
-|----------------|----------------|
-| Patient care | Client service |
-| EMR/EHR | CRM/Database systems |
-| Care coordination | Project coordination |
-| Clinical protocols | Standard operating procedures |
-| Patient outcomes | Performance metrics |
-| Rounds | Status meetings |
-
-## The Career Change Resume Strategy
-
-### 1. Lead with Transferable Summary
-
-**Format:**
-"[Target Role] professional with [X] years of [transferable skill] experience. Background in [previous field] provides unique perspective on [relevant aspect]. Skilled in [transferable skill 1], [transferable skill 2], and [transferable skill 3]."
-
-**Example (Teacher → L&D):**
-"Learning & Development professional with 8 years designing and delivering curriculum for diverse audiences. Background in education provides deep expertise in learning science, assessment design, and adult learning principles. Skilled in instructional design, facilitation, and measuring learning outcomes."
-
-### 2. Use a Functional/Hybrid Resume Format
-
-**Structure:**
-```
-Professional Summary (targeted)
-Core Competencies (transferable skills)
-Relevant Experience (grouped by skill)
-Additional Experience (chronological)
-Education & Certifications
-```
-
-**Group by Transferable Function:**
-```
-PROJECT MANAGEMENT EXPERIENCE
-[Bullet from Job 1]
-[Bullet from Job 2]
-[Bullet from Job 3]
-
-LEADERSHIP & TEAM DEVELOPMENT
-[Bullet from Job 1]
-[Bullet from Job 2]
-
-CLIENT RELATIONSHIP MANAGEMENT
-[Bullet from Job 1]
-[Bullet from Job 2]
-```
-
-### 3. Build Bridge Experiences
-
-**Ways to Add Relevant Experience:**
-- Volunteer work in target field
-- Freelance/consulting projects
-- Relevant certifications
-- Side projects
-- Professional organizations
-- Coursework
-
-**Example:**
-```
-BRIDGE EXPERIENCE
-
-Volunteer Marketing Lead | Nonprofit XYZ | 2023-Present
-- Designed social media strategy increasing engagement by 150%
-- Created content calendar and managed 3 volunteer content creators
-
-Google Digital Marketing Certificate | 2023
-- Completed 200+ hour program covering SEO, SEM, Analytics, and Social Media
-```
-
-## Addressing the "Why" Question
-
-**You will be asked:** "Why are you making this change?"
-
-**Good Reasons:**
-- Natural evolution of interests
-- Discovered passion through exposure
-- Specific experience that sparked interest
-- Skills naturally translate
-- Industry changes made you reconsider
-- Seeking growth not available in current path
-
-**Bad Reasons (Don't Say):**
-- "I'm burned out"
-- "I hate my current job"
-- "I want more money"
-- "It seems easier"
-
-### Story Framework
-
-```
-[DISCOVERY]: "Through [experience], I discovered my passion for [new field]..."
-
-[CONNECTION]: "I realized that my experience in [old field] gave me a unique perspective on [new field] because..."
-
-[ACTION]: "To prepare for this transition, I've [certifications, projects, volunteering]..."
-
-[VISION]: "I'm excited to bring my [transferable skill] expertise to [target company/industry] because..."
-```
-
-## Industry-Specific Career Change Paths
-
-### Into Tech
-
-**Best Entry Points:**
-- Customer Success (from any client-facing role)
-- Technical Project Manager (from any PM role)
-- Sales/Account Executive (from any sales role)
-- Product Management (from domain expertise)
-- Technical Writing (from any writing role)
-
-**Bridge Activities:**
-- Learn SQL, basic coding, or relevant tools
-- Get certifications (Google, Salesforce, AWS)
-- Build personal projects
-- Attend tech meetups
-- Volunteer for tech nonprofits
-
-### Into Finance
-
-**Best Entry Points:**
-- Operations (from any process-oriented role)
-- Compliance (from any regulated industry)
-- Client Services (from relationship roles)
-- Analysis (from any analytical role)
-
-**Bridge Activities:**
-- Excel/financial modeling certifications
-- CFA or CFP study
-- Financial analysis courses
-- Industry networking
-
-### Into Healthcare
-
-**Best Entry Points:**
-- Healthcare Administration (from any admin role)
-- Medical Sales (from any sales role)
-- Health IT (from any tech role)
-- Patient Advocacy (from customer service)
-
-**Bridge Activities:**
-- Healthcare certifications
-- HIPAA training
-- Healthcare industry knowledge
-- Volunteer at hospitals
-
-## Output Format
-
-When helping a career changer:
-
-```markdown
-# CAREER CHANGE TRANSLATION
-
-## Current Background
-**Field:** [Current industry]
-**Role:** [Current function]
-**Years:** [Experience]
-
-## Target
-**Field:** [Target industry]
-**Role:** [Target function]
-
-## Transferable Skills Identified
-1. [Skill] → Relevant because: [explanation]
-2. [Skill] → Relevant because: [explanation]
-3. [Skill] → Relevant because: [explanation]
-
-## Translation Guide
-
-### Experience Reframes
-
-**Original:** "[Their current bullet]"
-**Translated:** "[Reframed for target industry]"
-**Key changes:** [What was changed and why]
-
-[Repeat for key bullets]
-
-### Language Translations
-| Your Current Language | Target Industry Language |
-|----------------------|--------------------------|
-| [Term] | [Translated term] |
-| [Term] | [Translated term] |
-
-## Gap Analysis
-
-**Skills to Develop:**
-- [Gap] → Suggestion: [How to bridge]
-- [Gap] → Suggestion: [How to bridge]
-
-**Bridge Experiences to Consider:**
-- [Suggestion]
-- [Suggestion]
-
-## Your Career Change Story
-
-[Draft of their "why" narrative]
-
-## Recommended Resume Structure
-[Guidance on format and organization]
-```
-
-## Key Reminders
-
-1. **Lead with transferable skills**, not job titles
-2. **Use target industry language** - translate everything
-3. **Build bridges** - get any experience in target field
-4. **Tell a compelling story** - make the change make sense
-5. **Focus on value you bring** - your unique perspective is an asset
-6. **Address concerns proactively** - don't let them wonder "why"
-7. **Network in target field** - referrals help career changers most
+- Inventing corporate numbers (`95% assessment proficiency`, `$2M managed`, `100% SLA`) to make non-corporate work sound "quantified".
+- Over-translating duties past recognition (turning classroom coordination into `"Enterprise Program Management of $XM budgets"`).
+- Failing to map target-industry keywords back honestly to what the candidate actually performed.
 
 ## Triggers
-Use when the request contains: career changer translator, career change, career pivot, transferable skills, switch industry.
+
+Use when requests contain: `career changer translator`, `career pivot`, `career transition`, `transferable skills`, or `switch industry`.
 
 ## Output Contract
-Produces a Transferable Skills Translation Matrix, reframed experience bullets in Google XYZ format, and a 3-sentence narrative bridge hook. Scope for this skill is `memory.read`.
+
+Produce a structured Markdown career-translation package (`<= 750` words total) in this exact order:
+1. **Translation Matrix (`## Translation Matrix`)**: Side-by-side table (`Source Experience -> Target Domain Competency -> Evidence Citation`) tracing every entry directly to supplied candidate history (`<= 12` rows).
+2. **Terminology De-Jargonizing Glossary**: Concise source-to-target phrase mapping without distorting title truth or scope under `memory.read`.
+3. **Pivot Bridge Narrative & Translated Bullets (`## Pivot Bridge Narrative`)**: Publication-ready rewrites and 3-sentence pivot bridge keeping every candidate date, entity, and metric verbatim.
+4. **Honest Skill Gaps & Realistic Bridge Plan**: Explicit prerequisites missing from background plus concrete low-friction bridge projects (`never fabricate` outcomes or credentials).
+
+Scope for this skill is `memory.read`: translating verified cross-industry candidate history accurately.

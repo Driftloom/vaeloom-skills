@@ -11,49 +11,48 @@
     "holds a condensed directive sized to fit."
   ],
   "catalog_only": {
-    "$comment": "App-native skills with no source in this repo. Vaeloom's bundled SKILL_CATALOG currently holds 28 career skills and 0 platform-only skills after removing earlier engineering-tooling entries.",
+    "$comment": "App-native skills with no source in this repo. Vaeloom's bundled SKILL_CATALOG currently holds all 33 career skills and 0 platform-only skills.",
     "skills": []
   },
   "repo_only": {
-    "$comment": "Career skills in this repo that the app catalog does not serve. Measured: none of these can ever reach an agent, because the catalog is the only thing skill_injection reads. Listed so the gap is explicit rather than invisible.",
-    "skills": [
-      "cover-letter-generator",
-      "resume-ats-optimizer",
-      "resume-formatter",
-      "resume-section-builder",
-      "salary-negotiation-prep"
-    ]
+    "$comment": "Career skills in this repo that the app catalog does not serve. Synchronized to parity: 0 repo-only gaps remain after adding cover-letter-generator, resume-ats-optimizer, resume-formatter, resume-section-builder, and salary-negotiation-prep to Vaeloom.",
+    "skills": []
   },
   "condensed_only_triggers": {
-    "$comment": "Trigger phrases the condensed directive declares that the full reference does not. Permitted: the condensed tier may be given extra activation phrases across all 28 shared skills. The reverse direction is NOT permitted and is checked as a failure, because a dropped trigger means a real request activates nothing.",
+    "$comment": "Trigger phrases the condensed directive may declare in addition to the full reference across all 33 shared skills. The reverse direction is NOT permitted and is checked as a failure, because a dropped trigger means a real request activates nothing.",
     "skills": [
-      "ats-resume-builder",
-      "ats-audit",
-      "cover-letter-architect",
-      "interview-prep-generator",
-      "salary-negotiation-playbook",
-      "star-interview-prep",
-      "linkedin-profile-optimizer",
-      "linkedin-interviewer",
-      "linkedin-humanizer",
-      "linkedin-post-writer",
       "academic-cv-builder",
       "application-form-filler",
+      "ats-audit",
+      "ats-resume-builder",
       "career-changer-translator",
+      "career-coaching",
       "cold-email-writer",
+      "cover-letter-architect",
+      "cover-letter-generator",
       "creative-portfolio-resume",
       "executive-resume-writer",
+      "interview-prep-generator",
       "job-description-analyzer",
       "job-discovery-radar",
+      "linkedin-humanizer",
+      "linkedin-interviewer",
+      "linkedin-post-writer",
+      "linkedin-profile-optimizer",
       "offer-comparison-analyzer",
       "portfolio-case-study-writer",
       "reference-list-builder",
+      "resume-ats-optimizer",
       "resume-bullet-writer",
+      "resume-formatter",
       "resume-optimization",
       "resume-quantifier",
+      "resume-section-builder",
       "resume-tailor",
       "resume-version-manager",
-      "career-coaching",
+      "salary-negotiation-playbook",
+      "salary-negotiation-prep",
+      "star-interview-prep",
       "tech-resume-optimizer"
     ]
   }
