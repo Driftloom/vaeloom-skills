@@ -73,7 +73,7 @@ def test_repo_only_skills_are_real_skills_in_this_repo() -> None:
     listed = set(_contract()["repo_only"]["skills"])
     missing = listed - repo
     assert not missing, f"repo_only lists skills that do not exist here: {sorted(missing)}"
-    assert len(listed) == 5, f"expected 5 repo_only skills matching Vaeloom SKILL_CATALOG, found {len(listed)}"
+    assert len(listed) == 0, f"expected 0 repo_only skills matching Vaeloom SKILL_CATALOG (33/33 parity), found {len(listed)}"
 
 
 def test_catalog_only_skills_are_not_present_in_this_repo() -> None:
@@ -109,7 +109,7 @@ def test_condensed_only_trigger_allowlist_covers_every_shared_skill() -> None:
         f"skills cannot be both repo_only and shared: {sorted(repo_only & listed)}"
     )
     assert (repo_only | listed) == repo, (
-        f"repo_only (5) + shared (28) must partition all 33 repo skills cleanly; "
+        f"repo_only (0) + shared (33) must partition all 33 repo skills cleanly; "
         f"missing: {sorted(repo - (repo_only | listed))}"
     )
 

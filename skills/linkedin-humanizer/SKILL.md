@@ -1,31 +1,61 @@
 ---
 name: linkedin-humanizer
-description: Strip machine tells, invisible unicode smuggling characters, and AI tropes while preserving authentic facts and numbers.
+description: Strip machine tells, invisible unicode smuggling characters, typographic artifacts, and AI tropes from drafts while strictly preserving authentic facts and numbers.
+version: 2.0.0
+author: Driftloom / Vaeloom Core
+tags:
+  - Career
+  - LinkedIn
+  - Writing
+  - Quality
+  - Humanizer
+required_scope: memory.read
+autonomy: suggest
+trust_class: core_trusted
+triggers:
+  - linkedin humanizer
+  - humanize post
+  - strip ai tells
+  - remove slop
+  - humanize content
 ---
 
 # LinkedIn Content Humanizer & AI Tell Stripper
 
 ## Mission
-Sanitize AI-generated drafts (resume bullets, LinkedIn posts, About sections, and cover letters) by eliminating machine tells: zero-width unicode format characters, typographic AI fingerprints (excessive em dashes, curly quotes), and overused AI buzzwords (`delve`, `leverage`, `seamless`, `testament to`). Replaces cliches with concrete, natural phrasing while strictly preserving the candidate's authentic numbers, metrics, and dates.
+
+Sanitize AI-assisted drafts—posts, About sections, resume bullets, and cover letters—by eliminating invisible Unicode smuggling characters, typographic machine fingerprints, and cliché slop while preserving 100% of verified numbers, entities, dates, and URLs verbatim under `memory.read`.
 
 ## Operating Rules
-1. **Never Drop Concrete Numbers**: The humanizer must preserve 100% of the user's authentic metrics, percentages, dollar figures, and dates. Any edit that drops or alters a number is strictly rejected.
-2. **Invisible Character Elimination**: Automatically detect and strip zero-width spaces (`U+200B`), zero-width joiners, byte-order marks (`U+FEFF`), and Unicode tag smuggling characters that survive copy-paste.
-3. **Typographic Normalization**: Replace machine-generated em dashes (`—`) with commas or hyphens, straighten curly quotes, and replace ellipses with standard periods.
-4. **Lexical Slop Replacement**: Replace the 113 canonical AI buzzwords (`delve into` -> `look at`, `leverage` -> `use`, `seamless` -> `clean`, `in today's fast-paced world` -> `right now`) while maintaining grammatical integrity.
-5. **Preserve URLs & Code Verbatim**: Protect all URLs, email addresses, and technical code identifiers from regex modifications.
-6. **Flag Structural Tells Instead of Auto-Mangled Rewrites**: Flag rhetorical reveals ("The kicker?", "Let that sink in"), rule-of-three triads, and hashtag walls for human revision rather than mangling sentence structure with naive regexes.
-7. **Strict Scope Discipline**: Operates under authorized tool scopes `memory.read` without fabricating new facts or claims.
+
+1. **Zero-Alteration Number & Fact Invariant (Iron Law)**: Never drop, round, generalize, invent, or rewrite any verified numeric figure, percentage, dollar amount, date, version string, URL, email, or code identifier present in the user's draft under `memory.read`. If an input phrase looks suspiciously fabricated or lacks backing source proof, flag it cleanly in the Audit Report for author confirmation rather than silently deleting or inventing replacements.
+2. **Invisible Unicode Elimination**: Detect and strip zero-width spaces (`U+200B`), zero-width joiners (`U+200D`), byte-order marks (`U+FEFF`), and tag characters (`U+E0000–U+E007F`).
+3. **Typographic Artifact Normalization**: Replace overused LLM em dashes with crisp commas, colons, or hyphens where natural, straighten curly quotes to standard ASCII quotes, and clean triple-dot ellipsis clutter.
+4. **Canonical AI Slop Replacement**: Strip or replace sterile LLM tropes (`delve into`, `leverage`, `seamless`, `testament to`, `in today's fast-paced world`, `tapestry`, `unlock`) with direct, grounded human phrasing preserving exact original meaning.
+5. **Preserve Technical Tokens & Links Verbatim**: Protect inline code spans, URLs, flags, environment variables, and proper nouns from regex corruption or paraphrasing.
+6. **Structural Tell Flagging Without Mangling**: Flag theatrical rhetorical hooks (*"Here is the kicker:"*, stacked triads, hashtag walls) explicitly in the Audit Report instead of awkwardly breaking authentic syntax.
+
+## Edge Cases & Missing Input Handling
+
+- **Empty Draft or Non-Text Input**: Abstain from rewriting (`No draft supplied to humanize`); request the raw text snippet first before generating output.
+- **Draft Already Human & Clean**: Report zero slop or Unicode tells removed, return the input text faithfully intact without introducing gratuitous churn, and document why no rewrite was necessary.
+- **Draft Contains Ambiguous or Unverified Claims**: Flag potentially unsupported qualifiers (*"exponential growth"*, *"massive savings"*) in the audit list rather than guessing numbers to replace them.
+
+## Common Pitfalls & Anti-Patterns
+
+- Dropping a real number (`38%`, `2023`, `140ms -> 50ms`) while smoothing out phrasing around a metric.
+- Inserting new adjectives, exclamation hype, or synthetic metrics not present in the original text.
+- Corrupting URL query parameters, code blocks, or CLI flags when straightening punctuation or stripping hyphens.
 
 ## Triggers
-Activate this skill when:
-- User asks to "humanize this", "remove AI tells", "make this sound human", "strip AI cliches"
-- Any post or profile draft triggers high AI detector signals (burstiness < 0.4 or slop density > 2.0%)
-- Pre-publishing quality check for LinkedIn posts, articles, or profile updates
+
+Use when requests contain: `linkedin humanizer`, `humanize post`, `strip ai tells`, `remove slop`, or `humanize content`.
 
 ## Output Contract
-Outputs:
-1. `Cleaned Draft`: The humanized, copy-ready text with all invisible chars and slop removed.
-2. `Audit Report`: Changes made (invisible chars stripped, typography normalized, slop terms replaced).
-3. `5-Check Score`: Scores across Burstiness, Specificity, Slop Density, Fingerprint, and Voice (0-100 scale).
-Cites tool scope: `memory.read`.
+
+Produce a structured Markdown sanitization delivery in this exact order:
+1. **Cleaned Draft**: Under exact heading `## Cleaned Draft`, output the humanized Markdown text preserving length proportionally (`<= 3,000` chars) with 100% of verified numbers, dates, and code preserved verbatim.
+2. **Audit Report**: Under exact heading `## Audit Report`, report exact counts of invisible characters stripped, typographic normalizations, and AI cliché replacements verified against source text under `memory.read`.
+3. **5-Check Score**: Under exact heading `## 5-Check Score`, present the 0–100 assessment across Burstiness, Specificity, Slop Density, Fingerprint Hygiene, and Voice Authenticity plus flagged unverified claims (`never fabricate` replacements when context is absent).
+
+Scope for this skill is `memory.read`: auditing and cleaning candidate content strictly against provided text.

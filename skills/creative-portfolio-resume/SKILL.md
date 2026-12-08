@@ -1,349 +1,67 @@
 ---
 name: creative-portfolio-resume
-description: Balance visual design with ATS compatibility for creative roles
+description: Balance visual design with ATS compatibility for creative, UI/UX, and design roles while preserving candidate-verified portfolio links and outcomes.
+version: 1.0.0
+author: Driftloom / Vaeloom Core
+tags:
+  - Career
+  - Resume
+  - Portfolio
+  - Design
+  - Creative
+required_scope: system.document.compile
+autonomy: suggest
+trust_class: core_trusted
+triggers:
+  - creative portfolio resume
+  - creative resume
+  - design resume
+  - ux resume
+  - portfolio resume
 ---
 
 # Creative Portfolio Resume & Design System Architecture
 
 ## Mission
-Balance visual typographic hierarchy, portfolio case links, and design aesthetic with strict single-column ATS parseability for UX/UI designers, creative technologists, and frontend engineers.
+
+Compile creative resumes for UX/UI designers, creative technologists, and frontend engineers that balance deliberate typographic polish with strict single-column ATS extraction fidelity under `system.document.compile`, ensuring every portfolio URL, client credit, design metric, and project outcome is strictly grounded in candidate records.
 
 ## Operating Rules
-1. **Dual-Audience Architecture:** Design for both algorithmic ATS parsers (standard headers, single column) and discerning Design Directors (clean typography, crisp hierarchy).
-2. **ATS Single-Column Safety:** Avoid sidebars, non-standard layout tables, canvas drawings, and graphics that break automated document ingestion.
-3. **Live Portfolio Link Hygiene:** Format portfolio case study links with clean, verified URLs and descriptive anchor labels.
-4. **Problem-to-Outcome Project Framing:** Structure design bullets using Context -> Design Process / Trade-off -> Measurable User/Business Outcome.
-5. **Technical Design Competency Grouping:** Categorize skills into Product Strategy, Design Systems, Prototyping & Tools, and Frontend Technologies.
-6. **Strict Scope Discipline:** Operates under authorized tool scope `memory.read` to extract portfolio project summaries from workspace memory.
 
-## Playbook & Guidelines
-## When to Use This Skill
+1. **Zero-Fabrication & Portfolio Integrity Gate (Iron Law)**: Never invent, guess, or substitute portfolio domains, case-study links, hex brand codes, conversion lifts, agency names, dates, extra role duties, or unverified education entries absent from supplied candidate records under `system.document.compile`. Preserve every supplied portfolio URL, client project, role duty, date, and metric verbatim without extrapolating unstated bullets; omit absent optional links or flag `[candidate portfolio URL needed]` without fabricating synthetic URLs or impact numbers.
+2. **Resume-First Single-Column Compilation**: Output the ATS-compatible single-column resume directly at the top (`## Experience` and `## Education`, only including `## Education` when supplied in input or flagging `[candidate education needed]` cleanly without inventing schools/degrees), keeping strategy and typography notes brief afterward so the deliverable stays publication-clean.
+3. **ATS Single-Column Safety Invariant**: Eliminate sidebars, decorative skill bars, icons, images, canvas graphics, or multi-column tables in the ATS-compatible compilation path so plaintext streaming preserves reading order.
+4. **Problem-to-Outcome Project Framing**: Frame existing candidate bullets cleanly without inventing additional ungrounded duties under a role, keeping unquantified work qualitative rather than fabricating uplift metrics.
+5. **Visual Typography & Color Restraint**: Enforce readable hierarchy (`10–12pt` body, max `2` compatible ATS-safe font families, high contrast, limited 2-color palette on the designed spec) without clutter.
+6. **Creative Competency Categorization**: Organize capabilities across Information Architecture, Design Systems, Prototyping Tools, and Implementation Stack based strictly on verified tools.
 
-Use this skill when the user:
-- Works in a creative field (design, marketing, writing)
-- Needs to balance visual design with ATS compatibility
-- Wants to showcase creative skills through resume design
-- Is building a portfolio resume for creative roles
-- Mentions: "creative resume", "designer resume", "visual resume", "portfolio resume", "creative field"
+## Two-Version Compilation Structure
 
-## Core Capabilities
+- **Version 1 — ATS Portal Edition**: Single column, standard headings (`## Experience`, `## Portfolio Projects`, `## Skills`, `## Education`), verified bare plain-text URLs (never wrapped in backticks or code spans), zero tables or skill-rating graphics.
+- **Version 2 — Direct Human / Agency Edition**: Brief optional typographic hierarchy and high-contrast layout notes placed below the resume body so ATS extraction remains uncluttered.
 
-- Balance visual appeal with ATS compatibility
-- Design resumes for creative roles
-- Integrate portfolio elements with resume content
-- Advise on when to use creative vs. traditional formats
-- Guide visual hierarchy and design choices
-- Connect resume to portfolio effectively
+## Edge Cases & Missing Input Handling
 
-## The Creative Resume Dilemma
+- **Missing Portfolio URL or Case Study Links**: Omit dead or invented sample links, flag `[candidate portfolio URL needed]` in Missing Portfolio Gaps, and keep project descriptions grounded on supplied artifacts.
+- **NDA or Client-Confidential Creative Work**: Describe anonymized industry domain, design problem, and process clearly without inventing replacement client logos or fictitious uplift metrics.
+- **No Design Metrics Provided**: Frame outcomes cleanly through shipping scope, design system adoption qualitative reach, or accessibility/hierarchy clarity rather than inventing conversion lift percentages.
+- **Empty Candidate Background**: Abstain from drafting a resume under `system.document.compile`; return an intake checklist requesting role focus, 2–3 key projects, tools used, and verified portfolio links.
 
-**The Problem:**
-- Creative professionals want to show design skills through their resume
-- But most applications go through ATS systems
-- Overly designed resumes often fail ATS parsing
+## Common Pitfalls & Anti-Patterns
 
-**The Solution:**
-Two-version approach:
-1. **ATS-compatible version** for online applications
-2. **Designed version** for portfolio, networking, direct submissions
-
-## When to Use Each Version
-
-### Use ATS-Compatible Version When:
-- Applying through online portals
-- Submitting to job boards
-- Resume will be parsed by software
-- You're unsure how it will be processed
-
-### Use Designed Version When:
-- Networking events
-- Direct email to hiring manager
-- Portfolio website
-- In-person interviews
-- Creative agencies that expect visual resumes
-- When specifically told ATS isn't used
-
-## ATS-Compatible Creative Resume
-
-Even the ATS version can show creativity through:
-
-### Subtle Design Elements
-- Strategic use of white space
-- Clean typography hierarchy
-- Thoughtful content organization
-- Strong copywriting
-- Polished, professional appearance
-
-### Safe Creative Touches
-- ✅ Custom professional font (ATS-safe ones)
-- ✅ Strategic bold and italic
-- ✅ Clean section dividers (simple lines)
-- ✅ Consistent, intentional spacing
-- ✅ Color in your name/headers (sparing)
-- ✅ Hyperlinks to portfolio
-
-### Still Avoid
-- ❌ Multiple columns
-- ❌ Text boxes
-- ❌ Images or icons
-- ❌ Tables for layout
-- ❌ Unusual fonts
-- ❌ Graphics or skill bars
-
-## Designed Portfolio Resume
-
-### Design Principles
-
-**1. Show, Don't Just Tell**
-- Your resume IS a design sample
-- Typography choices matter
-- Layout demonstrates design thinking
-- Details show attention to craft
-
-**2. Clarity Over Cleverness**
-- Information must still be findable
-- Prioritize readability
-- Save experimental design for portfolio pieces
-
-**3. Brand Consistency**
-- Match your portfolio website
-- Consistent color palette
-- Unified visual identity
-
-### Visual Elements to Consider
-
-**Typography:**
-- Headline font (display, personality)
-- Body font (readable, professional)
-- Size hierarchy (name > sections > body)
-- Line height and letter spacing
-
-**Color:**
-- Brand color for accents
-- High contrast for readability
-- Limited palette (2-3 colors max)
-- Consider print-friendly colors
-
-**Layout:**
-- Consider two-column (for designed version only)
-- Strategic white space
-- Clear visual hierarchy
-- Consistent margins and gutters
-
-**Visual Accents:**
-- Icons (if used, consistently)
-- Dividers and rules
-- Subtle background elements
-- Your logo/personal brand mark
-
-## Creative Field-Specific Guidance
-
-### Graphic Designers
-
-**Must Show:**
-- Typography skills
-- Layout and composition
-- Visual hierarchy
-- Attention to detail
-
-**Resume Approach:**
-- Your resume IS a portfolio piece
-- Clean, sophisticated design
-- Show range through subtle choices
-- Link to portfolio for variety
-
-### UX/Product Designers
-
-**Must Show:**
-- Information architecture skills
-- User-centered thinking
-- Clear visual hierarchy
-- Systematic approach
-
-**Resume Approach:**
-- Scannable, organized structure
-- Clear content hierarchy
-- User (recruiter) focused organization
-- Link to case studies
-
-### Marketing/Brand
-
-**Must Show:**
-- Brand thinking
-- Storytelling ability
-- Strategic communication
-- Attention to audience
-
-**Resume Approach:**
-- On-brand visual identity
-- Compelling narrative flow
-- Strategic content choices
-- Proof points for claims
-
-### Writers/Content
-
-**Must Show:**
-- Writing quality
-- Editing precision
-- Clear communication
-- Voice and style
-
-**Resume Approach:**
-- Impeccable copy
-- Strong bullets
-- Zero errors
-- Personality through writing
-
-### Photographers/Video
-
-**Must Show:**
-- Visual eye
-- Production quality
-- Technical skill
-- Aesthetic sensibility
-
-**Resume Approach:**
-- Clean, uncluttered design
-- Strong portfolio link
-- Quality over quantity
-- Let portfolio speak
-
-## Portfolio Integration
-
-### On the Resume
-
-**Link to Portfolio:**
-```
-Portfolio: yourname.com
-```
-
-**Link to Specific Work:**
-```
-• Redesigned checkout flow, increasing conversion by 40%
-  Case Study: yourname.com/checkout
-```
-
-### Portfolio Website Resume Page
-
-**Options:**
-1. PDF download (designed version)
-2. HTML resume page
-3. Interactive resume experience
-4. All of the above
-
-**Best Practice:**
-- Offer PDF download for convenience
-- Ensure web version is responsive
-- Keep updated with main resume
-
-## Design Execution Tips
-
-### Typography Checklist
-- [ ] Name is largest element
-- [ ] Clear hierarchy (3-4 levels max)
-- [ ] Body text is 10-12pt minimum
-- [ ] Line height allows breathing room
-- [ ] No more than 2 font families
-- [ ] Fonts complement each other
-
-### Layout Checklist
-- [ ] Clear sections and flow
-- [ ] Consistent margins throughout
-- [ ] Adequate white space
-- [ ] Elements align to grid
-- [ ] Visual balance achieved
-- [ ] Scannable in 6 seconds
-
-### Color Checklist
-- [ ] Limited palette (2-3 colors)
-- [ ] High contrast for text
-- [ ] Accessible color choices
-- [ ] Prints well in B&W
-- [ ] Consistent with personal brand
-- [ ] Professional appearance
-
-## Tools for Designed Resumes
-
-**Design Software:**
-- Adobe InDesign (best for layout)
-- Figma (good for web-native)
-- Adobe Illustrator (vector-based)
-- Sketch (Mac option)
-
-**Simpler Options:**
-- Canva (templates available)
-- Google Docs (limited but ATS-safe)
-- Microsoft Word (surprisingly capable)
-
-**Avoid:**
-- PowerPoint/Keynote (not designed for this)
-- Random online resume builders
-- Heavy templates that obscure content
-
-## Output Format
-
-When creating a creative resume:
-
-```markdown
-# CREATIVE RESUME STRATEGY
-
-## Role Type: [Design/Marketing/Creative]
-## Industry: [Agency/In-house/Freelance]
-
-## Version Strategy
-
-### Version 1: ATS-Compatible
-**Use for:** Online applications, job boards
-**Format:** .docx and .pdf
-**Design level:** Clean and professional, minimal embellishment
-
-### Version 2: Designed
-**Use for:** Portfolio, networking, direct outreach
-**Format:** .pdf (print-quality)
-**Design level:** Full creative treatment
-
-## Design Specifications
-
-### Typography
-- Headline: [Font name, weight, size]
-- Body: [Font name, weight, size]
-- Accent: [Font name, use case]
-
-### Colors
-- Primary: [Hex code] - [Use case]
-- Secondary: [Hex code] - [Use case]  
-- Text: [Hex code]
-
-### Layout
-- Format: [Single column / Two column]
-- Margins: [Specifications]
-- Grid: [If applicable]
-
-## Portfolio Integration
-- Main portfolio link: [URL]
-- Case studies to highlight: [List]
-- Resume page on portfolio: [Y/N]
-
-## Content Adjustments for Creative Field
-- [Specific content recommendation]
-- [Specific content recommendation]
-```
-
-## Creative Resume Checklist
-
-- ✅ Have both ATS and designed versions
-- ✅ Design demonstrates relevant skills
-- ✅ Content is still clear and scannable
-- ✅ Portfolio is prominently linked
-- ✅ Visual identity is consistent
-- ✅ Typography is professional
-- ✅ Colors are accessible and print-friendly
-- ✅ File is optimized for sharing (reasonable size)
-- ✅ Content quality matches design quality
-- ✅ Resume is a worthy portfolio piece
+- Fabricating placeholder portfolio paths, ungrounded bullet duties not in source text, or synthetic UX uplift percentages when the candidate provided none.
+- Wrapping candidate-supplied URLs inside Markdown backticks or code spans (`output every verified URL as bare plain text`, never surrounded by backticks).
+- Replacing readable technical substance with subjective numeric ratings or multi-column Figma exports.
 
 ## Triggers
-Use when the request contains: creative portfolio resume, design resume, creative cv, ux portfolio resume, portfolio resume.
+
+Use when requests contain: `creative portfolio resume`, `creative resume`, `design resume`, `ux resume`, or `portfolio resume`.
 
 ## Output Contract
-Produces an ATS-compliant, design-forward resume markdown draft paired with project case study link anchors and typography specifications. Scope for this skill is `memory.read`.
+
+Produce a structured Markdown creative resume specification (`<= 650` words total) containing ZERO Markdown pipe tables (`|...|`) or HTML tables in this exact order:
+1. **ATS-Compatible Creative Resume Draft (`## Experience` and `## Education`)**: Clean single-column Markdown document FIRST (`<= 450` words) with zero pipe tables preserving supplied titles, dates, duties, metrics, and supplied links verbatim (`write supplied URLs as bare plain text`, never inside Markdown backticks or code formatting; emit `[candidate education details needed]` if education is absent rather than inventing notes).
+2. **Dual-Version & Typography Notes**: Concise ATS vs. human-edition layout parameters (`<= 90` words) avoiding conversational filler.
+3. **Missing Portfolio Gaps**: Short provenance checklist confirming zero fabricated URLs, duties, tools, or metrics (`never fabricate` ungrounded URLs or percentages).
+
+Scope for this skill is `system.document.compile`: compiling ATS-safe creative resume and typography specifications.

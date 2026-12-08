@@ -89,4 +89,4 @@ jobs:
         # with an actual improvement to a skill -- see
         # docs/skill-scorecard.md.
         run: |
-          python scripts/score_skills.py --min-score 45.0 --quiet
+          python scripts/score_skills.py --min-score 55.0 --quiet

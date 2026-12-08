@@ -1,337 +1,61 @@
 ---
 name: resume-ats-optimizer
-description: Optimize resumes for Applicant Tracking Systems, check ATS compatibility, and analyze keyword match
+description: Optimize resumes for Applicant Tracking Systems by analyzing structural parseability and authentic keyword alignment without fabricating ungrounded skills or scores.
+version: 1.0.0
+author: Driftloom / Vaeloom Core
+tags:
+  - Career
+  - Resume
+  - ATS
+  - Optimization
+required_scope: memory.read
+autonomy: suggest
+trust_class: core_trusted
+triggers:
+  - resume ats optimizer
+  - ats optimization
+  - optimize resume for ats
+  - ats keyword match
+  - ats compatibility
 ---
 
-# Resume ATS Optimizer & Parser Verification Engine
+# Resume ATS Optimizer & Authentic Keyword Alignment Playbook
 
 ## Mission
-Audit and optimize resume text for maximum parseability and keyword extraction across major ATS engines (Workday, Greenhouse, Lever, Taleo, Ashby) without artificial keyword stuffing.
+
+Audit and optimize resumes for Applicant Tracking System compatibility via `memory.read` across single-column structure, standard section ontology, file hygiene, and exact JD keyword terminology—computing match metrics strictly from supplied documents and never recommending keyword stuffing or invented skills, budgets, or fake projected scores.
 
 ## Operating Rules
-1. **Strict Parser Layout Safety:** Enforce single-column formatting, standard UTF-8 bullets, and standard section headings recognized by ATS parsers.
-2. **Contextual Keyword Integration:** Integrate relevant job description keywords into experiential context rather than artificial keyword lists.
-3. **Header Standard Naming:** Use canonical header titles ('Work Experience', 'Education', 'Skills') that parser regexes map reliably.
-4. **Typography & Character Safety:** Eliminate complex glyphs, ligatures, multiple font families, and invisible unicode formatting characters.
-5. **Honest Qualification Boundaries:** Never inject skills or technologies that the candidate has never used.
-6. **Strict Scope Discipline:** Operates under authorized tool scope `memory.read` to inspect and refine candidate resumes.
 
-## Playbook & Guidelines
-## When to Use This Skill
+1. **Zero-Fabrication & Authentic Match Gate (Iron Law)**: Never invent match percentages (`65%` -> `85%`), synthetic file sizes, placeholder bullets (`Directed budget management for $2.5M project portfolio`), or missing hard skills to inflate an ATS match score under `memory.read`. Compute integer keyword overlap strictly from explicit matches between supplied resume and JD (`Matched: X / Y required keywords`); only emit a weighted percentage (`Match Score: ...%`) when the candidate resume supplies concrete numeric metrics/tenure, omitting synthetic `%` overlap percentages on unquantified source resumes. Always preserve the candidate's full Name and supplied Contact Header (`email`, `phone`, `links`) verbatim at the top of `Experience Refinements`.
+2. **Single-Column Parseability Enforcement**: Eliminate tables, sidebars, images, text boxes, skill bars, and header-trapped contact info that scramble automated text extraction.
+3. **Standard Header & ASCII Hygiene**: Enforce recognizable headers (`PROFESSIONAL EXPERIENCE`, `TECHNICAL SKILLS`, `EDUCATION`) and clean standard bullets so parsers classify sections reliably.
+4. **Honest Exact-Match Keyword Alignment**: Replace indirect synonyms only when the candidate genuinely holds the exact underlying skill (e.g., `"risk mitigation"` -> `"risk management"` if factually true), preserving all metrics and dates verbatim.
+5. **Contextual Keyword Weaving Over Stuffing**: Integrate verified target terms naturally across Summary, Skills, and existing Experience bullets (`2–4` natural mentions for primary competencies) rather than dumping repetitive keyword spam.
+6. **Transparent Gap Surfacing**: List missing JD keywords separately under `Candidate Verification Gaps` so the candidate either confirms undocumented authentic experience or addresses gaps honestly rather than falsifying the resume.
 
-Use this skill when the user wants to:
-- Optimize their resume for Applicant Tracking Systems (ATS)
-- Check if their resume will pass automated screening
-- Understand why their applications aren't getting responses
-- Mentions keywords like: "ATS", "not getting interviews", "resume not working", "optimize resume", "keyword optimization"
+## Edge Cases & Missing Input Handling
 
-Also use when the user provides a resume file and mentions they're applying to jobs.
+- **Resume Provided Without Target Job Description**: Complete full structural/formatting ATS parseability review (`columns`, `headers`, `contact placement`, `dates`) and state clearly `Keyword Match Score: Not computed — supply target JD for keyword alignment`.
+- **Keyword Gaps Found That Candidate Never Used**: Mark clearly `[Do not add unless genuinely experienced]` inside Gaps; never inject unverified frameworks or `$M` budget claims (`$2.5M`).
+- **Two Close Terminology Variants (e.g., "React.js" vs "React", "PM" vs "Product Manager")**: Recommend spelling out both standard long-form and acronym cleanly once where accurate for legacy exact-match parsers.
 
-## Core Capabilities
+## Common Pitfalls & Anti-Patterns
 
-- Parse resume and test ATS compatibility
-- Extract and analyze keywords against job descriptions
-- Identify formatting issues that break ATS parsers
-- Calculate match scores between resume and job postings
-- Suggest keyword additions and placements
-- Generate ATS-friendly formatting recommendations
-
-## The ATS Problem
-
-75% of resumes are rejected by Applicant Tracking Systems before a human ever sees them. Companies use ATS to:
-- Filter out unqualified candidates automatically
-- Search for specific keywords from job requirements
-- Parse resumes into structured data
-- Rank candidates by keyword match percentage
-
-Common reasons resumes fail ATS:
-1. Poor formatting (tables, columns, headers/footers)
-2. Missing keywords from job description
-3. Inconsistent section headers
-4. Non-standard fonts or special characters
-5. Text embedded in images
-6. Incorrect file format
-
-## ATS Compatibility Checklist
-
-### File Format
-- ✅ Use .docx or .pdf (not .pages, .odt)
-- ✅ PDF must be text-based, not scanned image
-- ✅ File name: "FirstName_LastName_Resume.pdf"
-
-### Font & Formatting
-- ✅ Standard fonts: Arial, Calibri, Georgia, Times New Roman
-- ✅ Font size: 10-12pt for body, 14-16pt for headers
-- ✅ No text boxes, tables, or columns
-- ✅ No headers/footers (put contact info in body)
-- ✅ No images, graphics, or charts
-- ✅ Consistent date formats (MM/YYYY)
-- ✅ Standard bullet points (•, -, *)
-
-### Section Headers
-Use standard, recognizable headers:
-- ✅ "Professional Experience" or "Work Experience" (not "Where I've Been")
-- ✅ "Education" (not "Academic Background")
-- ✅ "Skills" (not "Core Competencies")
-- ✅ "Summary" or "Professional Summary"
-
-### Contact Information
-```
-John Smith
-email@example.com | (555) 123-4567 | LinkedIn: linkedin.com/in/johnsmith
-San Francisco, CA
-```
-
-NOT in header/footer, and avoid:
-- ❌ Tables for contact info
-- ❌ Special characters in email
-- ❌ Multiple phone numbers
-- ❌ Full mailing address (city/state is enough)
-
-## Keyword Optimization Process
-
-### Step 1: Extract Job Description Keywords
-
-Identify three types of keywords:
-
-**Hard Skills (Technical)**
-- Programming languages (Python, Java, SQL)
-- Tools and platforms (Salesforce, AWS, Excel)
-- Certifications (PMP, CPA, CFA)
-- Methodologies (Agile, Six Sigma, SDLC)
-
-**Soft Skills**
-- Leadership, collaboration, communication
-- Problem-solving, analytical thinking
-- Project management, stakeholder management
-
-**Industry Terms**
-- B2B, SaaS, e-commerce
-- Enterprise, SMB, mid-market
-- ARR, MRR, churn rate
-
-### Step 2: Match Analysis
-
-For each keyword in job description:
-1. Check if exact phrase appears in resume
-2. Check for synonyms or variations
-3. Count frequency of mention
-4. Note location (summary, experience, skills)
-
-### Step 3: Calculate Match Score
-
-```
-Match Score = (Keywords Matched / Total Required Keywords) × 100
-
-Example:
-Job has 20 required keywords
-Your resume has 15 of them
-Match Score = 75%
-
-Target: 80%+ for strong match
-```
-
-### Step 4: Keyword Placement Strategy
-
-**Priority 1: Professional Summary (Top of Resume)**
-- Include 5-8 most important keywords
-- Use naturally in 3-4 sentence paragraph
-- Example: "Data Scientist with 5+ years using Python, SQL, and machine learning to drive business insights..."
-
-**Priority 2: Skills Section**
-- List keywords explicitly
-- Group by category if needed
-- Use exact phrasing from job description
-
-**Priority 3: Experience Bullets**
-- Incorporate keywords into achievement statements
-- Don't force keywords unnaturally
-- Use variations throughout
-
-**Keyword Density Guidelines:**
-- Critical keywords: Appear 2-4 times throughout resume
-- Important keywords: Appear 1-2 times
-- Don't keyword stuff - keep it natural
-- Vary phrasing (e.g., "led team" and "team leadership")
-
-## Analysis Output Format
-
-When analyzing a resume, provide this structured report:
-
-```markdown
-# ATS COMPATIBILITY REPORT
-
-## Overall Score: [X]/100
-
-### File Format Check ✅/❌
-- Format: [DOCX/PDF]
-- Text extraction: [Success/Failed]
-- File size: [X KB/MB]
-
-### Formatting Issues
-✅ No tables or columns detected
-❌ Contact info in header (move to body)
-⚠️  Two different font sizes in skills section
-
-### Keyword Analysis
-
-JOB REQUIREMENTS vs YOUR RESUME:
-
-**Critical Keywords (Must Have):**
-✅ Project Management - Found 3x
-✅ Agile/Scrum - Found 2x
-❌ Stakeholder Management - MISSING (mentioned 5x in JD)
-❌ Budget Management - MISSING (mentioned 3x in JD)
-
-**Important Keywords:**
-✅ Cross-functional teams - Found 1x
-⚠️  "Risk management" - You have "risk mitigation" (close but not exact match)
-✅ Process improvement - Found 2x
-
-**Match Score: 65%**
-Target: 80%+ recommended
-
-### Recommended Changes
-
-**1. Add Missing Keywords:**
-
-In Professional Summary, change:
-"Experienced project manager with proven track record..."
-
-To:
-"Experienced project manager with proven track record in stakeholder management and budget oversight..."
-
-In Experience section, add bullet:
-"Managed stakeholder communication across 3 departments and executive leadership team"
-"Directed budget management for $2.5M project portfolio"
-
-**2. Fix Formatting:**
-- Move contact information from header to body of resume
-- Make all skill section items same font size (currently 10pt and 11pt mixed)
-
-**3. Strengthen Existing Keywords:**
-Change "risk mitigation" to "risk management" for exact match
-
-### Estimated New Match Score: 85%
-```
-
-## Common ATS Failure Patterns
-
-### Pattern 1: Creative Formatting
-```
-❌ PROBLEM:
-[Two-column layout with graphics]
-[Skill bars and proficiency charts]
-[Text in colored boxes]
-
-✅ SOLUTION:
-- Single column layout
-- Text-only skills list
-- Simple bullet points
-```
-
-### Pattern 2: Unconventional Section Names
-```
-❌ PROBLEM:
-"My Journey" (instead of Experience)
-"What I Bring to the Table" (instead of Skills)
-"Academic Pursuits" (instead of Education)
-
-✅ SOLUTION:
-Use standard headers ATS recognizes
-```
-
-### Pattern 3: Missing Keywords
-```
-❌ PROBLEM:
-Job requires: "Python, SQL, Data Visualization"
-Resume says: "Programming, databases, making charts"
-
-✅ SOLUTION:
-Use exact terminology from job description
-```
-
-### Pattern 4: Keyword Stuffing
-```
-❌ PROBLEM:
-Skills: Python, Python programming, Python developer, Python expert, Python specialist, Advanced Python...
-
-✅ SOLUTION:
-Skills: Python, SQL, JavaScript, React, Node.js
-(Then incorporate naturally in bullets)
-```
-
-## Industry-Specific Considerations
-
-### Tech Resumes
-- Emphasize programming languages and frameworks
-- Include GitHub, portfolio links in Skills section (not header)
-- Certifications and courses matter highly
-
-### Business/Finance
-- Focus on software proficiency (Excel, SAP, Salesforce)
-- Certifications critical (CPA, CFA, PMP)
-- Industry keywords (P&L, ROI, KPI)
-
-### Healthcare
-- Licenses and certifications required
-- Specific systems (Epic, Cerner, MEDITECH)
-- Compliance keywords (HIPAA, Joint Commission)
-
-### Marketing
-- Platform expertise (HubSpot, Salesforce, Google Analytics)
-- Channel keywords (SEO, PPC, email marketing)
-- Metrics and results-driven language
-
-## Edge Cases & Special Situations
-
-### Career Changers
-- Focus on transferable skills
-- Use keywords from TARGET industry, not just current
-- May need two resume versions for ATS
-
-### Recent Graduates
-- Education section becomes priority for keywords
-- Include relevant coursework, projects
-- Internships count as experience - use those keywords
-
-### Executive Level
-- ATS still matters for senior roles
-- Focus on strategic keywords
-- Include board experience, P&L size, team size
-
-### Gaps in Employment
-- Use years only (not months) if it helps
-- Include freelance/consulting with keywords
-- Volunteer work can include relevant keywords
-
-## Implementation Checklist
-
-When helping user optimize for ATS:
-
-1. ✅ Scan current resume for ATS compatibility issues
-2. ✅ Analyze job description for required keywords
-3. ✅ Calculate current match score
-4. ✅ Identify specific missing keywords
-5. ✅ Suggest exact placements for new keywords
-6. ✅ Flag formatting problems
-7. ✅ Provide before/after examples
-8. ✅ Re-score after suggested changes
-9. ✅ Verify file format and naming
-10. ✅ Test with ATS simulator if possible
-
-## Success Metrics
-
-After optimization, the resume should:
-- Score 80%+ match for target job descriptions
-- Pass ATS parsing test (all sections recognized)
-- Have zero formatting errors
-- Include all critical keywords 2-4x each
-- Read naturally (not keyword-stuffed)
-- Be ready to submit immediately
+- Fabricating arbitrary current/predicted match numbers (`Overall Score: [X]/100`, `Estimated New Match Score: 85%`) without counting actual matched tokens.
+- Generating rewritten achievement bullets with invented `$2.5M` budgets or unverified cross-department leadership claims.
+- Trapping contact email/phone inside DOCX/PDF top headers ignored by older parsers.
 
 ## Triggers
-Use when the request contains: resume ats optimizer, ats resume check, optimize resume for ats, ats keywords, ats scanner.
+
+Use when requests contain: `resume ats optimizer`, `ats optimization`, `optimize resume for ats`, `ats keyword match`, or `ats compatibility`.
 
 ## Output Contract
-Produces an ATS Parseability Scorecard (0-100), Identified Missing Keywords list, and Fully Optimized Resume Text. Scope for this skill is `memory.read`.
+
+Produce a structured Markdown ATS optimization dossier (`<= 750` words total) containing ZERO Markdown pipe tables (`|...|`) or HTML tables in this exact order:
+1. **Parseability Scorecard** (`## Parseability Scorecard`): Observed layout defects plus exact counted overlap ratio (`matched / total` — `Not computed` if JD omitted; `<= 150` words).
+2. **Keywords Alignment** (`## Keywords Alignment`): Bulleted list quoting exact JD requirements vs verbatim resume matches under `memory.read` (no pipe tables).
+3. **Experience Refinements** (`## Experience Refinements`): Truthful Summary, Skills, and existing-bullet phrasing alignments preserving candidate contact header (`email`, `phone` verbatim), dates, and facts without fabricated numbers.
+4. **Unverified Keyword Gaps & Layout Checklist**: Honest gap list flagging missing required skills without fabrication (`never invent` metrics or unheld skills).
+
+Scope for this skill is `memory.read`: auditing and aligning verified resume text accurately.

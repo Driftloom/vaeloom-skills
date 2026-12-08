@@ -1,390 +1,62 @@
 ---
 name: linkedin-profile-optimizer
-description: Optimize LinkedIn profile for searchability, recruiter visibility, and engagement
+description: Optimize LinkedIn profiles for recruiter visibility and searchability with verified headlines, engaging About sections, and grounded experience bullets.
+version: 2.0.0
+author: Driftloom / Vaeloom Core
+tags:
+  - Career
+  - LinkedIn
+  - Profile
+  - Recruiter
+  - SEO
+required_scope: memory.read
+autonomy: suggest
+trust_class: core_trusted
+triggers:
+  - linkedin profile optimizer
+  - optimize linkedin
+  - linkedin headline
+  - linkedin about section
+  - recruiter search optimization
 ---
 
 # LinkedIn Profile Optimizer & Recruiter Discovery Playbook
 
 ## Mission
-Transform candidate LinkedIn profiles into high-ranking, recruiter-optimized landing pages. Synthesizes search-indexed headlines, engaging 3-hook About sections, and metric-dense Experience entries grounded in the candidate's verified workspace memory vault, achieving maximum discovery across LinkedIn Recruiter searches while maintaining 100% truthful metrics.
+
+Optimize candidate LinkedIn profiles for recruiter search visibility and human conversion via `memory.read`, crafting search-indexed headlines, compelling About narratives, and impact-oriented Experience entries strictly grounded in verified career history—without inventing metrics, ARR targets, tenure, or recruiter keywords absent from candidate records.
 
 ## Operating Rules
-1. **Three-Part Searchable Headline Architecture:** Format headlines using `[Target Title] | [2-3 Core High-Signal Keywords] | [Quantified Proof or Value Proposition]` within the 220-character limit.
-2. **The 3-Line Mobile Fold Hook:** Craft the first 3 lines (210 desktop characters / 140 mobile characters) of the About section to provoke curiosity and compel readers to tap 'see more'.
-3. **Google XYZ & Metric Grounding:** Format all Experience bullets using the XYZ framework (`Accomplished [X] as measured by [Y] by doing [Z]`), sourcing numbers directly from workspace memory (`memory.read`). Never fabricate metrics.
-4. **Strategic Recruiter Keyword Traversal:** Map top recruiter search competencies into Skills and Experience sections naturally without keyword stuffing or deceptive spam.
-5. **First-Person Conversational Professional Voice:** Write About sections in a polished, first-person narrative ('I build...', 'My focus is...') rather than third-person formality or AI tropes.
-6. **Zero AI Tells & Clean Typography:** Ban generic AI buzzwords (`delve`, `leverage`, `testament to`, `in today's fast-paced world`), straighten curly quotes, and eliminate zero-width spaces.
-7. **Featured Section High-Impact Sequencing:** Recommend portfolio order: 1) Flagship open-source or product build, 2) Technical deep dive or article, 3) High-signal award or credential.
-8. **Strict Scope Discipline:** Operates under authorized tool scope `memory.read` to read candidate profile and career receipts without unapproved writes.
 
-## Playbook & Guidelines
-## When to Use This Skill
+1. **Zero-Fabrication & Grounding Gate (Iron Law)**: Never invent, extrapolate, or substitute revenue milestones, growth multipliers, percentages, team sizes, awards, certifications, or job titles not present in supplied candidate history under `memory.read`. Preserve all provided metrics, timelines, and entities verbatim; whenever a profile section lacks quantitative proof or target role context, flag `[candidate detail needed: ...]` or draft cleanly from verified qualitative achievements rather than fabricating numbers.
+2. **Searchable Headline Within 220 Characters**: Craft headlines following `{Verified Role Title} | {2–3 Verified Core Specialties} | {Verified Scope or Domain}` strictly within LinkedIn's 220-character cap, banning empty status lines (*"Open to work"*, *"Seeking opportunities"*).
+3. **Above-the-Fold 3-Line About Hook**: Structure the About narrative (`1,200–2,000` chars; hard cap `2,600` chars) with a crisp 2-sentence hook fitting inside LinkedIn's 140–210 character fold, written in direct first-person voice.
+4. **Action-Outcome Experience Formatting**: Format Experience bullets around `Context -> Verified Action -> Verified Measurable or Qualitative Outcome`, never copying synthetic metrics or inserting generic formula slots.
+5. **Natural Recruiter Keyword Alignment**: Integrate verified domain keywords matching target job roles organically across Headline, About, and top Skills without keyword stuffing or listing unverified technologies.
+6. **Zero AI Tells & Featured Sequencing**: Strip banned AI tropes (`delve`, `leverage`, `testament to`), verify Unicode/ASCII punctuation hygiene, and order verified Featured items (`1. Flagship build`, `2. Technical write-up`, `3. Credential`) only from supplied links.
 
-Use this skill when the user wants to:
-- Optimize their LinkedIn profile for job searching
-- Improve LinkedIn visibility and searchability
-- Sync their resume with their LinkedIn profile
-- Attract recruiters and job opportunities
-- Mentions: "LinkedIn", "LinkedIn profile", "optimize LinkedIn", "LinkedIn headline", "recruiter"
+## Edge Cases & Missing Input Handling
 
-## Core Capabilities
+- **Sparse Profile or Resume Lacking Metrics**: Rewrite the Headline and About section clearly around verified domain expertise and shipped work, omit unverified quantitative claims, and append a targeted intake list requesting specific baseline/outcome figures if the candidate wishes to add them.
+- **No Target Role Specified**: Ask or infer search-keyword focus only from supplied candidate career progression and clearly note assumptions under `Verification Gaps`.
+- **Missing Portfolio / Featured Links or Photo Check**: Flag missing URLs as `[optional — add verified link]` cleanly; never fabricate profile stats or invent placeholder ` Completeness %` scores without computing directly from supplied profile sections.
 
-- Optimize headline for searchability
-- Write compelling About/Summary sections
-- Structure Experience section for impact
-- Improve profile completeness score
-- Add relevant keywords for recruiter searches
-- Align LinkedIn with resume while leveraging platform differences
+## Common Pitfalls & Anti-Patterns
 
-## LinkedIn vs. Resume: Key Differences
-
-| Aspect | Resume | LinkedIn |
-|--------|--------|----------|
-| Length | 1-2 pages | Unlimited |
-| Tone | Formal | More conversational |
-| Keywords | Job-specific | Industry-wide |
-| Audience | One specific employer | All recruiters |
-| Updates | Per application | Always current |
-| Personality | Minimal | Show more |
-
-## Profile Section Optimization
-
-### 1. Profile Photo
-
-**Requirements:**
-- Professional headshot (not casual photo)
-- Face takes up 60% of frame
-- Neutral or branded background
-- Good lighting, high resolution
-- Appropriate attire for your industry
-- Friendly expression (slight smile)
-
-**Impact:** Profiles with photos get 21x more views
-
-### 2. Background Banner
-
-**Best Practices:**
-- Use a professional design or industry-related image
-- Can include personal branding elements
-- Size: 1584 x 396 pixels
-- Avoid busy patterns that distract from your photo
-
-**Options:**
-- Company brand (if appropriate)
-- Industry-related imagery
-- Professional abstract design
-- Personal brand statement
-
-### 3. Headline (Most Important for Searchability)
-
-**Character Limit:** 220 characters
-
-**Formula:** [Role] | [Key Expertise] | [Value Proposition]
-
-**Examples:**
-
-❌ **Weak Headlines:**
-- "Looking for opportunities"
-- "Unemployed Product Manager"
-- "Student at University"
-- "Open to work"
-
-✅ **Strong Headlines:**
-```
-Senior Product Manager | B2B SaaS | Driving 0→1 Products from Concept to $10M ARR
-
-Data Scientist | Machine Learning & Analytics | Turning Data into Business Decisions
-
-Software Engineer | Python, AWS, Kubernetes | Building Scalable Systems at Fortune 500
-
-Marketing Director | Growth & Brand Strategy | 3x Revenue Growth at Series B Startups
-```
-
-**Keyword Strategy:**
-Include terms recruiters search for:
-- Your job title (and variations)
-- Key skills (languages, tools, methodologies)
-- Industry terms
-- Certifications
-
-### 4. About Section (Summary)
-
-**Character Limit:** 2,600 characters
-**Recommended Length:** 1,500-2,000 characters (3-5 paragraphs)
-
-**Structure:**
-
-```
-[HOOK - Compelling first line that shows up in preview]
-
-[PARAGRAPH 1: Who you are and what you do]
-
-[PARAGRAPH 2: Your key achievements and specialties]
-
-[PARAGRAPH 3: What you're looking for or passionate about]
-
-[SKILLS LIST: Core competencies, searchable keywords]
-
-[CALL TO ACTION: How to reach you]
-```
-
-**Example:**
-
-```
-I help SaaS companies turn product ideas into revenue.
-
-For the past 8 years, I've been building products that people actually want to use. From a payments platform that processed $50M monthly to a developer tool used by 100K+ engineers, I've led cross-functional teams from idea to launch and beyond.
-
-What I do best:
-→ Transform ambiguous customer problems into clear product roadmaps
-→ Build and lead high-performing product teams
-→ Drive growth through data-informed decision making
-→ Bridge technical and business stakeholders
-
-Currently, I'm a Senior Product Manager at [Company], where I lead our API platform serving 500+ enterprise customers. Previously, I led product at [Previous Company] through their Series B and 10x growth.
-
-Key skills: Product Strategy, Roadmap Planning, Agile/Scrum, User Research, A/B Testing, SQL, Data Analysis, Stakeholder Management, B2B SaaS, API Products
-
-Let's connect! I'm always happy to chat about product, SaaS, or career advice for aspiring PMs. Reach me at [email].
-```
-
-**First Line is Crucial:**
-Only ~300 characters show before "see more" - make them count!
-
-### 5. Experience Section
-
-**Key Differences from Resume:**
-- Can be longer and more detailed
-- Should include media (presentations, links)
-- Can show personality
-- Update regularly (not just when job hunting)
-
-**For Each Role Include:**
-- Clear job title
-- Company (with logo linked)
-- Date range
-- Location
-- Description (2-3 sentences about the role)
-- 4-6 bullet points with achievements
-- Media attachments if available
-
-**Example:**
-
-```
-Senior Product Manager
-TechCorp Inc. · Full-time
-Jan 2021 - Present · 3 yrs 1 mo
-San Francisco, CA · Hybrid
-
-Leading product strategy for TechCorp's API Platform, serving 500+ enterprise customers and generating $20M ARR.
-
-• Grew platform revenue from $5M to $20M ARR by launching 3 new product lines and expanding into enterprise segment
-• Led cross-functional team of 15 (engineering, design, data) to deliver 25+ features with 95% on-time delivery rate  
-• Improved customer retention from 82% to 94% through proactive feature development based on usage analytics
-• Established product analytics framework using Amplitude, increasing feature adoption by 40%
-• Collaborated with sales team to close 50+ enterprise deals worth $10M+ by participating in technical sales calls
-
-Skills: Product Management · B2B SaaS · API Design · Agile Methodology · Stakeholder Management
-```
-
-### 6. Skills Section
-
-**Strategy:**
-- List up to 50 skills (use all 50!)
-- Order by relevance and endorsements
-- Get endorsements for top skills
-- Include both technical and soft skills
-
-**Categories to Include:**
-- Job-specific skills (Product Management, Data Analysis)
-- Tools (JIRA, Salesforce, Python)
-- Methodologies (Agile, Six Sigma)
-- Soft skills (Leadership, Communication)
-- Industry terms (B2B, SaaS, Enterprise)
-
-**Top 3 Featured Skills:**
-Choose your three most important, most endorsed skills
-
-### 7. Featured Section
-
-**Use For:**
-- Portfolio pieces
-- Published articles
-- Presentations
-- Media coverage
-- Important posts
-- Project highlights
-
-**Why It Matters:**
-Appears prominently on profile - showcase your best work
-
-### 8. Recommendations
-
-**Target:** 5-10 quality recommendations
-
-**Best Sources:**
-- Former managers
-- Direct reports
-- Cross-functional partners
-- Clients/customers
-
-**How to Get Them:**
-1. Give recommendations first
-2. Ask specific people directly
-3. Make it easy - suggest talking points
-4. Time it right (after successful project)
-
-## Keyword Optimization
-
-### Finding Keywords
-1. Search job descriptions for your target role
-2. Look at profiles of people in roles you want
-3. Use LinkedIn's Skills section suggestions
-4. Check industry publications for terminology
-
-### Keyword Placement
-Place keywords in:
-- Headline (highest weight)
-- About section (multiple times naturally)
-- Experience descriptions
-- Skills section
-- Recommendations (ask recommenders to use)
-
-### Search Algorithm Tips
-- Exact matches matter (use exact phrases)
-- Keyword density helps (repeat important terms)
-- Recent activity boosts visibility
-- Complete profiles rank higher
-- Engagement increases reach
-
-## Profile Completeness Checklist
-
-**All-Star Profile Requirements:**
-- ✅ Professional photo
-- ✅ Custom headline (not just job title)
-- ✅ Current position with description
-- ✅ Two past positions
-- ✅ Education
-- ✅ At least 5 skills
-- ✅ Industry and postal code
-- ✅ 50+ connections
-
-**Beyond All-Star:**
-- ✅ Custom background banner
-- ✅ Featured section populated
-- ✅ About section (1500+ characters)
-- ✅ Rich media in Experience
-- ✅ 500+ connections
-- ✅ Recommendations (5+)
-- ✅ All 50 skills listed
-- ✅ Volunteer experience
-- ✅ Certifications
-
-## Recruiter Visibility Settings
-
-### Open to Work Feature
-**Settings to configure:**
-- Job titles you're interested in
-- Location preferences
-- Start date
-- Job types (full-time, contract, etc.)
-
-**Visibility Options:**
-- All LinkedIn members (shows green badge)
-- Recruiters only (hidden, more discreet)
-
-### Profile Visibility
-Ensure these are ON:
-- Profile viewing options: Show full profile
-- Sharing profile edits: Your choice
-- Represent in LinkedIn Services: ON (if relevant)
-
-## Content Strategy
-
-### Why Post Content?
-- Increases profile visibility
-- Demonstrates expertise
-- Builds personal brand
-- Attracts opportunities
-
-### Content Types:
-1. Industry insights/opinions
-2. Professional lessons learned
-3. Career milestones
-4. Helpful resources
-5. Engagement with others' content
-
-### Posting Frequency:
-- Minimum: 1x per week
-- Optimal: 3-5x per week
-- Comment/engage: Daily
-
-## Output Format
-
-When optimizing a LinkedIn profile:
-
-```markdown
-# LINKEDIN PROFILE OPTIMIZATION
-
-## Current Profile Assessment
-**Completeness:** X%
-**Searchability Score:** X/10
-**Key Issues:** [List]
-
-## Optimized Sections
-
-### Headline
-**Current:** [Their current headline]
-**Optimized:** [New headline with keywords]
-
-### About Section
-[Full optimized About section text]
-
-### Experience Improvements
-**[Company Name]**
-- Add: [Suggested additions]
-- Modify: [Suggested changes]
-- Media to add: [Suggestions]
-
-### Skills to Add
-[List of skills to add based on target roles]
-
-### Keywords Integrated
-[List of keywords added throughout profile]
-
-## Action Items
-1. [ ] Update headline
-2. [ ] Rewrite About section
-3. [ ] Update current role description
-4. [ ] Add X skills
-5. [ ] Request X recommendations
-6. [ ] Add featured content
-7. [ ] Upload professional photo
-```
-
-## Resume-to-LinkedIn Sync
-
-### What to Keep the Same:
-- Core achievements and metrics
-- Job titles and dates
-- Key skills and qualifications
-- Overall career narrative
-
-### What to Expand:
-- More detail in descriptions
-- Additional context
-- More bullets per role
-- Personality and voice
-
-### What to Adjust:
-- Tone (more conversational)
-- Length (can be longer)
-- Keywords (broader than job-specific)
-- Call to action (add contact info)
+- Inventing bold headline numbers (`$10M ARR`, `3x Revenue Growth`, `21x more views`) or placeholder scores (`Completeness: 85%`) ungrounded in the candidate's actual record.
+- Copying third-person corporate bio stiffness into the About section instead of authentic first-person narrative.
+- Stuffing Skills with trending tools the candidate cannot defend in a technical interview.
 
 ## Triggers
-Use when the request contains: linkedin profile optimizer, optimize linkedin, linkedin headline, linkedin about section, recruiter search optimization.
+
+Use when requests contain: `linkedin profile optimizer`, `optimize linkedin`, `linkedin headline`, `linkedin about section`, or `recruiter search optimization`.
 
 ## Output Contract
-Produces an end-to-end LinkedIn profile optimization blueprint containing: 1) 3 Headline Options (with character count and keyword density check), 2) Complete 3-Part About Section, 3) Experience Section Bullet Refinements, 4) Top 5 Recruiter Skills to Pin, 5) Profile Completeness & Rubric Scorecard (0-100). Scope for this skill is `memory.read`.
+
+Produce an end-to-end LinkedIn optimization blueprint (`<= 750` words total) in Markdown in this exact order:
+1. **Profile Diagnostic & Verified Inventory**: Evidence-cited assessment of supplied profile sections (`0–100` completeness score computed strictly from explicit section presence — never guessed).
+2. **Headline Options (`## Headline`)**: 3 copy-ready headline options strictly under 220 characters each (`<= 220` chars verified per line) preserving supplied titles and metrics verbatim.
+3. **About Draft (`## About`)**: Complete first-person narrative (`<= 2,000` chars) with verified fold hook (< 210 chars) and Skills prioritization backed by `memory.read` evidence.
+4. **Experience Refinements & Verification Gaps (`## Experience`)**: Source-mapped bullet edits plus explicit list of absent metrics or Featured URLs (`never invent` or extrapolate achievements).
+
+Scope for this skill is `memory.read`: reading verified candidate profile and career history accurately.
