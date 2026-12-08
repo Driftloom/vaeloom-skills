@@ -54,11 +54,11 @@ Use when requests contain: `tech resume optimizer`, `software engineer resume`, 
 
 ## Output Contract
 
-Produce a clean single-column Markdown technical resume (`<= 780` words total) in this exact order:
+Produce a clean single-column Markdown technical resume (targeting `<= 780` words for concise profiles while allowing longer supplied projects/histories to expand cleanly or asking candidate approval before shortening supplied project text) in this exact order:
 1. **Header & Summary (`when supplied in input`)**: Preserve supplied contact header/links verbatim (if omitted, omit header completely rather than emitting `{City, State}`/`{Email}` template braces) and write a crisp role-aligned summary using strictly candidate-verified tools (`NEVER inject requested JD frameworks/languages into the Summary unless the candidate input reported using them`).
 2. **Categorized Technical Skills (`## Skills`)**: Scannable categories containing ONLY verified candidate-reported tools (zero added JD buzzwords; `<= 100` words).
-3. **Optimized Experience Rewrites (`## Experience`)**: Clean publication-ready single-column bullets (`<= 420` words) preserving candidate dates, tools, and metrics verbatim with zero inline meta-notes, zero `{Company Name}`/`{Dates}` invented slots when absent, and zero quoted raw passive originals.
-4. **Projects & Education (`## Projects`, `## Education` — ONLY emit these headings if candidate input supplied projects or education)**: Preserve verified degrees, institutions, and projects verbatim; **omit absent sections cleanly** rather than outputting placeholder `{Degree}`/`{University}` skeletons.
+3. **Optimized Experience Rewrites (`## Experience`)**: Clean publication-ready single-column bullets (`targeting <= 420` words on standard 1-page profiles; yield to full supplied experience) preserving candidate dates, tools, and metrics verbatim with zero inline meta-notes, zero `{Company Name}`/`{Dates}` invented slots when absent, and zero quoted raw passive originals.
+4. **Projects, Certifications & Education (`## Projects`, `## Certifications`, `## Education` — ONLY emit each heading if candidate input supplied projects, certifications, or education)**: Preserve verified certifications (e.g., cloud/security certs), academic degrees, institutions, and project details verbatim; **omit absent sections cleanly** rather than outputting placeholder skeletons.
 5. **Missing Scale & Stack Gaps (`## Verification Gaps`)**: Concise bottom summary (`<= 120` words) listing unquantified metrics (`[optional candidate metric needed: QPS / latency / scale]`) and verified-vs-missing stack boundaries without hallucinating percentages, tools, or throughput.
 
 Scope for this skill is `memory.read`: optimizing verified engineering resumes accurately.

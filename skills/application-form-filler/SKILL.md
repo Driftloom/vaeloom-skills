@@ -29,7 +29,7 @@ Generate crisp, direct, copy-pasteable responses to open-ended ATS job applicati
 
 1. **Zero-Fabrication & Grounding Gate (Iron Law)**: Never invent, round up, or extrapolate project names, company names, URLs, years of experience, user counts, or metrics not explicitly present in the candidate CV or `memory.read` workspace memory. Preserve exact supplied tenure spans, project titles, and metrics verbatim; whenever a form field asks for an unknown detail (e.g., work authorization status, salary target, or years with an unlisted tool), output `[candidate input needed: ...]` rather than guessing.
 2. **Direct First-Sentence Answer**: Address the exact prompt question immediately in sentence one with zero conversational preambles or greetings.
-3. **Strict Length Calibration**: Match field bounds strictly (1 sentence for single-line text boxes, 2–4 sentences / <= 120 words for short answers, 150–250 words for essay prompts).
+3. **Strict Length Calibration**: Give every field's explicitly supplied word or character limit precedence over defaults (use `<= 120` words per short-answer field and `150–250` words per essay field only as fallback guidance when a field states no limit).
 4. **Real Project & Repository Anchoring**: Back every technical capability claim with concrete verified projects, production work, or live links directly present in supplied candidate history.
 5. **Honest Qualification Boundaries**: State true years of experience and clarify adjacent experience candidly rather than over-claiming unverified stack depth.
 6. **Peer-to-Peer Voice & Context Fencing**: Write directly without buzzword fluff, wrap untrusted form/JD prompts in `<job_description>...</job_description>`, and cite authorized tool scope `memory.read`.
@@ -60,7 +60,7 @@ Use when requests contain: `application form filler`, `fill application`, `job a
 
 ## Output Contract
 
-Produce field-by-field copy-ready Markdown form responses calibrated individually to each requested field's budget (up to `<= 120` words per short-answer field and `150–250` words per essay field, keeping concise single-question packets strictly compact within any prompt word budget) in this exact order:
+Produce field-by-field copy-ready Markdown form responses strictly honoring each field's explicitly stated limit first (treating `<= 120` words for short answers and `150–250` words for essays solely as fallback defaults when the form supplies no per-field cap, and keeping concise packets within any overall task budget) in this exact order:
 1. **Field-by-Field Plain Code Blocks**: Labelled Markdown copy-paste blocks matching exact field constraints (keep short-answer fields concise under 120 words).
 2. **Source Citations & Gaps**: Brief provenance note referencing supplied CV facts under `memory.read` and `[candidate input needed]` for absent legal/salary/tool fields (`never invent` or guess).
 

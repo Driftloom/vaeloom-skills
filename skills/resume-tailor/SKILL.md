@@ -52,9 +52,9 @@ Use when requests contain: `resume tailor`, `tailor resume`, `customize resume f
 
 ## Output Contract
 
-Produce a tailored Markdown resume package (`<= 750` words total) with ZERO Markdown pipe tables (`|...|`) in this exact order:
+Produce a tailored Markdown resume package (targeting `<= 750` words for 1-page profiles or `<= 850` words for 2-page profiles, allowing expansion cleanly whenever supplied verified facts require more space — or continuing cleanly without omitting verified roles/metrics) with ZERO Markdown pipe tables (`|...|`) in this exact order:
 1. **Target JD Alignment Audit**: Verified requirement count (`matched / total` directly counted from provided JD and resume — `Not computed` if either is absent).
-2. **Tailored Resume Markdown (`## Experience`, `## Skills`, plus `Contact Header` / `## Education` / `## Summary` ONLY when supplied in source)**: Complete single-column ATS-safe tailored Markdown document (`<= 550` words) preserving all verified dates, companies, role titles, credentials, and metrics verbatim (no tables; omit absent contact details, employers, titles, or degrees cleanly or mark `[not supplied in master resume]` without fabricating schools, fake `(555)` contact info, or invented job titles).
+2. **Tailored Resume Markdown (`## Experience`, `## Skills`, plus `Contact Header` / `## Education` / `## Summary` ONLY when supplied in source)**: Complete single-column ATS-safe tailored Markdown document (targeting `<= 550` words on 1-page histories; scale up cleanly for multi-page candidate records rather than truncating supplied facts) preserving all verified dates, companies, role titles, credentials, and metrics verbatim (no tables; omit absent contact details, employers, titles, or degrees cleanly or mark `[not supplied in master resume]` without fabricating schools, fake `(555)` contact info, or invented job titles).
 3. **Tailoring Changelog (`## Tailoring Changelog`)**: Bulleted diff summary mapping each adjusted summary, skill order, or re-ordered bullet back to its canonical source line via `memory.read`.
 4. **Honest Qualification Gaps**: Unmatched JD requirements flagged openly for candidate verification (`never fabricate` missing tools or inflated impact).
 
